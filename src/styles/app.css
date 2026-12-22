@@ -75,7 +75,7 @@ textarea.in{height:auto;padding:12px 14px;resize:none}
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g6{grid-template-columns:repeat(6,minmax(0,1fr))}
 .split{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
 .split2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px;align-items:start}
-@media (max-width:1180px){.g6{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.split,.split2{grid-template-columns:1fr}}
+@media (max-width:1180px){.g6{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.split,.split2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){.app{grid-template-columns:72px minmax(0,1fr)}.app .lbl,.app .sec,.app .upsell,.app .fav .meta{display:none}.app .nav{justify-content:center;padding:0}.dock{position:fixed;right:0;top:0;bottom:0;background:var(--bg);z-index:30;width:min(408px,100%)}.page{padding:20px 16px 64px}.g3,.g2{grid-template-columns:1fr}}
 /* chart */
 .chartwrap{position:relative;width:100%}
@@ -170,6 +170,21 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 /* Wordmark */
 .wm{font-family:var(--f);font-weight:300;letter-spacing:-.035em;line-height:1;display:inline-block;font-feature-settings:"ss01"}
 .wmbtn{display:inline-flex;align-items:center;padding:2px 8px;border-radius:8px}.wmbtn:hover{background:var(--bg3)}
+/* Screen jumper (prototype aid) and saved workspaces */
+.jump{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.jumpbtn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;background:var(--fg);color:var(--bg);font-weight:600;font-size:13px;box-shadow:var(--shadow);transition:transform .1s,opacity .15s}
+.jumpbtn:hover{transform:translateY(-1px)}.jumpbtn:active{transform:scale(.97)}
+.jumppop{width:300px;max-height:min(70vh,560px);display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:10px;box-shadow:var(--shadow);animation:rise .18s ease both}
+.jumpscroll{overflow:auto;display:flex;flex-direction:column;gap:6px}
+.jgh{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--fg3);padding:8px 8px 4px}
+.jitem{display:flex;align-items:center;justify-content:space-between;width:100%;height:34px;padding:0 8px;border-radius:8px;text-align:left;font-size:13px;color:var(--fg);transition:background .12s}
+.jitem:hover,.jitem:focus-visible{background:var(--bg3)}.jitem .ico{color:var(--fg3)}
+.wscard{display:flex;gap:16px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.wsthumb{position:relative;display:block;width:150px;height:96px;flex:none;background:var(--bg2);border:1px solid var(--line);border-radius:8px}
+.wsthumb span{position:absolute;border:1.5px solid var(--ctl);border-radius:4px}
+.link{font-size:12px;font-weight:600;color:var(--fg2);text-decoration:underline;text-underline-offset:3px}.link:hover{color:var(--fg)}.link.neg{color:var(--neg)}
+@media (max-width:700px){.wscard{flex-wrap:wrap}.jump{bottom:72px}}
+.tag{gap:6px}
 /* chat */
 .chat{display:flex;flex-direction:column;flex:1;min-height:0}
 .chat .msgs{flex:1;overflow:auto;padding:24px 20px 12px}
@@ -184,6 +199,44 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 .think .st{padding:2px 14px 12px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--fg2)}
 .think .st div{display:flex;gap:8px;align-items:flex-start}
 .spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--fg);animation:sp .7s linear infinite;flex:none}
+
+/* Screen transitions: subtle fade + 6px rise on every route, onboarding step, chat view and dock */
+@keyframes slidein{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+.body>.chat,.body>.chatfull{animation:up .26s ease both}
+.onb .form>*{animation:up .3s ease both}
+.onb .form>*:nth-child(2){animation-delay:.03s}.onb .form>*:nth-child(3){animation-delay:.06s}.onb .form>*:nth-child(4){animation-delay:.09s}
+.dock{animation:slidein .24s ease both}
+.set>*:last-child>*{animation:up .24s ease both}
+
+/* grid children must be allowed to shrink so charts resize instead of widening the page */
+.split>*,.split2>*,.g2>*,.g3>*,.g4>*,.g6>*{min-width:0}
+/* ===== Mobile (phones): sidebar becomes a bottom tab bar, compact top bar, scrollable tables ===== */
+.show-sm{display:none}
+@media (max-width:700px){
+  .hide-sm{display:none!important}.show-sm{display:inline-flex}
+  .app,.app.col{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .main{order:1}
+  .sb{order:2;flex-direction:row;align-items:center;justify-content:space-around;gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);overflow:hidden}
+  .sb>.row:first-child,.sb>.sec,.sb>.fav,.sb>.muted,.sb>.sp,.sb>.upsell,.sb>.ib,.sb>.nav[style]{display:none}
+  .sb>.nav{flex:1;flex-direction:column;justify-content:center;gap:2px;height:52px;padding:0;font-size:10px;border-radius:10px}
+  .app .sb>.nav .lbl{display:block;font-size:10px;font-weight:600}
+  .sb>.row:last-child{flex:none;margin:0;padding:0 0 0 4px;border:0;width:auto}
+  .sb>.row:last-child .lbl,.sb>.row:last-child .ib{display:none}
+  .top{height:56px;padding:0 12px;gap:2px}
+  .top .wmbtn{margin-right:auto}
+  .top .sp{display:none}
+  .page{padding:16px 14px 24px}
+  .g6,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat .v{font-size:18px!important;overflow-wrap:anywhere}
+  .tbl{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  h1{font-size:24px}
+  .jump{bottom:76px;right:12px}.jumppop{width:min(300px,calc(100vw - 24px))}
+  .jumpbtn{height:32px;padding:0 12px;opacity:.92}
+  .onb .r{padding:16px 16px 24px}
+  .tag{white-space:nowrap;flex:none}
+  .tag.inv{height:20px}
+  .opt .mono,.opt b{white-space:nowrap}
+}
 @keyframes sp{to{transform:rotate(360deg)}}
 @keyframes up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .blk{animation:up .25s ease both}

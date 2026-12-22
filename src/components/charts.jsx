@@ -1,11 +1,12 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
 import {SYM} from '../data/data';
 import {fmt, labelAt} from '../lib/helpers';
-export function useWidth(){const ref=useRef(null);const [w,setW]=useState(640);useEffect(()=>{const el=ref.current;if(!el)return;const ro=new ResizeObserver(e=>setW(Math.max(180,Math.floor(e[0].contentRect.width))));ro.observe(el);setW(Math.max(180,el.clientWidth||640));return()=>ro.disconnect()},[]);return [ref,w]}
-export function Spark({data,w=88,h=28,up}){const mn=Math.min(...data),mx=Math.max(...data),sp=mx-mn||1;const u=up!==undefined?up:data[data.length-1]>=data[0];
+import {up} from './shell';
+function useWidth(){const ref=useRef(null);const [w,setW]=useState(640);useEffect(()=>{const el=ref.current;if(!el)return;const ro=new ResizeObserver(e=>setW(Math.max(180,Math.floor(e[0].contentRect.width))));ro.observe(el);setW(Math.max(180,el.clientWidth||640));return()=>ro.disconnect()},[]);return [ref,w]}
+function Spark({data,w=88,h=28,up}){const mn=Math.min(...data),mx=Math.max(...data),sp=mx-mn||1;const u=up!==undefined?up:data[data.length-1]>=data[0];
   const pts=data.map((v,i)=>(i/(data.length-1)*w).toFixed(1)+','+(h-2-(v-mn)/sp*(h-4)).toFixed(1)).join(' ');
   return <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{display:'block'}}><polyline points={pts} fill="none" strokeWidth="1.6" strokeLinejoin="round" style={{stroke:u?'var(--pos)':'var(--neg)'}}/></svg>}
-export function LineChart({series,range,height=300,pctMode}){
+function LineChart({series,range,height=300,pctMode}){
   const [ref,w]=useWidth();const [hi,setHi]=useState(null);const gid='g'+React.useId().replace(/:/g,'');
   const pad={l:4,r:62,t:14,b:24};const n=series[0].data.length;
   const vals=series.map(s=>pctMode?s.data.map(v=>(v/s.data[0]-1)*100):s.data);
@@ -30,7 +31,7 @@ export function LineChart({series,range,height=300,pctMode}){
     </svg>
     {hi!==null&&<div className="tip" style={{left:Math.min(Math.max(hx-60,0),w-150)}}><div style={{opacity:.7}}>{labelAt(range,hi/(n-1))}</div>{series.map((s,si)=><div key={si} className="mono" style={{display:'flex',gap:8,justifyContent:'space-between'}}><span>{s.name}</span><b>{fv(vals[si][hi])}</b></div>)}</div>}
   </div>}
-export function Bars({c}){const [ref,w]=useWidth();const h=210,pad={l:36,b:26,t:10};const yrs=['2022','2023','2024','2025','2026E'];const mx=Math.max(...c.rev)*1.1;
+function Bars({c}){const [ref,w]=useWidth();const h=210,pad={l:36,b:26,t:10};const yrs=['2022','2023','2024','2025','2026E'];const mx=Math.max(...c.rev)*1.1;
   const bw=Math.min(28,(w-pad.l)/yrs.length/3);const gw=(w-pad.l)/yrs.length;
   return <div ref={ref}><svg width={w} height={h} role="img" aria-label="Revenue and net income">
     {[0,.5,1].map((f,i)=>{const y=pad.t+(h-pad.t-pad.b)*(1-f);return <g key={i}><line x1={pad.l} x2={w} y1={y} y2={y} style={{stroke:'var(--line)'}} strokeDasharray="2 4"/><text x={0} y={y+4} fontSize="11" className="mono" style={{fill:'var(--fg3)'}}>{fmt(mx*f,0)}</text></g>})}
@@ -38,10 +39,11 @@ export function Bars({c}){const [ref,w]=useWidth();const h=210,pad={l:36,b:26,t:
       <rect x={x-bw-1} y={pad.t+H-r} width={bw} height={r} rx="3" style={{fill:'var(--fg)',opacity:i===4?.45:1}}/><rect x={x+1} y={pad.t+H-n} width={bw} height={n} rx="3" style={{fill:'var(--info)',opacity:i===4?.45:1}}/>
       <text x={x} y={h-8} fontSize="11" textAnchor="middle" style={{fill:'var(--fg3)'}}>{yr}</text></g>})}
   </svg></div>}
-export function Donut({parts,size=140}){let acc=0;const R=52,C=2*Math.PI*R;const tot=parts.reduce((a,p)=>a+p.v,0);
+function Donut({parts,size=140}){let acc=0;const R=52,C=2*Math.PI*R;const tot=parts.reduce((a,p)=>a+p.v,0);
   return <svg width={size} height={size} viewBox="0 0 140 140" role="img" aria-label="Allocation"><g transform="rotate(-90 70 70)">{parts.map((p,i)=>{const len=p.v/tot*C;const el=<circle key={i} cx="70" cy="70" r={R} fill="none" strokeWidth="18" strokeDasharray={`${Math.max(len-2,0)} ${C}`} strokeDashoffset={-acc} style={{stroke:`var(--c${(i%5)+1})`}}/>;acc+=len;return el})}</g></svg>}
-export function TargetRange({c}){const {low,avg,high}=c.tg;const mn=Math.min(low,c.price)*.96,mx=Math.max(high,c.price)*1.04;const p=v=>((v-mn)/(mx-mn)*100)+'%';
+function TargetRange({c}){const {low,avg,high}=c.tg;const mn=Math.min(low,c.price)*.96,mx=Math.max(high,c.price)*1.04;const p=v=>((v-mn)/(mx-mn)*100)+'%';
   return <div style={{padding:'28px 0 34px',position:'relative'}}><div style={{height:8,background:'var(--bg3)',borderRadius:9,position:'relative'}}>
     <div style={{position:'absolute',left:p(low),right:(100-parseFloat(p(high)))+'%',top:0,bottom:0,background:'var(--c4)',borderRadius:9}}/>
     {[['Low',low],['Average',avg],['High',high]].map(([k,v])=><div key={k} style={{position:'absolute',left:p(v),top:-6,transform:'translateX(-50%)',textAlign:'center'}}><div style={{width:2,height:20,background:'var(--fg)',margin:'0 auto'}}/><div className="mono" style={{fontSize:12,fontWeight:600,marginTop:4}}>{SYM[c.ccy]}{fmt(v,0)}</div><div className="muted" style={{fontSize:11}}>{k}</div></div>)}
     <div style={{position:'absolute',left:p(c.price),top:-34,transform:'translateX(-50%)'}}><span className="tag inv">{c.ipo?'Range mid':'Now'} {SYM[c.ccy]}{fmt(c.price,0)}</span></div></div></div>}
+export {Bars, Donut, LineChart, Spark, TargetRange, useWidth};

@@ -1,20 +1,22 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
-import {COMP, FILES, HANDLES, INDICES, SYM, SYMS, UMAP, USERS} from '../data/data';
+import {COMP, FILES, HANDLES, INDICES, REPORTS, SYM, SYMS, UMAP, USERS} from '../data/data';
 import {cap, dv, findSyms, fmt, pct, pe1, price, ret1y} from '../lib/helpers';
 import {Avatar, CoLogo, Icon, P} from './icons';
+import {useS} from '../lib/context';
 import {ChartCard} from './ui';
 import {Markets, Terminal} from '../pages/pages';
-export function Chip({tok}){const {go,openProfile}=useS();const u=UMAP[tok];const c=COMP[tok.toUpperCase()];
+import {up} from './shell';
+function Chip({tok}){const {go,openProfile}=useS();const u=UMAP[tok];const c=COMP[tok.toUpperCase()];
   if(c)return <button className="mchip" onClick={()=>go('terminal',{sym:c.sym})}><CoLogo c={c} cls="sm"/>{c.sym}</button>;
   if(u)return <button className="mchip" onClick={()=>openProfile(u.handle)}><Avatar u={u} s={16}/>{u.handle}</button>;
   if(FILES.includes(tok)||REPORTS.includes(tok))return <span className="mchip" style={{paddingLeft:6}}><Icon n="file" s={13}/>{tok}</span>;
   return <span>@{tok}</span>}
-export function Inline({text}){const parts=text.split(/(@[\w\-]+(?:\.[A-Za-z0-9]+)?)/g);return <>{parts.map((p,i)=>p[0]==='@'&&p.length>1?<Chip key={i} tok={p.slice(1)}/>:<React.Fragment key={i}>{p}</React.Fragment>)}</>}
-export function Cell({v}){const s=String(v);const cl=/^\+\d/.test(s)?'pos':/^[−-]\d/.test(s)?'neg':'';return <td className={'num '+cl} style={{textAlign:'right'}}><Inline text={s}/></td>}
-export function Progress({b}){const [p,setP]=useState(0);useEffect(()=>{const t=setInterval(()=>setP(x=>{if(x>=100){clearInterval(t);return 100}return x+10}),180);return()=>clearInterval(t)},[]);
+function Inline({text}){const parts=text.split(/(@[\w\-]+(?:\.[A-Za-z0-9]+)?)/g);return <>{parts.map((p,i)=>p[0]==='@'&&p.length>1?<Chip key={i} tok={p.slice(1)}/>:<React.Fragment key={i}>{p}</React.Fragment>)}</>}
+function Cell({v}){const s=String(v);const cl=/^\+\d/.test(s)?'pos':/^[−-]\d/.test(s)?'neg':'';return <td className={'num '+cl} style={{textAlign:'right'}}><Inline text={s}/></td>}
+function Progress({b}){const [p,setP]=useState(0);useEffect(()=>{const t=setInterval(()=>setP(x=>{if(x>=100){clearInterval(t);return 100}return x+10}),180);return()=>clearInterval(t)},[]);
   return <div className="card flat" style={{padding:16}}><div className="row" style={{marginBottom:10}}><b>{b.label}</b><span className="sp"/><span className="mono muted">{p}%</span></div><div className="bar"><i style={{width:p+'%'}}/></div>
     <div className="col" style={{gap:6,marginTop:12,fontSize:13}}>{b.steps.map((s,i)=>{const done=p>=(i+1)*(100/b.steps.length);return <div key={i} className="row" style={{color:done?'var(--fg)':'var(--fg3)'}}>{done?<Icon n="check" s={14}/>:<span className="dot off" style={{margin:'0 3px'}}/>}{s}</div>})}</div></div>}
-export function Block({b}){const S=useS();
+function Block({b}){const S=useS();
   if(b.t==='p')return <p style={{lineHeight:1.6}}><Inline text={b.x}/></p>;
   if(b.t==='list')return <ul style={{margin:0,paddingLeft:20,display:'flex',flexDirection:'column',gap:6}}>{b.items.map((x,i)=><li key={i}><Inline text={x}/></li>)}</ul>;
   if(b.t==='progress')return <Progress b={b}/>;
@@ -25,7 +27,7 @@ export function Block({b}){const S=useS();
   if(b.t==='file')return <div className="filecard"><div className="fi"><Icon n="file"/></div><div className="sp"><b>{b.name}</b><div className="muted" style={{fontSize:12}}>{b.meta}</div></div><button className="btn sm out" onClick={()=>S.toast('Saved to Reports')}><Icon n="download" s={15}/>Save</button></div>;
   if(b.t==='actions')return <div className="row wrap">{b.items.map((a,i)=><button key={i} className={'btn sm '+(i===0?'pri':'out')} onClick={()=>S.act(a)}>{a.l}</button>)}</div>;
   return null}
-export function AiMsg({m,onFollow}){const [open,setOpen]=useState(true);const think=m.phase==='think';
+function AiMsg({m,onFollow}){const [open,setOpen]=useState(true);const think=m.phase==='think';
   useEffect(()=>{if(m.phase==='write')setOpen(false)},[m.phase]);
   const done=m.shown>=m.blocks.length&&m.phase==='write';
   return <div className="msg"><div className="ai">
@@ -36,7 +38,7 @@ export function AiMsg({m,onFollow}){const [open,setOpen]=useState(true);const th
     {done&&<div className="row blk" style={{gap:2,color:'var(--fg3)'}}><button className="ib sm" title="Copy"><Icon n="copy" s={15}/></button><button className="ib sm" title="Helpful"><Icon n="heart" s={15}/></button><button className="ib sm" title="Regenerate" onClick={()=>onFollow(m.prompt)}><Icon n="refresh" s={15}/></button></div>}
     {done&&m.follow&&<div className="follow blk">{m.follow.map((f,i)=><button key={i} onClick={()=>onFollow(f)}><Icon n="right" s={16}/><span><Inline text={f}/></span></button>)}</div>}
   </div></div>}
-export function Composer({onSend,ctxSym,placeholder='Ask Stockr to research, compare or trade…',autoFocus}){
+function Composer({onSend,ctxSym,placeholder='Ask Stockr to research, compare or trade…',autoFocus}){
   const [text,setText]=useState('');const [att,setAtt]=useState([]);const [menu,setMenu]=useState(false);const ref=useRef(null);
   const q=(text.match(/@([\w\-.]*)$/)||[])[1];
   const items=useMemo(()=>{if(q===undefined)return[];const l=q.toLowerCase();const o=[];
@@ -62,22 +64,22 @@ export function Composer({onSend,ctxSym,placeholder='Ask Stockr to research, com
       <button className="send" disabled={!text.trim()&&!att.length} onClick={submit} aria-label="Send"><Icon n="up" s={18} sw={2.2}/></button></div>
     {items.length>0&&<div className="pop" style={{left:12,bottom:'calc(100% + 6px)'}}>{items.map((it,i)=>{const prev=items[i-1];return <React.Fragment key={it.tok+i}>{(!prev||prev.g!==it.g)&&<div className="gh">{it.g}</div>}<button className={i===0?'hl':''} onClick={()=>pick(it)}>{it.c?<CoLogo c={it.c} cls="sm"/>:it.u?<Avatar u={it.u} s={22}/>:<Icon n="file" s={16}/>}<span><b>{it.l}</b> <span className="muted">{it.sub}</span></span></button></React.Fragment>})}</div>}
   </div>}
-export const WORKFLOWS=[
+const WORKFLOWS=[
  {id:'research',l:'Research',i:'search',p:'Run a research brief on @NVDA'},
  {id:'dd',l:'Due diligence',i:'file',p:'Run due diligence on @ANT'},
  {id:'div',l:'Dividends',i:'gem',p:'Compare dividends for @KO @MCD @JPM'},
  {id:'bs',l:'Balance sheet',i:'building',p:'Show the balance sheet for @MSFT'},
  {id:'mcap',l:'Market cap',i:'pie',p:'Rank the largest companies by market cap'},
  {id:'earn',l:'Last earnings',i:'bolt',p:'Summarize last earnings for @AAPL @NVDA'}];
-export const SUGG=['Compare @NVDA and @AAPL on one chart over the past year','Summarize the last earnings for @MCD and flag surprises','What is moving Tokyo and Frankfurt while New York is closed?'];
+const SUGG=['Compare @NVDA and @AAPL on one chart over the past year','Summarize the last earnings for @MCD and flag surprises','What is moving Tokyo and Frankfurt while New York is closed?'];
 /* Dashboard / Chat switch. Sits inside the Home content (both views) instead of the top bar.
    Internally "panel" = dashboard, "agent" = full-screen chat. */
-export function ViewSwitch(){const {mode,setMode,go}=useS();return <div className="seg" role="tablist" aria-label="Home view"><button role="tab" aria-selected={mode==='panel'} className={mode==='panel'?'on':''} onClick={()=>{go('home');setMode('panel')}}><Icon n="home" s={14}/>Dashboard</button><button role="tab" aria-selected={mode==='agent'} className={mode==='agent'?'on':''} onClick={()=>setMode('agent')}><Icon n="spark" s={14}/>Chat</button></div>}
-export function Chat({full,ctxSym}){const S=useS();const {msgs,send}=S;const end=useRef(null);
+function ViewSwitch(){const {mode,setMode,go}=useS();return <div className="seg" role="tablist" aria-label="Home view"><button role="tab" aria-selected={mode==='panel'} className={mode==='panel'?'on':''} onClick={()=>{go('home');setMode('panel')}}><Icon n="home" s={14}/>Dashboard</button><button role="tab" aria-selected={mode==='agent'} className={mode==='agent'?'on':''} onClick={()=>setMode('agent')}><Icon n="spark" s={14}/>Chat</button></div>}
+function Chat({full,ctxSym}){const S=useS();const {msgs,send}=S;const end=useRef(null);
   useEffect(()=>{end.current&&end.current.scrollIntoView({block:'end'})},[msgs]);
   const empty=msgs.length===0;
   if(empty&&full)return <div className="chat full"><div className="viewbar"><ViewSwitch/></div><div className="hero">
-    <div className="col" style={{alignItems:'center',gap:10}}><span className="logo lg"><Icon n="spark" s={26}/></span><h1>Ready when you are</h1><p className="muted">Ask about any company on NASDAQ, NYSE, XETRA, TSE and more, any hour of the day.</p></div>
+    <div className="col" style={{alignItems:'center',gap:10}}><h1>Ready when you are</h1><p className="muted">Ask about any company on NASDAQ, NYSE, XETRA, TSE and more, any hour of the day.</p></div>
     <div style={{width:'100%',maxWidth:760}}><Composer onSend={send} autoFocus placeholder="Ask anything about the markets"/>
       <div className="row wrap" style={{marginTop:14,justifyContent:'center'}}>{WORKFLOWS.map(w=><button key={w.id} className="chip line" onClick={()=>send(w.p)}><Icon n={w.i} s={14}/>{w.l}</button>)}</div></div>
     <div className="sugg">{SUGG.map((s,i)=><button key={i} onClick={()=>send(s)}><span className="sp"><Inline text={s}/></span><Icon n="right" s={16}/></button>)}</div></div></div>;
@@ -88,7 +90,7 @@ export function Chat({full,ctxSym}){const S=useS();const {msgs,send}=S;const end
     <div className="cmp"><Composer onSend={send} ctxSym={ctxSym}/><div className="muted" style={{fontSize:11,textAlign:'center',marginTop:8}}>Quotes as of Dec 17 to 18, 2026. Charts and financials are illustrative. Stockr Agent can make mistakes. Not investment advice.</div></div></div>}
 
 /* ---- agent planning (scripted responses) ---- */
-export function plan(text){const t=text.toLowerCase();let syms=findSyms(text);const has=(...k)=>k.some(x=>t.includes(x));
+function plan(text){const t=text.toLowerCase();let syms=findSyms(text);const has=(...k)=>k.some(x=>t.includes(x));
   const cmp=has('compare',' vs ','versus','one chart')&&!has('dividend');
   if(cmp&&syms.length<2)syms=syms.concat(['NVDA','AAPL','MSFT']).filter((s,i,a)=>a.indexOf(s)===i).slice(0,2);
   const global=has('moving','overnight','tokyo','frankfurt','nikkei','while new york');
@@ -118,7 +120,7 @@ export function plan(text){const t=text.toLowerCase();let syms=findSyms(text);co
   if(has('market cap','mcap','largest')){const l=[...SYMS].filter(s=>!COMP[s].ipo).sort((a,b)=>COMP[b].mcap-COMP[a].mcap).slice(0,6);const mx=COMP[l[0]].mcap;
     return {steps:['Collect market capitalization across 6 exchanges','Convert to US$ at spot','Rank'],blocks:[{t:'p',x:`@${l[0]} is the largest company in this universe at ${cap(COMP[l[0]].mcap)}, followed by @${l[1]} and @${l[2]}.`},{t:'bars',rows:l.map(s=>({l:'@'+s,w:COMP[s].mcap/mx*100,v:cap(COMP[s].mcap)}))},{t:'actions',items:[act('Open Markets','page',{page:'markets'}),act('Export','toast',{m:'Exported to Reports'})]}],follow:['Compare @NVDA and @AAPL on one chart']}}
   if(global)return {steps:['Check which sessions are open right now','Pull index moves for Asia and Europe','Match with top company movers'],blocks:[{t:'p',x:'Tokyo and Frankfurt both closed higher on Friday, Dec 18, and Wall Street finished higher too. The Bank of Japan raised rates by 25 basis points. New York reopens in a few hours.'},
-    {t:'table',cap:'Dec 18, 2026 closes. Nikkei and Hang Seng levels are approximate.',cols:['Index','Level','Change'],rows:INDICES.map(i=>[i.n,fmt(i.v),pct(i.c)])},{t:'p',x:'Latest movers: @NVDA '+pct(COMP.NVDA.chg)+', @PLTR '+pct(COMP.PLTR.chg)+', @7203 '+pct(COMP['7203'].chg)+'.'},{t:'actions',items:[act('Open Markets','page',{page:'markets'})]}],follow:['Compare @NVDA and @7203 on one chart']};
+    {t:'table',cap:'Dec 18, 2026 closes. Nikkei and Hang Seng levels are approximate.',cols:['Index','Level','Change'],rows:INDICES.map(i=>[i.n,fmt(i.v),pct(i.c)])},{t:'p',x:'Latest movers: @NVDA '+pct(COMP.NVDA.chg)+', @PLTR '+pct(COMP.PLTR.chg)+', @AAPL '+pct(COMP.AAPL.chg)+'.'},{t:'actions',items:[act('Open Markets','page',{page:'markets'})]}],follow:['Compare @NVDA and @AAPL on one chart']};
   if(has('diligence','research','brief')||true){const c=cs[0];const dd=has('diligence');
     const r=ret1y(c);return {steps:[`Resolve ${c.name} (${c.ex}:${c.sym})`,'Read latest annual report and earnings call','Pull consensus targets and peers','Draft the '+(dd?'due diligence':'research')+' brief'],
       blocks:[{t:'progress',label:(dd?'Due diligence':'Research')+' workflow',steps:['Company profile','Financial statements','Valuation and peers','Risks and catalysts']},
@@ -128,3 +130,4 @@ export function plan(text){const t=text.toLowerCase();let syms=findSyms(text);co
         {t:'file',name:`${c.sym}-${dd?'due-diligence':'research'}-Dec26.pdf`,meta:'12 pages · generated just now'},{t:'sources',items:[c.sym+' annual report','Earnings call transcript','Stockr consensus']},
         {t:'actions',items:[act('Open in Terminal','term',{sym:c.sym}),act('Add to watchlist','watch',{syms:[c.sym]}),act('Buy '+c.sym,'trade',{sym:c.sym,side:'buy'})]}],
       follow:[`Show dividends for @${c.sym}`,`Compare @${c.sym} and @${c.sym==='NVDA'?'AAPL':'NVDA'} on one chart`,`Summarize last earnings for @${c.sym}`]}}}
+export {AiMsg, Block, Cell, Chat, Chip, Composer, Inline, Progress, SUGG, ViewSwitch, WORKFLOWS, plan};

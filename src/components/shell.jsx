@@ -1,11 +1,13 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
-import {COMP, SESS, SYMS, UMAP, USERS} from '../data/data';
+import {COMP, FX, SESS, SYMS, UMAP, USERS} from '../data/data';
 import {cap, dir, pct, price, usd} from '../lib/helpers';
 import {Avatar, CoLogo, Icon, P, Wordmark} from './icons';
 import {Bars} from './charts';
+import {useS} from '../lib/context';
 import {Block, Chat, plan} from './chat';
 import {Empty} from './ui';
 import {Hub, Markets, OrderTicket, Portfolio, Premium, Profile, Terminal, Trending, Watchlist} from '../pages/pages';
+import {Onboarding} from '../pages/onboarding';
 /* =====================================================================
    SETTINGS
    Data-driven: SET describes every section, group and control, and
@@ -20,8 +22,8 @@ import {Hub, Markets, OrderTicket, Portfolio, Premium, Profile, Terminal, Trendi
    Modelled on Bloomberg PDF/PRFL defaults, thinkorswim Application Settings,
    TradingView chart settings and typical broker order defaults.
    ===================================================================== */
-export const PREFS={};
-export const SET=[
+const PREFS={};
+const SET=[
 {id:'general',l:'General',i:'gear',g:[
  {t:'Appearance',r:[
   {k:'theme',l:'Theme',h:'Light, dark, or follow your system',c:'seg',o:['Light','Dark','System'],d:'Light'},
@@ -105,8 +107,7 @@ export const SET=[
 
 {id:'layout',l:'Layout and watchlists',i:'panel',g:[
  {t:'Workspace',r:[
-  {k:'startws',l:'Startup workspace',h:'Saved layouts open the same way every session, like Bloomberg Launchpad',c:'sel',o:['Last used','Morning scan','Earnings week','Global overnight'],d:'Last used'},
-  {k:'savews',l:'Save current layout as workspace',c:'btn',b:'Save layout',m:'Workspace saved'},
+  {c:'ws'},
   {k:'dockopen',l:'Open the agent dock on Terminal',c:'tog',d:false},
   {k:'link',l:'Link panels by symbol',h:'Changing the company in one panel updates linked panels',c:'tog',d:true},
   {k:'sbcollapse',l:'Collapse the sidebar',c:'tog',d:false}]},
@@ -214,7 +215,7 @@ export const SET=[
 ];
 
 /* Apply the preferences that visibly change the prototype. Others are stored only. */
-export function applyPref(k,v,S){const el=document.documentElement;
+function applyPref(k,v,S){const el=document.documentElement;
   if(k==='theme')S.setTheme(v==='System'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):v.toLowerCase());
   if(k==='density')el.dataset.density=v==='Compact'?'compact':'';
   if(k==='palette')el.dataset.palette=v==='Colour-blind safe'?'cb':'';
@@ -226,12 +227,12 @@ export function applyPref(k,v,S){const el=document.documentElement;
 }
 
 /* A shortcut you can re-record: click it, then press the new keys. */
-export function KeyCap({id,def}){const [rec,setRec]=useState(false);const [v,setV]=useState(PREFS[id]||def);
+function KeyCap({id,def}){const [rec,setRec]=useState(false);const [v,setV]=useState(PREFS[id]||def);
   const onKey=e=>{e.preventDefault();if(e.key==='Escape'){setRec(false);return}if(['Meta','Control','Alt','Shift'].includes(e.key))return;
     const c=(e.metaKey?'⌘ ':'')+(e.ctrlKey?'Ctrl ':'')+(e.altKey?'⌥ ':'')+(e.shiftKey?'⇧ ':'')+(e.key.length===1?e.key.toUpperCase():e.key);PREFS[id]=c;setV(c);setRec(false)};
   return <button className={'kbd'+(rec?' rec':'')} onClick={()=>setRec(true)} onKeyDown={rec?onKey:undefined} onBlur={()=>setRec(false)} aria-label={'Shortcut '+v+'. Click to change'}>{rec?'Press keys':v}</button>}
 
-export function Settings(){const S=useS();const {me,premium,openPremium,theme,toast,go}=S;
+function Settings(){const S=useS();const {me,premium,openPremium,theme,toast,go}=S;
   const [sec,setSec]=useState(S.route.sec||'general');useEffect(()=>{if(S.route.sec)setSec(S.route.sec)},[S.route]);   // ALRT and other deep links choose the section
   const [q,setQ]=useState('');const [,bump]=useState(0);const [saved,setSaved]=useState(false);const tm=useRef(null);
   const val=it=>it.k==='theme'&&PREFS.theme===undefined?(theme==='dark'?'Dark':'Light'):it.me?!!me[it.me]:PREFS[it.k]!==undefined?PREFS[it.k]:it.d;
@@ -253,6 +254,7 @@ export function Settings(){const S=useS();const {me,premium,openPremium,theme,to
     if(it.c==='ref')return <table className="tbl ref"><thead><tr>{it.cols.map(c=><th key={c} style={{textAlign:'left'}}>{c}</th>)}</tr></thead><tbody>{it.rows.map(([a,b])=><tr key={a}><td style={{textAlign:'left'}}><span className="kbd">{a}</span></td><td style={{textAlign:'left'}}>{b}</td></tr>)}</tbody></table>;
     if(it.c==='keys')return <table className="tbl ref"><tbody>{it.rows.map(([a,k])=><tr key={a}><td style={{textAlign:'left',fontWeight:600}}>{a}</td><td><KeyCap id={'hk.'+a} def={k}/></td></tr>)}<tr><td colSpan={2} style={{textAlign:'right',borderBottom:0}}><button className="btn sm out" onClick={()=>{Object.keys(PREFS).filter(x=>x.startsWith('hk.')).forEach(x=>delete PREFS[x]);bump(n=>n+1);toast('Shortcuts reset')}}>Reset to defaults</button></td></tr></tbody></table>;
     if(it.c==='list')return <div>{it.rows.map(([a,b,c])=><div key={a} className="srow"><div className="sp"><b>{a}</b><div className="hint">{b}</div></div>{c==='Current'?<span className="tag pos">{c}</span>:<button className="btn sm out" onClick={()=>toast(c==='Sign out'?'Signed out of '+a:'Prototype: not wired')}>{c}</button>}</div>)}</div>;
+    if(it.c==='ws')return <Workspaces/>;
     if(it.c==='plan')return <div className="row wrap" style={{gap:16,padding:'6px 0'}}><div className="sp"><b style={{fontSize:16}}>{premium?'Stockr Premium':'Stockr Free'}</b><div className="hint">{premium?'Founders, connected partners, copy trades and VIP. Trial ends Jan 4, 2027.':'Upgrade for real-time data, copy trades, connected partners and VIP events.'}</div></div>{premium?<button className="btn out sm" onClick={()=>toast('Prototype: plan changes not wired')}>Manage plan</button>:<button className="btn pri sm" onClick={()=>openPremium('settings')}>Try Premium free</button>}</div>;
     return null};
   const ql=q.trim().toLowerCase();
@@ -268,7 +270,56 @@ export function Settings(){const S=useS();const {me,premium,openPremium,theme,to
           {s.g.map(g=><section key={g.t} className="card setgrp"><h3>{g.t}</h3>{g.r.map((it,i)=>it.k||it.c==='btn'?<div key={it.k||i} className="srow"><div className="sp"><div className="row" style={{gap:8}}><b>{it.l}</b>{lock(it)}</div>{it.h&&<div className="hint">{it.h}</div>}</div>{ctl(it)}</div>:<div key={i}>{block(it)}</div>)}</section>)}</div>)}
       </div></div></div>}
 
-export function Sidebar(){const S=useS();const {route,go,collapsed,setCollapsed,fav,me,premium,openPremium,hubTab,setHubTab}=S;const on=p=>route.page===p&&S.mode==='panel'||(p==='home'&&S.mode==='agent'&&route.page==='home');
+/* =====================================================================
+   SCREEN JUMPER ("Screens" button, bottom left)
+   A prototype aid: one click to any key screen from the design boards, in any order.
+   Each item mirrors a board in the Stockr design canvas.
+   ===================================================================== */
+const JUMPS=[
+ ['Onboarding',[['1 Sign up',S=>S.jumpOnb(0)],['2 Profile and Stockr ID',S=>S.jumpOnb(1)],['3 Interests',S=>S.jumpOnb(2)],['4 Plan',S=>S.jumpOnb(3)],['5 Choose agent workflows',S=>S.jumpOnb(4)]]],
+ ['Home and agent',[['Home: Chat view',S=>{S.setMsgs([]);S.go('home')}],['Home: Dashboard view',S=>{S.go('home');S.setMode('panel')}],['Agent chat: compare two companies',S=>{S.setMsgs([]);S.go('home');setTimeout(()=>S.send('Compare NVDA and AAPL on one chart'),60)}]]],
+ ['Terminal',[['Compare two companies and trade',S=>S.go('terminal',{sym:'AAPL',cmp:'NVDA'})],['Recent IPO with price targets',S=>S.go('terminal',{sym:'ANT',tab:'Forecast'})]]],
+ ['Markets and portfolio',[['Markets',S=>S.go('markets')],['Watchlist',S=>S.go('watchlist')],['Portfolio',S=>S.go('portfolio')],['Trending',S=>S.go('trending')],['Trade ticket',S=>{S.go('terminal',{sym:'NVDA'});S.openTrade('NVDA','buy')}]]],
+ ['Community',[['Hub: Feed',S=>S.go('hub',{tab:'Feed'})],['Hub: Leaderboard and copy trades',S=>S.go('hub',{tab:'Leaderboard'})],['Profile',S=>S.openProfile('alpha_ren')],['Stockr Premium',S=>{S.go('markets');S.openPremium('Menu')}]]],
+ ['Settings',[['Trading defaults',S=>S.go('settings',{sec:'trading'})],['Alerts and notifications',S=>S.go('settings',{sec:'alerts'})],['Charts and indicators',S=>S.go('settings',{sec:'charts'})],['Saved workspaces',S=>S.go('settings',{sec:'layout'})],['Command bar and shortcuts',S=>S.go('settings',{sec:'keys'})]]],
+ ['Look',[['Light mode',S=>S.setTheme('light')],['Dark mode',S=>S.setTheme('dark')]]]];
+function ScreensMenu(){const S=useS();const [open,setOpen]=useState(false);const [hidden,setHidden]=useState(false);
+  useEffect(()=>{if(!open)return;const k=e=>{if(e.key==='Escape')setOpen(false)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[open]);
+  if(hidden)return null;
+  return <div className="jump">{open&&<div className="jumppop" role="menu" aria-label="Jump to a screen">
+      <div className="row" style={{padding:'4px 4px 8px'}}><b className="sp">Jump to a screen</b><button className="ib sm" aria-label="Hide this menu" title="Hide this menu" onClick={()=>setHidden(true)}><Icon n="eye" s={15}/></button><button className="ib sm" aria-label="Close" onClick={()=>setOpen(false)}><Icon n="x" s={15}/></button></div>
+      <div className="jumpscroll">{JUMPS.map(([g,items])=><div key={g}><div className="jgh">{g}</div>{items.map(([l,fn])=><button key={l} role="menuitem" className="jitem" onClick={()=>{fn(S);setOpen(false)}}>{l}<Icon n="right" s={14}/></button>)}</div>)}</div></div>}
+    <button className="jumpbtn" aria-expanded={open} onClick={()=>setOpen(!open)}><Icon n="panel" s={15}/>Screens</button></div>}
+
+/* =====================================================================
+   SAVED WORKSPACES (Settings, Layout and watchlists)
+   A workspace remembers a page and its layout. Open, rename, duplicate, delete, choose the one that opens at start.
+   ===================================================================== */
+const WS0=[
+ {id:1,name:'Morning scan',desc:'Watchlist, overnight movers, headlines and the agent dock',p:[[4,6,44,56],[52,6,44,26],[52,36,44,26],[4,66,92,28]],tags:['Watchlist','Movers','News','Agent'],key:'⌘ 1',to:{page:'watchlist'}},
+ {id:2,name:'Earnings week',desc:'Compare chart, last earnings, analyst targets and financials',p:[[4,6,60,50],[68,6,28,50],[4,60,46,34],[54,60,42,34]],tags:['Compare','Targets','Financials'],key:'⌘ 2',to:{page:'terminal',sym:'NVDA',cmp:'AAPL'}},
+ {id:3,name:'Global overnight',desc:'Tokyo, Frankfurt and Hong Kong boards with FX and futures',p:[[4,6,30,88],[38,6,28,88],[70,6,26,40],[70,50,26,44]],tags:['Nikkei','DAX','Hang Seng','FX'],key:'⌘ 3',to:{page:'markets',sub:'Stocks'}},
+ {id:4,name:'Last used',desc:'Restored automatically from your previous session',p:[[4,6,92,56],[4,66,44,28],[52,66,44,28]],tags:['Terminal','Portfolio','Agent'],key:'',to:{page:'terminal',sym:'AAPL'}}];
+const up=t=>t.charAt(0).toUpperCase()+t.slice(1);   // capitalise a page name (cap() is the market-cap formatter)
+function Workspaces(){const S=useS();const [,bump]=useState(0);const [edit,setEdit]=useState(null);const [nm,setNm]=useState('');const [newName,setNewName]=useState('');
+  const list=PREFS.ws||(PREFS.ws=WS0.map(x=>({...x})));const start=PREFS.wsStart||1;
+  const put=l=>{PREFS.ws=l;bump(n=>n+1)};
+  const thumb=p=><span className="wsthumb" aria-hidden="true">{p.map((r,i)=><span key={i} style={{left:r[0]+'%',top:r[1]+'%',width:r[2]+'%',height:r[3]+'%',background:i?'var(--bg)':'var(--bg3)'}}/>)}</span>;
+  const open=w=>{S.toast('Opened '+w.name);S.go(w.to.page,w.to)};
+  const dup=w=>put([...list,{...w,id:Date.now(),name:w.name+' copy',key:''}]);
+  const del=w=>{if(w.id===start){S.toast('Choose another startup workspace first');return}put(list.filter(x=>x.id!==w.id));S.toast('Deleted '+w.name)};
+  const commit=w=>{if(nm.trim())put(list.map(x=>x.id===w.id?{...x,name:nm.trim()}:x));setEdit(null)};
+  const save=()=>{const n=newName.trim()||'Workspace '+(list.length+1);put([...list,{id:Date.now(),name:n,desc:'Saved from '+up(S.route.page),p:[[4,6,92,56],[4,66,44,28],[52,66,44,28]],tags:[up(S.route.page)],key:'',to:{...S.route}}]);setNewName('');S.toast('Saved workspace "'+n+'"')};
+  return <div className="col" style={{gap:10,padding:'10px 0 6px'}}>
+    {list.map(w=><div key={w.id} className="wscard">{thumb(w.p)}
+      <div className="sp" style={{minWidth:0}}><div className="row" style={{gap:8}}>{edit===w.id?<input className="in" autoFocus aria-label="Workspace name" style={{height:34,width:200}} value={nm} onChange={e=>setNm(e.target.value)} onBlur={()=>commit(w)} onKeyDown={e=>{if(e.key==='Enter')commit(w);if(e.key==='Escape')setEdit(null)}}/>:<b style={{fontSize:15}}>{w.name}</b>}{w.id===start&&<span className="tag pos">Opens at start</span>}</div>
+        <div className="hint">{w.desc}</div><div className="row wrap" style={{gap:6,marginTop:8}}>{w.tags.map(t=><span key={t} className="tag">{t}</span>)}</div></div>
+      <div className="col" style={{alignItems:'flex-end',gap:8}}><span className="mono muted" style={{fontSize:12}}>{w.key}</span>
+        <div className="row" style={{gap:6}}><button className="btn sm pri" onClick={()=>open(w)}>Open</button><button className="btn sm out" onClick={()=>{setEdit(w.id);setNm(w.name)}}>Rename</button><button className="btn sm out" onClick={()=>dup(w)}>Duplicate</button></div>
+        <div className="row" style={{gap:12,fontSize:12}}>{w.id!==start&&<button className="link" onClick={()=>{PREFS.wsStart=w.id;bump(n=>n+1);S.toast(w.name+' will open at start')}}>Open at start</button>}<button className="link neg" onClick={()=>del(w)}>Delete</button></div></div></div>)}
+    <div className="row wrap" style={{gap:10,paddingTop:8}}><input className="in" style={{maxWidth:260,height:38}} aria-label="New workspace name" placeholder="Name this layout" value={newName} onChange={e=>setNewName(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')save()}}/><button className="btn sm pri" onClick={save}><Icon n="plus" s={14}/>Save current layout</button><span className="muted" style={{fontSize:12}}>Saves the page you are on now</span></div></div>}
+
+function Sidebar(){const S=useS();const {route,go,collapsed,setCollapsed,fav,me,premium,openPremium,hubTab,setHubTab}=S;const on=p=>route.page===p&&S.mode==='panel'||(p==='home'&&S.mode==='agent'&&route.page==='home');
   const nav=[['home','Home','home'],['markets','Markets','trend'],['terminal','Terminal','terminal'],['watchlist','Watchlist','star'],['portfolio','Portfolio','pie']];
   return <nav className="sb" aria-label="Main"><div className="row" style={{padding:'4px 4px 12px'}}><button onClick={()=>go('home')} aria-label="Stockr home" className="wmbtn"><span className="lbl"><Wordmark size={24}/></span>{collapsed&&<Wordmark size={26} short/>}</button><span className="sp lbl"/><button className="ib sm lbl" onClick={()=>setCollapsed(true)} aria-label="Collapse sidebar"><Icon n="panel" s={16}/></button></div>
     {collapsed&&<button className="ib sm" style={{alignSelf:'center',marginBottom:6}} onClick={()=>setCollapsed(false)} aria-label="Expand sidebar"><Icon n="panel" s={16}/></button>}
@@ -279,17 +330,18 @@ export function Sidebar(){const S=useS();const {route,go,collapsed,setCollapsed,
     <span className="sp"/>
     {!premium&&<div className="card upsell col" style={{padding:14,gap:8,marginTop:12,background:'var(--bg)'}}><div className="row"><span className="tag inv">Premium</span></div><b style={{fontSize:13}}>Copy the top 100 traders</b><button className="btn sm pri" onClick={()=>openPremium()}>Try free for 14 days</button></div>}
     <div className="row" style={{padding:'12px 4px 4px',borderTop:'1px solid var(--line)',marginTop:12}}><button className="row sp" style={{textAlign:'left',minWidth:0}} onClick={()=>S.openProfile(me.handle)}><Avatar u={me} s={36}/><div className="col lbl" style={{gap:0,minWidth:0}}><b style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{me.name}</b><span className="muted mono" style={{fontSize:11}}>{me.sid}</span></div></button><button className={'ib sm lbl'+(route.page==='settings'?' on':'')} aria-label="Settings" title="Settings" onClick={()=>go('settings')}><Icon n="gear" s={18}/></button></div></nav>}
-export function TopBar(){const S=useS();const {mode,setMode,theme,setTheme,dock,setDock,openSearch,openPremium,openGift,route}=S;
+function TopBar(){const S=useS();const {mode,setMode,theme,setTheme,dock,setDock,openSearch,openPremium,openGift,route}=S;
   const [n,setN]=useState(0);useEffect(()=>{const h=new Date().getUTCHours()+new Date().getUTCMinutes()/60;setN(SESS.filter(([,,w])=>w.some(([a,b])=>h>=a&&h<b)).length)},[]);
   return <header className="top">
+    <button className="wmbtn show-sm" onClick={()=>S.go('home')} aria-label="Stockr home"><Wordmark size={22}/></button>
     <span className="tag pos hide-sm"><span className="dot"/>{n} of 6 markets open</span><span className="sp"/>
     {mode==='panel'&&<button className={'btn sm'+(dock?' pri':' out')} onClick={()=>setDock(!dock)}><Icon n="spark" s={14}/>Ask Stockr</button>}
-    <button className="ib" onClick={openSearch} aria-label="Search"><Icon n="search"/></button><button className="ib" onClick={()=>openPremium()} aria-label="Premium"><Icon n="gem"/></button><button className="ib" onClick={openGift} aria-label="Invite friends"><Icon n="gift"/></button>
-    <button className="ib" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label="Toggle theme" title="Light or dark"><Icon n={theme==='dark'?'sun':'moon'}/></button></header>}
+    <button className="ib" onClick={openSearch} aria-label="Search"><Icon n="search"/></button><button className="ib" onClick={()=>openPremium()} aria-label="Premium"><Icon n="gem"/></button><button className="ib hide-sm" onClick={openGift} aria-label="Invite friends"><Icon n="gift"/></button>
+    <button className="ib show-sm" onClick={()=>S.go('settings')} aria-label="Settings"><Icon n="gear"/></button><button className="ib" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label="Toggle theme" title="Light or dark"><Icon n={theme==='dark'?'sun':'moon'}/></button></header>}
 /* ---- Command bar: Bloomberg-style function codes -------------------------------------------
    Type a company then a code in search, for example  NVDA GP  or  AAPL COMP NVDA  or  PORT.
    CMDS maps a code to [description, needsCompany, action(S, company, secondCompany)].       */
-export const CMDS={
+const CMDS={
   GP:['Price chart',1,(S,a)=>S.go('terminal',{sym:a,tab:COMP[a].ipo?'Forecast':'Overview'})],
   DES:['Company profile and leadership',1,(S,a)=>S.go('terminal',{sym:a,tab:'Leadership'})],
   FA:['Financial statements',1,(S,a)=>COMP[a].ipo?(S.toast(a+' is a recent IPO: showing forecast'),S.go('terminal',{sym:a,tab:'Forecast'})):S.go('terminal',{sym:a,tab:'Financials'})],
@@ -304,7 +356,7 @@ export const CMDS={
   SET:['Settings',0,S=>S.go('settings')],
   HELP:['List all function codes',0,null]};
 /* Turn "nvda gp", "GP NVIDIA", "NVDA US Equity GP" or "AAPL COMP NVDA" into {code, a, b} or null. */
-export function parseCmd(text,cur){const t=text.trim().toUpperCase().split(/\s+/).filter(x=>x&&x!=='US'&&x!=='EQUITY');if(!t.length)return null;
+function parseCmd(text,cur){const t=text.trim().toUpperCase().split(/\s+/).filter(x=>x&&x!=='US'&&x!=='EQUITY');if(!t.length)return null;
   const code=t.find(x=>CMDS[x]);if(!code)return null;const rest=t.filter(x=>x!==code);
   const find=x=>SYMS.find(s=>s.toUpperCase()===x)||(x.length>=3?SYMS.find(s=>COMP[s].name.toUpperCase().startsWith(x)):null);
   const syms=rest.map(find).filter(Boolean);const c=CMDS[code];
@@ -312,7 +364,7 @@ export function parseCmd(text,cur){const t=text.trim().toUpperCase().split(/\s+/
   if(t.length<2&&code.length<3)return null;                          // a lone "N" or "FA" is just a search
   if(rest.length&&!syms.length)return null;                          // a code followed by something that is not a company
   return {code,a:syms[0]||cur||'AAPL',b:syms[1]||null}}
-export function Modals(){const S=useS();const m=S.modal;
+function Modals(){const S=useS();const m=S.modal;
   const [q,setQ]=useState('');const [side,setSide]=useState((m&&m.side)||'buy');const [amt,setAmt]=useState(1000);
   if(!m)return null;
   const close=S.closeModal;
@@ -327,3 +379,4 @@ export function Modals(){const S=useS();const m=S.modal;
     const lone=cmdOn&&/^\S+\s$/.test(q)?SYMS.find(s=>s.toUpperCase()===q.trim().toUpperCase()):null;   // "NVDA " shows the codes you can add
     body=<><div className="row"><Icon n="search"/><input id="gs" className="in" autoFocus placeholder={cmdOn?'Search, or type a function: NVDA GP':'Search companies, traders or a Stockr ID'} value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&cmd&&cmd.code!=='HELP')run(cmd)}} style={{background:'transparent'}}/><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div>{cmd&&<><div className="muted gh" style={{fontSize:11,fontWeight:700,margin:'14px 0 4px',textTransform:'uppercase'}}>Function</div>{cmd.code==='HELP'?<table className="tbl ref"><tbody>{Object.entries(CMDS).map(([k,v])=><tr key={k}><td style={{textAlign:'left'}}><span className="kbd">{k}</span></td><td style={{textAlign:'left'}}>{v[0]}</td><td className="muted" style={{textAlign:'left',fontSize:12}}>{v[1]?'NVDA '+k:k}</td></tr>)}</tbody></table>:<button className="row cmdrow" style={{width:'100%',padding:'10px 8px',textAlign:'left'}} onClick={()=>run(cmd)}><span className="logo alt sm"><Icon n="bolt" s={15}/></span><b className="mono">{cmd.a?cmd.a+' ':''}{cmd.code}{cmd.b?' '+cmd.b:''}</b><span className="muted sp">{CMDS[cmd.code][0]}{cmd.a?' for '+COMP[cmd.a].name:''}{cmd.b?' vs '+COMP[cmd.b].name:''}</span><span className="kbd">⏎</span></button>}</>}{lone&&<div className="row wrap" style={{margin:'12px 0 0'}}>{['GP','DES','FA','ERN','DVD','ANR','N','COMP'].map(k=><button key={k} className="chip line" onClick={()=>setQ(lone+' '+k)}><span className="mono">{k}</span><span className="muted">{CMDS[k][0]}</span></button>)}</div>}{!cmd&&!cs.length&&!us.length&&<Empty compact icon="search" title={'No matches for "'+q+'"'} text="Try a ticker like NVDA, a company name, a username or a Stockr ID."/>}{!!cs.length&&<div className="gh muted" style={{fontSize:11,fontWeight:700,margin:'14px 0 4px',textTransform:'uppercase'}}>Companies</div>}{cs.map(s=><button key={s} className="row" style={{width:'100%',padding:'8px 4px',textAlign:'left'}} onClick={()=>{close();S.go('terminal',{sym:s})}}><CoLogo c={COMP[s]} cls="sm"/><b>{s}</b><span className="muted sp">{COMP[s].name}</span><span className="muted" style={{fontSize:12}}>{COMP[s].ex}</span></button>)}{!!us.length&&<div className="muted" style={{fontSize:11,fontWeight:700,margin:'14px 0 4px',textTransform:'uppercase'}}>Traders</div>}{us.map(u=><button key={u.handle} className="row" style={{width:'100%',padding:'8px 4px',textAlign:'left'}} onClick={()=>{close();S.openProfile(u.handle)}}><Avatar u={u} s={22}/><b>@{u.handle}</b><span className="muted sp mono" style={{fontSize:12}}>{u.sid}</span></button>)}</>}
   return <div className="scrim" onMouseDown={e=>{if(e.target===e.currentTarget)close()}}><div className={'modal'+(wide?' wide':'')} role="dialog" aria-modal="true" style={m.t==='premium'?{maxWidth:720}:{}}>{body}</div></div>}
+export {CMDS, JUMPS, KeyCap, Modals, PREFS, SET, ScreensMenu, Settings, Sidebar, TopBar, WS0, Workspaces, applyPref, parseCmd, up};

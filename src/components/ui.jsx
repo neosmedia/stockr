@@ -3,16 +3,19 @@ import {COMP} from '../data/data';
 import {dir, pct, price, rangeData} from '../lib/helpers';
 import {CoLogo, Icon} from './icons';
 import {LineChart} from './charts';
-export function PriceCell({c}){return <div className="col" style={{gap:0,alignItems:'flex-end'}}><span className="num" style={{fontWeight:600}}>{price(c)}</span><span className={'num '+dir(c.chg)} style={{fontSize:12}}>{c.ipo?'IPO':pct(c.chg)}</span></div>}
-export function CoCell({c}){return <div className="row" style={{gap:12}}><CoLogo c={c}/><div className="col" style={{gap:0}}><b>{c.sym}</b><span className="muted" style={{fontSize:12}}>{c.name}</span></div></div>}
-export function ChartCard({syms,compact}){const [range,setRange]=useState('1Y');const a=COMP[syms[0]],b=syms[1]&&COMP[syms[1]];
+import {useS} from '../lib/context';
+import {up} from './shell';
+function PriceCell({c}){return <div className="col" style={{gap:0,alignItems:'flex-end'}}><span className="num" style={{fontWeight:600}}>{price(c)}</span><span className={'num '+dir(c.chg)} style={{fontSize:12}}>{c.ipo?'IPO':pct(c.chg)}</span></div>}
+function CoCell({c}){return <div className="row" style={{gap:12}}><CoLogo c={c}/><div className="col" style={{gap:0}}><b>{c.sym}</b><span className="muted" style={{fontSize:12}}>{c.name}</span></div></div>}
+function ChartCard({syms,compact}){const [range,setRange]=useState('1Y');const a=COMP[syms[0]],b=syms[1]&&COMP[syms[1]];
   const series=[{name:a.sym,data:rangeData(a,range),color:'var(--fg)'}].concat(b?[{name:b.sym,data:rangeData(b,range),color:'var(--info)',dash:'6 4'}]:[]);
   return <div className={compact?'card':''} style={compact?{padding:16}:{}}>
     <div className="row wrap" style={{marginBottom:8}}>{series.map(s=><span key={s.name} className="row" style={{gap:6,fontWeight:600}}><span style={{width:18,height:3,borderRadius:2,background:s.color}}/>{s.name}</span>)}{b&&<span className="tag">% change</span>}<span className="sp"/>
       <div className="seg">{['1D','1W','1M','3M','1Y','5Y'].map(r=><button key={r} className={range===r?'on':''} onClick={()=>setRange(r)}>{r}</button>)}</div></div>
     <LineChart series={series} range={range} height={compact?220:320} pctMode={!!b}/></div>}
-export function Sec({title,right,children}){return <section className="col" style={{gap:12}}><div className="row"><h2>{title}</h2><span className="sp"/>{right}</div>{children}</section>}
+function Sec({title,right,children}){return <section className="col" style={{gap:12}}><div className="row"><h2>{title}</h2><span className="sp"/>{right}</div>{children}</section>}
 /* Empty state: icon, title, one line of help and up to two actions. Used wherever a list can be empty. */
-export function Empty({icon='search',title,text,action,onAction,sec,onSec,compact}){return <div className={'empty'+(compact?' compact':'')}><span className="logo alt lg"><Icon n={icon} s={22}/></span><b style={{fontSize:16}}>{title}</b><p className="muted">{text}</p>{(action||sec)&&<div className="row">{action&&<button className="btn pri sm" onClick={onAction}>{action}</button>}{sec&&<button className="btn out sm" onClick={onSec}>{sec}</button>}</div>}</div>}
-export function Sponsored(){const {go}=useS();const c=COMP.SPCX;return <div className="spons"><div className="col sp" style={{gap:6}}><div className="row"><span className="tag">Sponsored · sample slot</span><span className="tag info">Featured company</span></div><h2>SpaceX is up {pct((c.price/135-1)*100).replace('+','')} since its June IPO</h2><p className="muted">Priced at $135 on Jun 12, 2026. Read the showcase, analyst targets and forecast for @SPCX.</p>
+function Empty({icon='search',title,text,action,onAction,sec,onSec,compact}){return <div className={'empty'+(compact?' compact':'')}><span className="logo alt lg"><Icon n={icon} s={22}/></span><b style={{fontSize:16}}>{title}</b><p className="muted">{text}</p>{(action||sec)&&<div className="row">{action&&<button className="btn pri sm" onClick={onAction}>{action}</button>}{sec&&<button className="btn out sm" onClick={onSec}>{sec}</button>}</div>}</div>}
+function Sponsored(){const {go}=useS();const c=COMP.SPCX;return <div className="spons"><div className="col sp" style={{gap:6}}><div className="row"><span className="tag">Sponsored · sample slot</span><span className="tag info">Featured company</span></div><h2>SpaceX is up {pct((c.price/135-1)*100).replace('+','')} since its June IPO</h2><p className="muted">Priced at $135 on Jun 12, 2026. Read the showcase, analyst targets and forecast for @SPCX.</p>
   <div className="row" style={{marginTop:6}}><button className="btn sm pri" onClick={()=>go('terminal',{sym:'SPCX',tab:'Forecast'})}>View showcase</button><button className="btn sm out">Why am I seeing this?</button></div></div><CoLogo c={c} cls="lg"/></div>}
+export {ChartCard, CoCell, Empty, PriceCell, Sec, Sponsored};
