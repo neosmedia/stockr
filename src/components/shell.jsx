@@ -1,0 +1,329 @@
+import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
+import {COMP, SESS, SYMS, UMAP, USERS} from '../data/data';
+import {cap, dir, pct, price, usd} from '../lib/helpers';
+import {Avatar, CoLogo, Icon, P, Wordmark} from './icons';
+import {Bars} from './charts';
+import {Block, Chat, plan} from './chat';
+import {Empty} from './ui';
+import {Hub, Markets, OrderTicket, Portfolio, Premium, Profile, Terminal, Trending, Watchlist} from '../pages/pages';
+/* =====================================================================
+   SETTINGS
+   Data-driven: SET describes every section, group and control, and
+   <Settings/> renders them. Control types:
+     seg    segmented choice (up to 4 options)      sel   dropdown
+     tog    on/off switch                           chips multi-select chips
+     num    number with unit                        text  text field
+     btn    action button                           matrix alert x channel grid
+     keys   editable keyboard shortcuts             ref   read-only reference table
+     list   rows with an action (devices, brokers)
+   p:1 marks Stockr Premium items. Values live in PREFS (kept for the session).
+   Modelled on Bloomberg PDF/PRFL defaults, thinkorswim Application Settings,
+   TradingView chart settings and typical broker order defaults.
+   ===================================================================== */
+export const PREFS={};
+export const SET=[
+{id:'general',l:'General',i:'gear',g:[
+ {t:'Appearance',r:[
+  {k:'theme',l:'Theme',h:'Light, dark, or follow your system',c:'seg',o:['Light','Dark','System'],d:'Light'},
+  {k:'density',l:'Density',h:'Compact fits more rows on screen, like a terminal',c:'seg',o:['Comfortable','Compact'],d:'Comfortable'},
+  {k:'homeview',l:'Open Home in',h:'Dashboard or the full-screen agent chat',c:'seg',o:['Dashboard','Chat'],d:'Chat'}]},
+ {t:'Region and format',r:[
+  {k:'lang',l:'Language',c:'sel',o:['English','Deutsch','日本語','Français','Español','中文'],d:'English'},
+  {k:'region',l:'Region',h:'Sets default exchanges and news sources',c:'sel',o:['United States','Canada','Germany','United Kingdom','Japan','Hong Kong','Australia'],d:'Canada'},
+  {k:'tz',l:'Time zone',h:'Used for quotes, charts and alerts',c:'sel',o:['Exchange local time','My time zone (Vancouver)','UTC'],d:'Exchange local time'},
+  {k:'numfmt',l:'Number format',c:'sel',o:['1,234.56','1.234,56','1 234,56'],d:'1,234.56'},
+  {k:'datefmt',l:'Date format',c:'sel',o:['Dec 21, 2026','21 Dec 2026','2026-12-21','12/21/2026'],d:'Dec 21, 2026'},
+  {k:'ccy',l:'Display currency',h:'Convert portfolio and watchlist values. Quotes keep their listing currency.',c:'sel',o:['Listing currency','USD','EUR','JPY','CAD'],d:'Listing currency'}]}]},
+
+{id:'markets',l:'Markets and data',i:'globe',g:[
+ {t:'Coverage',r:[
+  {k:'exch',l:'Exchanges',h:'Controls the Markets tabs and search results',c:'chips',o:['NASDAQ','NYSE','XETRA','TSE','LSE','Euronext','HKEX','ASX'],d:['NASDAQ','NYSE','XETRA','TSE']},
+  {k:'defex',l:'Default exchange',h:'Like Bloomberg equity exchange defaults: type NVDA without a suffix',c:'sel',o:['NASDAQ','NYSE','XETRA','TSE','LSE'],d:'NASDAQ'},
+  {k:'sector',l:'Market sector preference',c:'sel',o:['Equity','Equity + ETF','All asset classes'],d:'Equity'}]},
+ {t:'Quotes',r:[
+  {k:'quote',l:'Quote delay',h:'Real-time quotes need an exchange data subscription',c:'seg',o:['Delayed 15 min','Real-time'],d:'Delayed 15 min',p:1},
+  {k:'ext',l:'Pre-market and after-hours',h:'Show extended-session prices and volume',c:'tog',d:true},
+  {k:'overnight',l:'24-hour session',h:'Include overnight trading where the venue offers it',c:'tog',d:false},
+  {k:'pxfield',l:'Price shown',c:'seg',o:['Last','Mid','Bid / Ask'],d:'Last'},
+  {k:'adj',l:'Adjust history for splits and dividends',c:'tog',d:true},
+  {k:'level2',l:'Level 2 market depth',h:'Order book on the Terminal page',c:'tog',d:false,p:1}]},
+ {t:'News and research',r:[
+  {k:'news',l:'News sources',c:'chips',o:['Newswires','Filings (SEC, EDGAR)','Earnings transcripts','Analyst notes','Community posts'],d:['Newswires','Filings (SEC, EDGAR)','Earnings transcripts']},
+  {k:'newsbar',l:'Scrolling news ticker',h:'Headline bar at the bottom of every page',c:'tog',d:false},
+  {k:'langnews',l:'Translate foreign-language news',c:'tog',d:true}]}]},
+
+{id:'trading',l:'Trading',i:'trend',g:[
+ {t:'Order defaults',r:[
+  {k:'acct',l:'Default account',c:'sel',o:['Stockr Cash (USD)','Stockr Cash (EUR)','Paper trading'],d:'Stockr Cash (USD)'},
+  {k:'otype',l:'Order type',c:'seg',o:['Market','Limit','Stop','Stop limit'],d:'Market'},
+  {k:'tif',l:'Time in force',h:'DAY expires at the close. GTC stays until cancelled.',c:'seg',o:['DAY','GTC','IOC','FOK'],d:'DAY'},
+  {k:'qty',l:'Default quantity',c:'num',u:'shares',d:10},
+  {k:'amt',l:'Default amount',h:'Used when you trade by dollar value',c:'num',u:'USD',d:1000},
+  {k:'frac',l:'Fractional shares',c:'tog',d:true},
+  {k:'extord',l:'Allow orders in extended hours',c:'tog',d:false},
+  {k:'costbasis',l:'Cost-basis method',h:'Used for realised gains and tax lots',c:'sel',o:['FIFO','LIFO','Average cost','Specific lot'],d:'FIFO'}]},
+ {t:'Brackets and exits',r:[
+  {k:'tp',l:'Default take profit',h:'Adds a take-profit leg to new orders. 0 means off.',c:'num',u:'%',d:0},
+  {k:'sl',l:'Default stop loss',c:'num',u:'%',d:0},
+  {k:'trail',l:'Default trailing stop',c:'num',u:'%',d:0},
+  {k:'oco',l:'Link exits as one-cancels-other',c:'tog',d:true}]},
+ {t:'Confirmation',r:[
+  {k:'confirm',l:'Review before sending',h:'Two-step Review then Confirm on every ticket',c:'tog',d:true},
+  {k:'oneclick',l:'One-click trading',h:'Skips the ticket from charts and watchlists. Use with risk limits.',c:'tog',d:false,p:1},
+  {k:'ordsound',l:'Sound on fill or reject',c:'tog',d:true}]}]},
+
+{id:'risk',l:'Risk controls',i:'lock',g:[
+ {t:'Pre-trade guards',r:[
+  {k:'maxord',l:'Maximum order value',h:'Orders above this are blocked',c:'num',u:'USD',d:25000},
+  {k:'fat',l:'Fat-finger price check',h:'Warn when a limit price is far from the last price',c:'num',u:'% away',d:5},
+  {k:'conc',l:'Concentration warning',h:'Warn when one position exceeds this share of your portfolio',c:'num',u:'%',d:30},
+  {k:'dup',l:'Block duplicate orders within',c:'num',u:'seconds',d:5},
+  {k:'shorts',l:'Short selling and margin',h:'Off until your account is approved',c:'tog',d:false,p:1}]},
+ {t:'Account limits',r:[
+  {k:'dloss',l:'Daily loss limit',h:'Pause trading for the day after this loss. 0 means no limit.',c:'num',u:'USD',d:0},
+  {k:'copycap',l:'Copy-trade allocation cap',h:'Most you can put into copied traders in total',c:'num',u:'USD',d:5000,p:1},
+  {k:'paper',l:'Paper trading mode',h:'Practise with simulated cash. Orders never reach a market.',c:'tog',d:false},
+  {k:'kill',l:'Kill switch',h:'Cancel all open orders and pause copy trades now',c:'btn',b:'Cancel all orders',m:'Prototype: no live orders to cancel'}]}]},
+
+{id:'charts',l:'Charts',i:'trend',g:[
+ {t:'Defaults',r:[
+  {k:'range',l:'Default range',c:'seg',o:['1D','1M','3M','1Y','5Y'],d:'1Y'},
+  {k:'ctype',l:'Chart type',c:'sel',o:['Line','Area','Candles','Bars','Heikin Ashi','Renko'],d:'Line'},
+  {k:'scale',l:'Price scale',h:'Percent rebases every line to 0% so companies compare fairly',c:'seg',o:['Linear','Log','Percent'],d:'Percent'},
+  {k:'cmp',l:'Compare mode',h:'Overlay a second company on the same chart',c:'tog',d:true},
+  {k:'ctz',l:'Chart time zone',c:'sel',o:['Exchange','My time zone','UTC'],d:'Exchange'}]},
+ {t:'Indicators',r:[
+  {k:'ind',l:'Show by default',c:'chips',o:['Volume','SMA 50','SMA 200','EMA 20','VWAP','Bollinger','RSI','MACD'],d:['Volume']},
+  {k:'earnev',l:'Mark earnings, dividends and splits on chart',c:'tog',d:true},
+  {k:'newsev',l:'Mark news on chart',c:'tog',d:false}]},
+ {t:'Look',r:[
+  {k:'crosshair',l:'Crosshair',c:'seg',o:['Off','Cursor','Full'],d:'Full'},
+  {k:'grid',l:'Grid lines',c:'tog',d:true},
+  {k:'status',l:'Status line values',h:'OHLC, change and volume beside the ticker',c:'tog',d:true},
+  {k:'hilo',l:'Show high and low labels',c:'tog',d:true},
+  {k:'drawsync',l:'Sync drawings across layouts',c:'tog',d:true,p:1}]}]},
+
+{id:'layout',l:'Layout and watchlists',i:'panel',g:[
+ {t:'Workspace',r:[
+  {k:'startws',l:'Startup workspace',h:'Saved layouts open the same way every session, like Bloomberg Launchpad',c:'sel',o:['Last used','Morning scan','Earnings week','Global overnight'],d:'Last used'},
+  {k:'savews',l:'Save current layout as workspace',c:'btn',b:'Save layout',m:'Workspace saved'},
+  {k:'dockopen',l:'Open the agent dock on Terminal',c:'tog',d:false},
+  {k:'link',l:'Link panels by symbol',h:'Changing the company in one panel updates linked panels',c:'tog',d:true},
+  {k:'sbcollapse',l:'Collapse the sidebar',c:'tog',d:false}]},
+ {t:'Watchlist columns',r:[
+  {k:'cols',l:'Columns',c:'chips',o:['Price','Change','Market cap','P/E','Yield','Volume','52-week range','Next earnings','Analyst target','Sparkline'],d:['Price','Change','Market cap','P/E','Sparkline']},
+  {k:'wsort',l:'Default sort',c:'sel',o:['Manual','Symbol','Change','Market cap','Volume'],d:'Manual'},
+  {k:'wgroup',l:'Group by',c:'sel',o:['None','Exchange','Sector','Currency'],d:'None'},
+  {k:'flash',l:'Flash cells when price ticks',c:'tog',d:true}]}]},
+
+{id:'alerts',l:'Alerts and notifications',i:'bell',g:[
+ {t:'What to send, and where',r:[
+  {c:'matrix',cols:['In app','Push','Email','SMS'],rows:[
+   ['Price and % move targets',[1,1,0,0]],['Volume spikes',[1,0,0,0]],['Earnings dates and results',[1,1,1,0]],['Dividend ex-dates',[1,0,1,0]],
+   ['News on watched companies',[1,0,0,0]],['Analyst rating and target changes',[1,0,1,0]],['SEC and regulatory filings',[1,0,1,0]],['IPO pricing and listings',[1,1,0,0]],
+   ['Copy-trade fills',[1,1,0,0]],['Mentions and replies',[1,0,0,0]],['Agent finished a task',[1,1,0,0]]]}]},
+ {t:'Delivery',r:[
+  {k:'quiet',l:'Quiet hours',h:'Hold non-urgent alerts overnight',c:'tog',d:true},
+  {k:'quietfrom',l:'Quiet hours window',c:'sel',o:['22:00 to 07:00','23:00 to 06:00','00:00 to 08:00'],d:'22:00 to 07:00'},
+  {k:'digest',l:'Daily digest',h:'One summary instead of many pings',c:'sel',o:['Off','Before US open','After US close','Both'],d:'Before US open'},
+  {k:'asound',l:'Alert sound',c:'tog',d:true},
+  {k:'trigger',l:'Alert trigger',h:'Once, once per day, or every time',c:'seg',o:['Once','Daily','Every time'],d:'Once'}]}]},
+
+{id:'agents',l:'Agents',i:'spark',g:[
+ {t:'Behaviour',r:[
+  {k:'auto',l:'Autonomy',h:'Ask first confirms each step. Read-only agents may fetch and analyse without asking.',c:'seg',o:['Ask first','Read-only auto','Full auto'],d:'Read-only auto'},
+  {k:'agtrade',l:'Agents may place trades',h:'Always needs your confirmation, even in Full auto',c:'tog',d:false},
+  {k:'cite',l:'Show sources and as-of dates',h:'Every figure carries its source',c:'tog',d:true},
+  {k:'verb',l:'Answer length',c:'seg',o:['Brief','Standard','Detailed'],d:'Standard'},
+  {k:'out',l:'Reports as',c:'sel',o:['In chat','PDF','Doc','Sheet'],d:'In chat'}]},
+ {t:'Sources and memory',r:[
+  {k:'src',l:'Sources agents can use',c:'chips',o:['Market data','Filings','Transcripts','News','Community posts','My files','My portfolio'],d:['Market data','Filings','Transcripts','News','My portfolio']},
+  {k:'mem',l:'Remember my preferences',h:'Watch themes, risk limits and favourite workflows',c:'tog',d:true},
+  {k:'clearmem',l:'Agent memory',c:'btn',b:'Clear memory',m:'Agent memory cleared'}]},
+ {t:'Scheduled agents',r:[
+  {k:'brief',l:'Morning brief',h:'Overnight moves, earnings today and your watchlist',c:'sel',o:['Off','Weekdays 7:00','Weekdays 8:30'],d:'Weekdays 7:00'},
+  {k:'weekly',l:'Weekly portfolio review',c:'sel',o:['Off','Friday after close','Sunday evening'],d:'Friday after close'},
+  {k:'earnwatch',l:'Auto due diligence before earnings',h:'Runs 24 hours before a company you hold reports',c:'tog',d:false,p:1}]}]},
+
+{id:'keys',l:'Shortcuts and command bar',i:'terminal',g:[
+ {t:'Command bar',r:[
+  {k:'cmdbar',l:'Function codes',h:'In search, type a company then a code, as on Bloomberg. Try NVDA GP, AAPL COMP NVDA or PORT.',c:'tog',d:true},
+  {k:'cmdkey',l:'Open command bar with',c:'sel',o:['⌘ K','/','Ctrl K'],d:'⌘ K'},
+  {c:'ref',cols:['Code','Opens'],rows:[['GP','Price chart'],['DES','Company profile and leadership'],['FA','Financial statements'],['ERN','Earnings history and next date'],['DVD','Dividends'],['ANR','Analyst targets and forecasts'],['COMP','Compare two companies'],['N','News for the company'],['ALRT','Create an alert'],['PORT','Portfolio'],['WL','Watchlist'],['SET','Settings'],['HELP','List all codes']]}]},
+ {t:'Keyboard shortcuts',r:[
+  {c:'keys',rows:[['Search','⌘ K'],['Ask Stockr','⌘ J'],['Buy','B'],['Sell','S'],['Add to watchlist','W'],['Toggle chat or dashboard','⌘ \\'],['Next panel','Tab'],['Cancel all orders','⇧ ⌘ X'],['Switch theme','⌥ T']]}]}]},
+
+{id:'privacy',l:'Privacy and social',i:'users',g:[
+ {t:'Profile',r:[
+  {k:'pub',l:'Public profile',h:'Appear on the leaderboard and let others copy you',c:'tog',d:true,me:'pub'},
+  {k:'showhold',l:'Show holdings',c:'seg',o:['Public','Followers','Private'],d:'Followers'},
+  {k:'showret',l:'Show returns',c:'seg',o:['Public','Followers','Private'],d:'Public'},
+  {k:'lb',l:'List me on the Top 100 leaderboard',c:'tog',d:true},
+  {k:'allowcopy',l:'Allow others to copy my trades',h:'Followers copy fills after a delay you choose',c:'tog',d:false,p:1},
+  {k:'copydelay',l:'Copy delay',c:'sel',o:['None','15 minutes','1 hour','End of day'],d:'15 minutes'}]},
+ {t:'Community',r:[
+  {k:'mention',l:'Who can @mention me',c:'seg',o:['Everyone','Followers','Nobody'],d:'Everyone'},
+  {k:'dm',l:'Who can message me',c:'seg',o:['Everyone','Followers','Nobody'],d:'Followers'},
+  {k:'blocked',l:'Blocked users',c:'btn',b:'Manage (0)',m:'You have not blocked anyone'}]},
+ {t:'Ads and data',r:[
+  {k:'adper',l:'Personalised sponsored content',h:'Uses companies you follow. Never uses your balances or orders.',c:'tog',d:false},
+  {k:'analytics',l:'Share usage analytics',c:'tog',d:true}]}]},
+
+{id:'security',l:'Security and account',i:'lock',g:[
+ {t:'Sign in',r:[
+  {k:'email',l:'Email',c:'text',d:'tyler@example.com'},
+  {k:'google',l:'Google',h:'Sign in with Google',c:'btn',b:'Connected',m:'Google is connected'},
+  {k:'apple',l:'Apple',h:'Sign in with Apple',c:'btn',b:'Connect',m:'Prototype: Apple sign-in not wired'},
+  {k:'2fa',l:'Two-factor authentication',h:'Required for trading and withdrawals',c:'tog',d:true},
+  {k:'passkey',l:'Passkeys',c:'btn',b:'Add passkey',m:'Prototype: passkeys not wired'},
+  {k:'loginalert',l:'Alert me about new sign-ins',c:'tog',d:true}]},
+ {t:'Sessions',r:[
+  {c:'list',rows:[['MacBook Pro · Vancouver','This device','Current'],['iPhone · Vancouver','Active 2 hours ago','Sign out'],['Chrome · Frankfurt','Active 3 days ago','Sign out']]},
+  {k:'timeout',l:'Sign out after inactivity',c:'sel',o:['15 minutes','1 hour','8 hours','Never'],d:'1 hour'},
+  {k:'ipallow',l:'Restrict sign-in to trusted IPs',c:'tog',d:false,p:1}]}]},
+
+{id:'billing',l:'Billing and Premium',i:'gem',g:[
+ {t:'Plan',r:[{c:'plan'}]},
+ {t:'Payment',r:[
+  {k:'card',l:'Payment method',h:'No card on file',c:'btn',b:'Add card',m:'Prototype: payments not wired'},
+  {k:'inv',l:'Invoices',c:'btn',b:'Download all',m:'No invoices yet'},
+  {k:'tax',l:'Tax residency',c:'sel',o:['Canada','United States','Germany','United Kingdom','Japan'],d:'Canada'}]}]},
+
+{id:'data',l:'Data and API',i:'download',g:[
+ {t:'Export',r:[
+  {k:'ex1',l:'Trades',h:'All orders and fills',c:'btn',b:'Export CSV',m:'Trades exported'},
+  {k:'ex2',l:'Holdings and tax lots',c:'btn',b:'Export CSV',m:'Holdings exported'},
+  {k:'ex3',l:'Watchlists and alerts',c:'btn',b:'Export JSON',m:'Watchlists exported'}]},
+ {t:'Connected partners',r:[
+  {c:'list',rows:[['Brokerage link','Not connected','Connect'],['Bank account','Not connected','Connect'],['Tax software','Not connected','Connect']]}]},
+ {t:'Developers',r:[
+  {k:'api',l:'API keys',h:'Read-only quotes and portfolio. Orders need Premium.',c:'btn',b:'Create key',m:'Prototype: API not wired',p:1},
+  {k:'hook',l:'Webhooks for alerts',h:'POST to your URL when an alert fires',c:'text',d:'',ph:'https://',p:1}]},
+ {t:'Danger zone',r:[
+  {k:'del',l:'Delete account',h:'Removes your profile, Stockr ID and community posts',c:'btn',b:'Delete account',m:'Prototype: deletion disabled',danger:1}]}]},
+
+{id:'access',l:'Accessibility',i:'eye',g:[
+ {t:'Display',r:[
+  {k:'palette',l:'Up and down colours',h:'Colour-blind safe uses blue and orange instead of green and red',c:'seg',o:['Green / red','Colour-blind safe'],d:'Green / red'},
+  {k:'fs',l:'Text size',c:'seg',o:['Small','Default','Large'],d:'Default'},
+  {k:'contrast',l:'High contrast',c:'tog',d:false},
+  {k:'motion',l:'Reduce motion',h:'Turns off hover lifts, pops and page transitions',c:'tog',d:false}]},
+ {t:'Assistive tech',r:[
+  {k:'sr',l:'Describe charts in text',h:'Adds a summary of each chart for screen readers',c:'tog',d:true},
+  {k:'focus',l:'Always show focus rings',c:'tog',d:true}]}]}
+];
+
+/* Apply the preferences that visibly change the prototype. Others are stored only. */
+export function applyPref(k,v,S){const el=document.documentElement;
+  if(k==='theme')S.setTheme(v==='System'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):v.toLowerCase());
+  if(k==='density')el.dataset.density=v==='Compact'?'compact':'';
+  if(k==='palette')el.dataset.palette=v==='Colour-blind safe'?'cb':'';
+  if(k==='fs')el.dataset.fs=v.toLowerCase();
+  if(k==='contrast')el.dataset.contrast=v?'high':'';
+  if(k==='motion')el.dataset.motion=v?'reduce':'';
+  if(k==='sbcollapse')S.setCollapsed(!!v);
+  if(k==='pub')S.setMe({...S.me,pub:!!v});
+}
+
+/* A shortcut you can re-record: click it, then press the new keys. */
+export function KeyCap({id,def}){const [rec,setRec]=useState(false);const [v,setV]=useState(PREFS[id]||def);
+  const onKey=e=>{e.preventDefault();if(e.key==='Escape'){setRec(false);return}if(['Meta','Control','Alt','Shift'].includes(e.key))return;
+    const c=(e.metaKey?'⌘ ':'')+(e.ctrlKey?'Ctrl ':'')+(e.altKey?'⌥ ':'')+(e.shiftKey?'⇧ ':'')+(e.key.length===1?e.key.toUpperCase():e.key);PREFS[id]=c;setV(c);setRec(false)};
+  return <button className={'kbd'+(rec?' rec':'')} onClick={()=>setRec(true)} onKeyDown={rec?onKey:undefined} onBlur={()=>setRec(false)} aria-label={'Shortcut '+v+'. Click to change'}>{rec?'Press keys':v}</button>}
+
+export function Settings(){const S=useS();const {me,premium,openPremium,theme,toast,go}=S;
+  const [sec,setSec]=useState(S.route.sec||'general');useEffect(()=>{if(S.route.sec)setSec(S.route.sec)},[S.route]);   // ALRT and other deep links choose the section
+  const [q,setQ]=useState('');const [,bump]=useState(0);const [saved,setSaved]=useState(false);const tm=useRef(null);
+  const val=it=>it.k==='theme'&&PREFS.theme===undefined?(theme==='dark'?'Dark':'Light'):it.me?!!me[it.me]:PREFS[it.k]!==undefined?PREFS[it.k]:it.d;
+  /* every change is saved immediately, so show a quiet confirmation instead of a Save button */
+  const set=(it,v)=>{PREFS[it.k]=v;applyPref(it.k,v,S);bump(n=>n+1);setSaved(true);clearTimeout(tm.current);tm.current=setTimeout(()=>setSaved(false),1600)};
+  const gate=it=>it.p&&!premium;
+  const lock=it=>gate(it)&&<button className="tag inv" onClick={()=>openPremium('settings')} title="Needs Stockr Premium"><Icon n="lock" s={11}/>Premium</button>;
+  const ctl=it=>{const v=val(it),dis=gate(it);
+    if(it.c==='tog')return <button className={'switch'+(v?' on':'')} role="switch" aria-checked={!!v} aria-label={it.l} disabled={dis} onClick={()=>set(it,!v)}><i/></button>;
+    if(it.c==='seg')return <div className="seg" role="radiogroup" aria-label={it.l}>{it.o.map(o=><button key={o} role="radio" aria-checked={v===o} className={v===o?'on':''} disabled={dis} onClick={()=>set(it,o)}>{o}</button>)}</div>;
+    if(it.c==='sel')return <select className="in" style={{width:210,height:38}} aria-label={it.l} value={v} disabled={dis} onChange={e=>set(it,e.target.value)}>{it.o.map(o=><option key={o}>{o}</option>)}</select>;
+    if(it.c==='chips')return <div className="row wrap" style={{justifyContent:'flex-end',maxWidth:440}}>{it.o.map(o=>{const on=v.includes(o);return <button key={o} className={'chip'+(on?' on':'')} aria-pressed={on} disabled={dis} onClick={()=>set(it,on?v.filter(x=>x!==o):[...v,o])}>{on&&<Icon n="check" s={12}/>}{o}</button>})}</div>;
+    if(it.c==='num')return <div className="row" style={{gap:8}}><input className="in num" type="number" min="0" style={{width:110,height:38,textAlign:'right'}} aria-label={it.l} value={v} disabled={dis} onChange={e=>set(it,Math.max(0,+e.target.value))}/><span className="muted" style={{fontSize:13,minWidth:52}}>{it.u}</span></div>;
+    if(it.c==='text')return <input className="in" style={{width:260,height:38}} aria-label={it.l} placeholder={it.ph||''} value={v} disabled={dis} onChange={e=>set(it,e.target.value)}/>;
+    if(it.c==='btn')return <button className={'btn sm '+(it.danger?'out danger':'out')} disabled={dis} onClick={()=>{toast(it.m);setSaved(false)}}>{it.b}</button>;
+    return null};
+  const block=it=>{
+    if(it.c==='matrix')return <div className="scroll"><table className="tbl mx"><thead><tr><th style={{textAlign:'left'}}>Alert</th>{it.cols.map(c=><th key={c}>{c}</th>)}</tr></thead><tbody>{it.rows.map(([n,d])=><tr key={n}><td style={{textAlign:'left',fontWeight:600}}>{n}</td>{it.cols.map((c,j)=>{const id='al.'+n+'.'+j;const on=PREFS[id]!==undefined?PREFS[id]:!!d[j];return <td key={c}><button className={'switch sm'+(on?' on':'')} role="switch" aria-checked={on} aria-label={n+' by '+c} onClick={()=>set({k:id},!on)}><i/></button></td>})}</tr>)}</tbody></table></div>;
+    if(it.c==='ref')return <table className="tbl ref"><thead><tr>{it.cols.map(c=><th key={c} style={{textAlign:'left'}}>{c}</th>)}</tr></thead><tbody>{it.rows.map(([a,b])=><tr key={a}><td style={{textAlign:'left'}}><span className="kbd">{a}</span></td><td style={{textAlign:'left'}}>{b}</td></tr>)}</tbody></table>;
+    if(it.c==='keys')return <table className="tbl ref"><tbody>{it.rows.map(([a,k])=><tr key={a}><td style={{textAlign:'left',fontWeight:600}}>{a}</td><td><KeyCap id={'hk.'+a} def={k}/></td></tr>)}<tr><td colSpan={2} style={{textAlign:'right',borderBottom:0}}><button className="btn sm out" onClick={()=>{Object.keys(PREFS).filter(x=>x.startsWith('hk.')).forEach(x=>delete PREFS[x]);bump(n=>n+1);toast('Shortcuts reset')}}>Reset to defaults</button></td></tr></tbody></table>;
+    if(it.c==='list')return <div>{it.rows.map(([a,b,c])=><div key={a} className="srow"><div className="sp"><b>{a}</b><div className="hint">{b}</div></div>{c==='Current'?<span className="tag pos">{c}</span>:<button className="btn sm out" onClick={()=>toast(c==='Sign out'?'Signed out of '+a:'Prototype: not wired')}>{c}</button>}</div>)}</div>;
+    if(it.c==='plan')return <div className="row wrap" style={{gap:16,padding:'6px 0'}}><div className="sp"><b style={{fontSize:16}}>{premium?'Stockr Premium':'Stockr Free'}</b><div className="hint">{premium?'Founders, connected partners, copy trades and VIP. Trial ends Jan 4, 2027.':'Upgrade for real-time data, copy trades, connected partners and VIP events.'}</div></div>{premium?<button className="btn out sm" onClick={()=>toast('Prototype: plan changes not wired')}>Manage plan</button>:<button className="btn pri sm" onClick={()=>openPremium('settings')}>Try Premium free</button>}</div>;
+    return null};
+  const ql=q.trim().toLowerCase();
+  const match=it=>!ql||[it.l,it.h,it.b,...(it.o||[]),...(it.rows||[]).flat(2).filter(x=>typeof x==='string')].some(x=>x&&String(x).toLowerCase().includes(ql));
+  const secs=(ql?SET:SET.filter(s=>s.id===sec)).map(s=>({...s,g:s.g.map(g=>({...g,r:g.r.filter(match)})).filter(g=>g.r.length)})).filter(s=>s.g.length);
+  return <div className="in-page"><div className="row wrap"><h1>Settings</h1><span className={'savedtag'+(saved?' on':'')} role="status" aria-live="polite"><Icon n="check" s={13}/>Saved</span><span className="sp"/>
+      <div className="searchbox"><Icon n="search" s={16}/><input aria-label="Search settings" placeholder="Search settings" value={q} onChange={e=>setQ(e.target.value)}/>{q&&<button className="ib sm" aria-label="Clear" onClick={()=>setQ('')}><Icon n="x" s={14}/></button>}</div></div>
+    <div className="set">
+      <nav className="setnav" aria-label="Settings sections">{SET.map(s=><button key={s.id} className={!ql&&sec===s.id?'on':''} onClick={()=>{setSec(s.id);setQ('')}}><Icon n={s.i} s={17}/><span>{s.l}</span></button>)}</nav>
+      <div className="col" style={{gap:24,minWidth:0}}>
+        {!secs.length&&<Empty icon="search" title={'No settings match "'+q+'"'} text="Try a broader word like order, alert, chart or privacy." action="Clear search" onAction={()=>setQ('')}/>}
+        {secs.map(s=><div key={s.id} className="col" style={{gap:16}}>{ql&&<h2 className="muted" style={{fontSize:13,textTransform:'uppercase',letterSpacing:'.06em'}}>{s.l}</h2>}{!ql&&<h2>{s.l}</h2>}
+          {s.g.map(g=><section key={g.t} className="card setgrp"><h3>{g.t}</h3>{g.r.map((it,i)=>it.k||it.c==='btn'?<div key={it.k||i} className="srow"><div className="sp"><div className="row" style={{gap:8}}><b>{it.l}</b>{lock(it)}</div>{it.h&&<div className="hint">{it.h}</div>}</div>{ctl(it)}</div>:<div key={i}>{block(it)}</div>)}</section>)}</div>)}
+      </div></div></div>}
+
+export function Sidebar(){const S=useS();const {route,go,collapsed,setCollapsed,fav,me,premium,openPremium,hubTab,setHubTab}=S;const on=p=>route.page===p&&S.mode==='panel'||(p==='home'&&S.mode==='agent'&&route.page==='home');
+  const nav=[['home','Home','home'],['markets','Markets','trend'],['terminal','Terminal','terminal'],['watchlist','Watchlist','star'],['portfolio','Portfolio','pie']];
+  return <nav className="sb" aria-label="Main"><div className="row" style={{padding:'4px 4px 12px'}}><button onClick={()=>go('home')} aria-label="Stockr home" className="wmbtn"><span className="lbl"><Wordmark size={24}/></span>{collapsed&&<Wordmark size={26} short/>}</button><span className="sp lbl"/><button className="ib sm lbl" onClick={()=>setCollapsed(true)} aria-label="Collapse sidebar"><Icon n="panel" s={16}/></button></div>
+    {collapsed&&<button className="ib sm" style={{alignSelf:'center',marginBottom:6}} onClick={()=>setCollapsed(false)} aria-label="Expand sidebar"><Icon n="panel" s={16}/></button>}
+    {nav.map(([p,l,i])=><button key={p} className={'nav'+(on(p)?' on':'')} onClick={()=>go(p)} title={l}><Icon n={i} s={20}/><span className="lbl">{l}</span></button>)}
+    <div className="sec">Favs</div>{!fav.length&&<div className="muted lbl" style={{fontSize:12,padding:'4px 12px'}}>Star a company to pin it here</div>}{fav.slice(0,4).map(s=>{const c=COMP[s];return <button key={s} className="fav" onClick={()=>go('terminal',{sym:s})} title={s}><CoLogo c={c} cls="sm"/><b>{s}</b><span className="sp meta"/><span className={'num meta '+dir(c.chg)} style={{fontSize:12}}>{c.ipo?'IPO':pct(c.chg)}</span></button>})}
+    <div className="sec">Trending</div><button className={'nav'+(route.page==='trending'&&S.mode==='panel'?' on':'')} style={{height:38}} onClick={()=>go('trending')} title="Trending"><Icon n="flame" s={18}/><span className="lbl">Trending companies</span></button>
+    <div className="sec">Hub</div>{[['Feed','msg'],['Leaderboard','trophy'],['Copy trades','copy']].map(([t,i])=><button key={t} className={'nav'+(route.page==='hub'&&hubTab===t&&S.mode==='panel'?' on':'')} style={{height:38}} onClick={()=>{setHubTab(t);go('hub')}} title={t}><Icon n={i} s={18}/><span className="lbl">{t}</span></button>)}
+    <span className="sp"/>
+    {!premium&&<div className="card upsell col" style={{padding:14,gap:8,marginTop:12,background:'var(--bg)'}}><div className="row"><span className="tag inv">Premium</span></div><b style={{fontSize:13}}>Copy the top 100 traders</b><button className="btn sm pri" onClick={()=>openPremium()}>Try free for 14 days</button></div>}
+    <div className="row" style={{padding:'12px 4px 4px',borderTop:'1px solid var(--line)',marginTop:12}}><button className="row sp" style={{textAlign:'left',minWidth:0}} onClick={()=>S.openProfile(me.handle)}><Avatar u={me} s={36}/><div className="col lbl" style={{gap:0,minWidth:0}}><b style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{me.name}</b><span className="muted mono" style={{fontSize:11}}>{me.sid}</span></div></button><button className={'ib sm lbl'+(route.page==='settings'?' on':'')} aria-label="Settings" title="Settings" onClick={()=>go('settings')}><Icon n="gear" s={18}/></button></div></nav>}
+export function TopBar(){const S=useS();const {mode,setMode,theme,setTheme,dock,setDock,openSearch,openPremium,openGift,route}=S;
+  const [n,setN]=useState(0);useEffect(()=>{const h=new Date().getUTCHours()+new Date().getUTCMinutes()/60;setN(SESS.filter(([,,w])=>w.some(([a,b])=>h>=a&&h<b)).length)},[]);
+  return <header className="top">
+    <span className="tag pos hide-sm"><span className="dot"/>{n} of 6 markets open</span><span className="sp"/>
+    {mode==='panel'&&<button className={'btn sm'+(dock?' pri':' out')} onClick={()=>setDock(!dock)}><Icon n="spark" s={14}/>Ask Stockr</button>}
+    <button className="ib" onClick={openSearch} aria-label="Search"><Icon n="search"/></button><button className="ib" onClick={()=>openPremium()} aria-label="Premium"><Icon n="gem"/></button><button className="ib" onClick={openGift} aria-label="Invite friends"><Icon n="gift"/></button>
+    <button className="ib" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label="Toggle theme" title="Light or dark"><Icon n={theme==='dark'?'sun':'moon'}/></button></header>}
+/* ---- Command bar: Bloomberg-style function codes -------------------------------------------
+   Type a company then a code in search, for example  NVDA GP  or  AAPL COMP NVDA  or  PORT.
+   CMDS maps a code to [description, needsCompany, action(S, company, secondCompany)].       */
+export const CMDS={
+  GP:['Price chart',1,(S,a)=>S.go('terminal',{sym:a,tab:COMP[a].ipo?'Forecast':'Overview'})],
+  DES:['Company profile and leadership',1,(S,a)=>S.go('terminal',{sym:a,tab:'Leadership'})],
+  FA:['Financial statements',1,(S,a)=>COMP[a].ipo?(S.toast(a+' is a recent IPO: showing forecast'),S.go('terminal',{sym:a,tab:'Forecast'})):S.go('terminal',{sym:a,tab:'Financials'})],
+  ERN:['Last earnings and next date',1,(S,a)=>S.askAgent('Summarize last earnings for @'+a)],
+  DVD:['Dividends',1,(S,a)=>S.askAgent('Show dividends for @'+a)],
+  ANR:['Analyst targets and forecasts',1,(S,a)=>S.go('terminal',{sym:a,tab:'Forecast'})],
+  COMP:['Compare two companies',1,(S,a,b)=>S.go('terminal',{sym:a,cmp:b||(a==='AAPL'?'NVDA':'AAPL')})],
+  N:['News for the company',1,(S,a)=>S.go('terminal',{sym:a,tab:'News'})],
+  ALRT:['Alert settings',0,S=>S.go('settings',{sec:'alerts'})],
+  PORT:['Portfolio',0,S=>S.go('portfolio')],
+  WL:['Watchlist',0,S=>S.go('watchlist')],
+  SET:['Settings',0,S=>S.go('settings')],
+  HELP:['List all function codes',0,null]};
+/* Turn "nvda gp", "GP NVIDIA", "NVDA US Equity GP" or "AAPL COMP NVDA" into {code, a, b} or null. */
+export function parseCmd(text,cur){const t=text.trim().toUpperCase().split(/\s+/).filter(x=>x&&x!=='US'&&x!=='EQUITY');if(!t.length)return null;
+  const code=t.find(x=>CMDS[x]);if(!code)return null;const rest=t.filter(x=>x!==code);
+  const find=x=>SYMS.find(s=>s.toUpperCase()===x)||(x.length>=3?SYMS.find(s=>COMP[s].name.toUpperCase().startsWith(x)):null);
+  const syms=rest.map(find).filter(Boolean);const c=CMDS[code];
+  if(!c[1])return rest.length?null:{code,a:null,b:null};            // PORT, SET, ALRT, HELP take no company
+  if(t.length<2&&code.length<3)return null;                          // a lone "N" or "FA" is just a search
+  if(rest.length&&!syms.length)return null;                          // a code followed by something that is not a company
+  return {code,a:syms[0]||cur||'AAPL',b:syms[1]||null}}
+export function Modals(){const S=useS();const m=S.modal;
+  const [q,setQ]=useState('');const [side,setSide]=useState((m&&m.side)||'buy');const [amt,setAmt]=useState(1000);
+  if(!m)return null;
+  const close=S.closeModal;
+  let body=null,wide=false;
+  if(m.t==='trade')body=<><div className="row" style={{marginBottom:16}}><h2 className="sp">Place order</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div><OrderTicket sym={m.sym} side={side} setSide={setSide} onDone={close}/></>;
+  if(m.t==='premium'){wide=true;body=<><button className="ib sm" style={{position:'absolute',right:16,top:16}} onClick={close} aria-label="Close"><Icon n="x"/></button><Premium ctx={m.ctx}/></>}
+  if(m.t==='gift')body=<><div className="row" style={{marginBottom:12}}><h2 className="sp">Invite friends</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div><p className="muted" style={{marginBottom:16}}>Friends get a free month of Premium. You get one for each friend who joins.</p><div className="row"><input id="ref" className="in mono" readOnly value={'stockr.ai/r/'+S.me.sid.replace('SID-','')}/><button className="btn pri" onClick={()=>{try{navigator.clipboard.writeText('stockr.ai/r/'+S.me.sid)}catch(e){}S.toast('Invite link copied')}}>Copy</button></div></>;
+  if(m.t==='copy'){const u=UMAP[m.handle];body=<><div className="row" style={{marginBottom:16}}><h2 className="sp">Copy @{u.handle}</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div><div className="row" style={{marginBottom:16}}><Avatar u={u} s={48}/><div className="sp"><b>{u.name}</b><div className="muted">+{u.ret}% over 1 year · risk {u.risk}/10</div></div></div><label className="l" htmlFor="amt">Amount to allocate (USD)</label><input id="amt" className="in num" value={amt} onChange={e=>setAmt(Math.max(0,parseInt(e.target.value)||0))}/><div className="row wrap" style={{margin:'12px 0 20px'}}>{[500,1000,2500,5000].map(a=><button key={a} className={'chip'+(amt===a?' on':'')} onClick={()=>setAmt(a)}>{usd(a)}</button>)}</div><p className="muted" style={{fontSize:12,marginBottom:16}}>New trades by @{u.handle} are mirrored in proportion. You can stop copying at any time. Past returns do not predict future results.</p><button className="btn pri lg block" disabled={!amt||amt>S.cash} onClick={()=>{S.confirmCopy(u.handle,amt);close()}}>Start copying</button>{amt>S.cash&&<p className="neg" style={{marginTop:8,fontSize:12}}>Amount is above your buying power of {usd(S.cash)}.</p>}</>}
+  if(m.t==='search'){const l=q.toLowerCase();const cs=SYMS.filter(s=>!l||s.toLowerCase().includes(l)||COMP[s].name.toLowerCase().includes(l)).slice(0,6);const us=l?USERS.filter(u=>u.handle.includes(l)||u.sid.toLowerCase().includes(l)).slice(0,3):USERS.slice(0,2);
+    const cmdOn=PREFS.cmdbar!==false;const cmd=cmdOn?parseCmd(q,S.route.sym):null;
+    const run=c=>{close();if(CMDS[c.code][2])CMDS[c.code][2](S,c.a,c.b)};
+    const lone=cmdOn&&/^\S+\s$/.test(q)?SYMS.find(s=>s.toUpperCase()===q.trim().toUpperCase()):null;   // "NVDA " shows the codes you can add
+    body=<><div className="row"><Icon n="search"/><input id="gs" className="in" autoFocus placeholder={cmdOn?'Search, or type a function: NVDA GP':'Search companies, traders or a Stockr ID'} value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&cmd&&cmd.code!=='HELP')run(cmd)}} style={{background:'transparent'}}/><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div>{cmd&&<><div className="muted gh" style={{fontSize:11,fontWeight:700,margin:'14px 0 4px',textTransform:'uppercase'}}>Function</div>{cmd.code==='HELP'?<table className="tbl ref"><tbody>{Object.entries(CMDS).map(([k,v])=><tr key={k}><td style={{textAlign:'left'}}><span className="kbd">{k}</span></td><td style={{textAlign:'left'}}>{v[0]}</td><td className="muted" style={{textAlign:'left',fontSize:12}}>{v[1]?'NVDA '+k:k}</td></tr>)}</tbody></table>:<button className="row cmdrow" style={{width:'100%',padding:'10px 8px',textAlign:'left'}} onClick={()=>run(cmd)}><span className="logo alt sm"><Icon n="bolt" s={15}/></span><b className="mono">{cmd.a?cmd.a+' ':''}{cmd.code}{cmd.b?' '+cmd.b:''}</b><span className="muted sp">{CMDS[cmd.code][0]}{cmd.a?' for '+COMP[cmd.a].name:''}{cmd.b?' vs '+COMP[cmd.b].name:''}</span><span className="kbd">⏎</span></button>}</>}{lone&&<div className="row wrap" style={{margin:'12px 0 0'}}>{['GP','DES','FA','ERN','DVD','ANR','N','COMP'].map(k=><button key={k} className="chip line" onClick={()=>setQ(lone+' '+k)}><span className="mono">{k}</span><span className="muted">{CMDS[k][0]}</span></button>)}</div>}{!cmd&&!cs.length&&!us.length&&<Empty compact icon="search" title={'No matches for "'+q+'"'} text="Try a ticker like NVDA, a company name, a username or a Stockr ID."/>}{!!cs.length&&<div className="gh muted" style={{fontSize:11,fontWeight:700,margin:'14px 0 4px',textTransform:'uppercase'}}>Companies</div>}{cs.map(s=><button key={s} className="row" style={{width:'100%',padding:'8px 4px',textAlign:'left'}} onClick={()=>{close();S.go('terminal',{sym:s})}}><CoLogo c={COMP[s]} cls="sm"/><b>{s}</b><span className="muted sp">{COMP[s].name}</span><span className="muted" style={{fontSize:12}}>{COMP[s].ex}</span></button>)}{!!us.length&&<div className="muted" style={{fontSize:11,fontWeight:700,margin:'14px 0 4px',textTransform:'uppercase'}}>Traders</div>}{us.map(u=><button key={u.handle} className="row" style={{width:'100%',padding:'8px 4px',textAlign:'left'}} onClick={()=>{close();S.openProfile(u.handle)}}><Avatar u={u} s={22}/><b>@{u.handle}</b><span className="muted sp mono" style={{fontSize:12}}>{u.sid}</span></button>)}</>}
+  return <div className="scrim" onMouseDown={e=>{if(e.target===e.currentTarget)close()}}><div className={'modal'+(wide?' wide':'')} role="dialog" aria-modal="true" style={m.t==='premium'?{maxWidth:720}:{}}>{body}</div></div>}

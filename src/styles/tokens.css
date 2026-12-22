@@ -1,0 +1,11 @@
+/* Stockr design tokens, based on Uber Base Web: black and white, 8px radius, pill buttons.
+   Light is the default. Dark follows the system unless data-theme is set. */
+:root{--bg:#fff;--bg2:#f6f6f6;--bg3:#eee;--line:#e2e2e2;--line2:#cbcbcb;--fg:#000;--fg2:#4b4b4b;--fg3:#6b6b6b;
+--pos:#047a41;--neg:#c81700;--posbg:#e6f4ec;--negbg:#fdebe8;--info:#1a5bd6;--infobg:#eaf1fe;--warn:#f6bc2f;
+/* WCAG: --ctl is the border of inputs and switches (3:1 on white); --onpos/--onneg are text on green and red buttons (5:1+); --chip/--chipb are the light chip fill and outline */
+--ctl:#8a8a8a;--onpos:#fff;--onneg:#fff;--chip:#f6f6f6;--chipb:#e2e2e2;
+--c1:#000;--c2:#4b4b4b;--c3:#8f8f8f;--c4:#cbcbcb;--c5:#1a5bd6;--shadow:0 6px 24px rgba(0,0,0,.14);
+--f:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--m:'JetBrains Mono',ui-monospace,Menlo,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--bg2:#141414;--bg3:#222;--line:#2c2c2c;--line2:#444;--fg:#fff;--fg2:#cbcbcb;--fg3:#8f8f8f;--pos:#06c167;--neg:#ff6a5c;--posbg:#0b2a1c;--negbg:#33140f;--info:#6b9cff;--infobg:#111d38;--ctl:#747474;--onpos:#000;--onneg:#000;--chip:#222;--chipb:transparent;--c1:#fff;--c2:#cbcbcb;--c3:#777;--c4:#3d3d3d;--c5:#6b9cff;--shadow:0 6px 24px rgba(0,0,0,.6);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--bg2:#141414;--bg3:#222;--line:#2c2c2c;--line2:#444;--fg:#fff;--fg2:#cbcbcb;--fg3:#8f8f8f;--pos:#06c167;--neg:#ff6a5c;--posbg:#0b2a1c;--negbg:#33140f;--info:#6b9cff;--infobg:#111d38;--ctl:#747474;--onpos:#000;--onneg:#000;--chip:#222;--chipb:transparent;--c1:#fff;--c2:#cbcbcb;--c3:#777;--c4:#3d3d3d;--c5:#6b9cff;--shadow:0 6px 24px rgba(0,0,0,.6);color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
