@@ -522,3 +522,5 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 
 /* login reuses the signup layout without the step progress */
 .onb .r.login>.row:has(.prog){display:none}
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
