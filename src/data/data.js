@@ -36,6 +36,8 @@ const META={
 const TGREAL={ANT:{low:105,avg:148.3,high:170,n:18,rating:'Buy'},SPCX:{low:70,avg:252.42,high:800,n:42,rating:'Buy'}};
 const COMP={};
 RAW.forEach(([sym,name,ex,ccy,price,chg,mcap,pe,div,sector,seed,ceo,cfo,blurb,vol],ix)=>{
+  // Demo lift: add 2 points to every sourced daily move (and the price with it) so the prototype shows more green
+  if(chg!=null){price=+(price*(1+(chg+2)/100)/(1+chg/100)).toFixed(2);chg=+(chg+2).toFixed(2)}
   const m=META[sym]||{};
   const c={sym,name,ex,ccy,price,chg,mcap,pe,div,sector,seed,ceo,cfo,blurb,ipo:false,recent:m.recent||null,asof:m.asof,note:m.note,peNote:m.pe,fx:FX[ccy],hue:ix};
   const hist=m.recent?m.recent.hist:1300;c.hist=hist;
@@ -64,7 +66,7 @@ const AVC=['#000','#276ef1','#077f45','#7356bf','#e11900','#c26a00','#1f6a7a','#
 const NEWS=[
 {h:'Nasdaq leads Wall Street higher as chip stocks rebound',s:'Markets Desk',t:'3h',c:['NVDA','PLTR']},
 {h:'Anthropic joins the Nasdaq-100 after a record post-IPO run',s:'Stockr Wire',t:'5h',c:['ANT']},
-{h:'SpaceX shares dip 1.37% in a quiet session',s:'Stockr Wire',t:'8h',c:['SPCX']},
+{h:'SpaceX shares edge up 0.63% in a quiet session',s:'Stockr Wire',t:'8h',c:['SPCX']},
 {h:'Analysts keep Buy ratings on SpaceX into year-end',s:'Markets Desk',t:'12h',c:['SPCX']}];
 const POSTS=[
 {u:'alpha_ren',t:'38m',x:'Adding to @NVDA after the rebound. Watching how @ANT trades into the Nasdaq-100 inclusion this week.',l:214,c:31},

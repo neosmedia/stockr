@@ -239,7 +239,7 @@ function Settings(){const S=useS();const {me,premium,openPremium,theme,toast,go}
   /* every change is saved immediately, so show a quiet confirmation instead of a Save button */
   const set=(it,v)=>{PREFS[it.k]=v;applyPref(it.k,v,S);bump(n=>n+1);setSaved(true);clearTimeout(tm.current);tm.current=setTimeout(()=>setSaved(false),1600)};
   const gate=it=>it.p&&!premium;
-  const lock=it=>gate(it)&&<button className="tag inv" onClick={()=>openPremium('settings')} title="Needs Stockr Premium"><Icon n="lock" s={11}/>Premium</button>;
+  const lock=it=>gate(it)&&<button className="tag inv dia" onClick={()=>openPremium('settings')} title="Needs Stockr Premium"><Icon n="lock" s={11}/>Premium</button>;
   const ctl=it=>{const v=val(it),dis=gate(it);
     if(it.c==='tog')return <button className={'switch'+(v?' on':'')} role="switch" aria-checked={!!v} aria-label={it.l} disabled={dis} onClick={()=>set(it,!v)}><i/></button>;
     if(it.c==='seg')return <div className="seg" role="radiogroup" aria-label={it.l}>{it.o.map(o=><button key={o} role="radio" aria-checked={v===o} className={v===o?'on':''} disabled={dis} onClick={()=>set(it,o)}>{o}</button>)}</div>;
@@ -328,7 +328,7 @@ function Sidebar(){const S=useS();const {route,go,collapsed,setCollapsed,fav,me,
     <div className="sec">Trending</div><button className={'nav'+(route.page==='trending'&&S.mode==='panel'?' on':'')} style={{height:38}} onClick={()=>go('trending')} title="Trending"><Icon n="flame" s={18}/><span className="lbl">Trending companies</span></button>
     <div className="sec">Hub</div>{[['Feed','msg'],['Leaderboard','trophy'],['Copy trades','copy']].map(([t,i])=><button key={t} className={'nav'+(route.page==='hub'&&hubTab===t&&S.mode==='panel'?' on':'')} style={{height:38}} onClick={()=>{setHubTab(t);go('hub')}} title={t}><Icon n={i} s={18}/><span className="lbl">{t}</span></button>)}
     <span className="sp"/>
-    {!premium&&<div className="card upsell col" style={{padding:14,gap:8,marginTop:12,background:'var(--bg)'}}><div className="row"><span className="tag inv">Premium</span></div><b style={{fontSize:13}}>Copy the top 100 traders</b><button className="btn sm pri" onClick={()=>openPremium()}>Try free for 14 days</button></div>}
+    {!premium&&<div className="card upsell col" style={{padding:14,gap:8,marginTop:12,background:'var(--bg)'}}><div className="row"><span className="tag inv dia">Premium</span></div><b style={{fontSize:13}}>Copy the top 100 traders</b><button className="btn sm pri" onClick={()=>openPremium()}>Try free for 14 days</button></div>}
     <div className="row" style={{padding:'12px 4px 4px',borderTop:'1px solid var(--line)',marginTop:12}}><button className="row sp" style={{textAlign:'left',minWidth:0}} onClick={()=>S.openProfile(me.handle)}><Avatar u={me} s={36}/><div className="col lbl" style={{gap:0,minWidth:0}}><b style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{me.name}</b><span className="muted mono" style={{fontSize:11}}>{me.sid}</span></div></button><button className={'ib sm lbl'+(route.page==='settings'?' on':'')} aria-label="Settings" title="Settings" onClick={()=>go('settings')}><Icon n="gear" s={18}/></button></div></nav>}
 /* Ticker tape: Bloomberg-style scrolling quotes under the top bar. Pauses on hover; static when motion is reduced. */
 function Tape(){const {go}=useS();

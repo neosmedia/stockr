@@ -334,9 +334,9 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 .composer:focus-within{border-color:transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(120deg,var(--siA),var(--siB) 55%,var(--siC)) border-box;box-shadow:0 10px 36px -12px rgba(110,80,255,.35)}
 /* sidebar */
 .sb .nav.on{background:linear-gradient(135deg,var(--fg),color-mix(in srgb,var(--fg) 80%,var(--bg)));box-shadow:0 6px 16px -8px rgba(0,0,0,.5)}
-.upsell{background:linear-gradient(160deg,var(--bg),color-mix(in srgb,var(--amb) 9%,var(--bg)))!important;border-color:var(--ambb)!important;position:relative;overflow:hidden}
+.upsell{background:linear-gradient(160deg,var(--bg),color-mix(in srgb,var(--dia-text) 9%,var(--bg)))!important;border-color:var(--dia-line)!important;position:relative;overflow:hidden}
 .upsell::after{content:"";position:absolute;inset:0;background:var(--grain);opacity:.06;pointer-events:none;mix-blend-mode:overlay}
-.upsell .tag.inv{background:linear-gradient(120deg,#ffb938,#ff8a00);color:#241500}
+.upsell .tag.inv.dia{color:var(--dia-fg)}
 /* terminal function codes in amber, the Bloomberg nod */
 .tbl.ref .kbd{background:var(--ambbg);border-color:var(--ambb);color:var(--amb)}
 /* ticker tape */
@@ -399,3 +399,9 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 @media (max-width:900px){.mkt{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.tsr{animation:none}.obr i{transition:none}}
 .tbl.imp th,.tbl.imp td{text-align:left}.tbl.imp .num{text-align:right}
+/* Premium: diamond blue (light blue border, bright blue chip) */
+:root{--dia-line:#9fcdff;--dia-text:#0a5bd0;--dia-c1:#0a58cc;--dia-c2:#0f6be6;--dia-fg:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--dia-line:#2d5f9e;--dia-text:#6db6ff;--dia-c1:#4da3ff;--dia-c2:#7bbcff;--dia-fg:#04152e}}
+:root[data-theme="dark"]{--dia-line:#2d5f9e;--dia-text:#6db6ff;--dia-c1:#4da3ff;--dia-c2:#7bbcff;--dia-fg:#04152e}
+:root[data-theme="light"]{--dia-line:#9fcdff;--dia-text:#0a5bd0;--dia-c1:#0a58cc;--dia-c2:#0f6be6;--dia-fg:#fff}
+.tag.inv.dia{background:linear-gradient(135deg,var(--dia-c1),var(--dia-c2));color:var(--dia-fg);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 1px var(--dia-line)}
