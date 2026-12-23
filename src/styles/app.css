@@ -490,3 +490,12 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 /* onboarding steps 2+: header wordmark matches the inner pages (24px sidebar, 22px phone top bar) */
 .onb.deep .brand .wm{font-size:24px!important}
 @media (max-width:900px){.onb.deep .brand .wm{font-size:22px!important}}
+
+/* segmented buttons: label centred (Buy / Sell etc.) */
+.seg button{justify-content:center;text-align:center}
+
+/* phones: segmented buttons keep their labels dead centre, tablist segments share the width evenly */
+@media (max-width:900px){
+  .seg button{display:inline-flex!important;align-items:center!important;justify-content:center!important;text-align:center!important}
+  .seg[role="tablist"]{display:flex}.seg[role="tablist"] button{flex:1 1 0;min-width:0}
+}

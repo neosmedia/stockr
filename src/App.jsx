@@ -55,7 +55,7 @@ function App(){
   S.jumpOnb=n=>{setMe(demo);setModal(null);setOnbStep(n);setStage('onb')};S.setMsgs=setMsgs;S.setModal=setModal;
   const goApp=fn=>{if(stage==='onb'){setMe(demo);setStage('app')}setModal(null);fn()};
   const SJ={...S,go:(...a)=>goApp(()=>go(...a)),openPremium:(...a)=>goApp(()=>openPremium(...a)),openTrade:(...a)=>goApp(()=>openTrade(...a)),openProfile:(...a)=>goApp(()=>openProfile(...a)),send:(...a)=>goApp(()=>send(...a))};
-  if(stage==='onb')return <Ctx.Provider value={S}><Onboarding key={onbStep} start={onbStep} me={me} setMe={u=>setMe(u)} setPremium={setPremium} onDone={()=>{setMe(demo);setStage('app');toast('Welcome to Stockr')}}/><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider>{toastMsg&&<div className="toast"><Icon n="check" s={16}/>{toastMsg}</div>}</Ctx.Provider>;
+  if(stage==='onb')return <Ctx.Provider value={S}><Onboarding key={onbStep} start={onbStep} me={me} setMe={u=>setMe(u)} setPremium={setPremium} onDone={()=>{setMe(demo);setStage('app')}}/><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider>{toastMsg&&<div className="toast"><Icon n="check" s={16}/>{toastMsg}</div>}</Ctx.Provider>;
   const pg=route.page;const ctxSym=pg==='terminal'?(route.sym||'MCD'):null;
   const Page=pg==='home'?HomePanel:pg==='markets'?Markets:pg==='terminal'?Terminal:pg==='watchlist'?Watchlist:pg==='portfolio'?Portfolio:pg==='trending'?Trending:pg==='hub'?Hub:pg==='profile'?Profile:pg==='settings'?Settings:HomePanel;
   return <Ctx.Provider value={S}><div className={'app'+(collapsed?' col':'')}><Sidebar/><div className="main"><TopBar/><Tape/><div className="body">
