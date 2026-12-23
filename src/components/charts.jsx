@@ -18,13 +18,13 @@ function LineChart({series,range,height=300,pctMode}){
   const hx=hi!==null?X(hi):0;
   return <div className="chartwrap" ref={ref}>
     <svg width={w} height={height} onMouseMove={move} onMouseLeave={()=>setHi(null)} style={{display:'block',touchAction:'none'}} role="img" aria-label="Price chart">
-      <defs><linearGradient id={gid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" style={{stopColor:'var(--fg)',stopOpacity:.1}}/><stop offset="1" style={{stopColor:'var(--fg)',stopOpacity:0}}/></linearGradient></defs>
+      <defs><linearGradient id={gid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" style={{stopColor:series[0].color,stopOpacity:.28}}/><stop offset="1" style={{stopColor:series[0].color,stopOpacity:0}}/></linearGradient><filter id={gid+'g'} x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feColorMatrix in="b" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 .45 0" result="c"/><feMerge><feMergeNode in="c"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
       {ticks.map((t,i)=><g key={i}><line x1={pad.l} x2={w-pad.r} y1={Y(t)} y2={Y(t)} style={{stroke:'var(--line)'}} strokeDasharray="2 4"/><text x={w-pad.r+8} y={Y(t)+4} fontSize="11" className="mono" style={{fill:'var(--fg3)'}}>{fv(t)}</text></g>)}
       {pctMode&&<line x1={pad.l} x2={w-pad.r} y1={Y(0)} y2={Y(0)} style={{stroke:'var(--line2)'}}/>}
       {[0,1/3,2/3,1].map((f,i)=><text key={i} x={pad.l+iw*f} y={height-6} fontSize="11" textAnchor={i===0?'start':i===3?'end':'middle'} style={{fill:'var(--fg3)'}}>{labelAt(range,f)}</text>)}
       {series.length===1&&!pctMode&&<path d={vals[0].map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')+`L${X(n-1)} ${pad.t+ih}L${X(0)} ${pad.t+ih}Z`} fill={`url(#${gid})`}/>}
       {vals.map((v,si)=>{const col=series[si].color;const last=v[n-1];return <g key={si}>
-        <path d={v.map((q,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(q).toFixed(1)).join('')} fill="none" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" style={{stroke:col}} strokeDasharray={series[si].dash||'none'}/>
+        <path d={v.map((q,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(q).toFixed(1)).join('')} fill="none" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" filter={`url(#${gid}g)`} style={{stroke:col}} strokeDasharray={series[si].dash||'none'}/>
         <circle cx={X(n-1)} cy={Y(last)} r="4" style={{fill:col}}/>
         <g transform={`translate(${w-pad.r+6},${Y(last)-10})`}><rect width="54" height="20" rx="10" style={{fill:col}}/><text x="27" y="14" fontSize="11" textAnchor="middle" className="mono" style={{fill:'var(--bg)',fontWeight:600}}>{fv(last)}</text></g></g>})}
       {hi!==null&&<g><line x1={hx} x2={hx} y1={pad.t} y2={pad.t+ih} style={{stroke:'var(--fg3)'}}/>{vals.map((v,si)=><circle key={si} cx={hx} cy={Y(v[hi])} r="4.5" strokeWidth="2" style={{fill:'var(--bg)',stroke:series[si].color}}/>)}</g>}
@@ -40,7 +40,7 @@ function Bars({c}){const [ref,w]=useWidth();const h=210,pad={l:36,b:26,t:10};con
       <text x={x} y={h-8} fontSize="11" textAnchor="middle" style={{fill:'var(--fg3)'}}>{yr}</text></g>})}
   </svg></div>}
 function Donut({parts,size=140}){let acc=0;const R=52,C=2*Math.PI*R;const tot=parts.reduce((a,p)=>a+p.v,0);
-  return <svg width={size} height={size} viewBox="0 0 140 140" role="img" aria-label="Allocation"><g transform="rotate(-90 70 70)">{parts.map((p,i)=>{const len=p.v/tot*C;const el=<circle key={i} cx="70" cy="70" r={R} fill="none" strokeWidth="18" strokeDasharray={`${Math.max(len-2,0)} ${C}`} strokeDashoffset={-acc} style={{stroke:`var(--c${(i%5)+1})`}}/>;acc+=len;return el})}</g></svg>}
+  return <svg width={size} height={size} viewBox="0 0 140 140" role="img" aria-label="Allocation"><g transform="rotate(-90 70 70)">{parts.map((p,i)=>{const len=p.v/tot*C;const el=<circle key={i} cx="70" cy="70" r={R} fill="none" strokeWidth="18" strokeDasharray={`${Math.max(len-2,0)} ${C}`} strokeDashoffset={-acc} style={{stroke:`var(--k${(i%5)+1})`}}/>;acc+=len;return el})}</g></svg>}
 function TargetRange({c}){const {low,avg,high}=c.tg;const mn=Math.min(low,c.price)*.96,mx=Math.max(high,c.price)*1.04;const p=v=>((v-mn)/(mx-mn)*100)+'%';
   return <div style={{padding:'28px 0 34px',position:'relative'}}><div style={{height:8,background:'var(--bg3)',borderRadius:9,position:'relative'}}>
     <div style={{position:'absolute',left:p(low),right:(100-parseFloat(p(high)))+'%',top:0,bottom:0,background:'var(--c4)',borderRadius:9}}/>

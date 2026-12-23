@@ -60,7 +60,7 @@ const HANDLES=['alpha_ren','quietmoney','dax_dan','nikkei_nora','value_vik','the
 const FIRST=['Ren','Mina','Dan','Nora','Vik','Tess','Mei','Dave','Ivy','Ben','Kenji','Sam','Tomas','Fiona','Lia','Remy','Basil','Kai','Gus','Dee'];
 const USERS=HANDLES.slice(0,100).concat([]).length?(()=>{const out=[];for(let i=0;i<100;i++){const r=mulberry(500+i);const h=HANDLES[i%30]+(i>=30?String(i):'');out.push({rank:i+1,handle:h,name:FIRST[(i*7)%20]+' '+String.fromCharCode(65+(i*3)%26)+'.',sid:'SID-'+(40000000+Math.floor(r()*59999999)),ret:+(186-i*1.45+r()*6).toFixed(1),win:Math.round(78-i*.22+r()*4),fol:Math.round(24000/(1+i*.35)+r()*400),cop:Math.round(5200/(1+i*.4)+r()*60),risk:2+Math.floor(r()*7),hue:i,founder:i<6||i%17===0,prem:i%3!==2,bio:['Global macro, 24h watcher.','Dividend growth and quality compounders.','Semis and AI supply chain.','Event-driven, earnings plays.','Long-only, concentrated.'][i%5]})}return out})():[];
 const UMAP={};USERS.forEach(u=>UMAP[u.handle]=u);
-const AVC=['#000','#276ef1','#05944f','#7356bf','#e11900','#c26a00','#1f6a7a','#4b4b4b'];
+const AVC=['#000','#276ef1','#077f45','#7356bf','#e11900','#c26a00','#1f6a7a','#4b4b4b'];
 const NEWS=[
 {h:'Nasdaq leads Wall Street higher as chip stocks rebound',s:'Markets Desk',t:'3h',c:['NVDA','PLTR']},
 {h:'Anthropic joins the Nasdaq-100 after a record post-IPO run',s:'Stockr Wire',t:'5h',c:['ANT']},

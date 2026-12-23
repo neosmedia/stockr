@@ -8,7 +8,7 @@ import {up} from './shell';
 function PriceCell({c}){return <div className="col" style={{gap:0,alignItems:'flex-end'}}><span className="num" style={{fontWeight:600}}>{price(c)}</span><span className={'num '+dir(c.chg)} style={{fontSize:12}}>{c.ipo?'IPO':pct(c.chg)}</span></div>}
 function CoCell({c}){return <div className="row" style={{gap:12}}><CoLogo c={c}/><div className="col" style={{gap:0}}><b>{c.sym}</b><span className="muted" style={{fontSize:12}}>{c.name}</span></div></div>}
 function ChartCard({syms,compact}){const [range,setRange]=useState('1Y');const a=COMP[syms[0]],b=syms[1]&&COMP[syms[1]];
-  const series=[{name:a.sym,data:rangeData(a,range),color:'var(--fg)'}].concat(b?[{name:b.sym,data:rangeData(b,range),color:'var(--info)',dash:'6 4'}]:[]);
+  const d0=rangeData(a,range);const mc=b?'var(--fg)':(d0[d0.length-1]>=d0[0]?'var(--pos)':'var(--neg)');const series=[{name:a.sym,data:d0,color:mc}].concat(b?[{name:b.sym,data:rangeData(b,range),color:'var(--info)',dash:'6 4'}]:[]);
   return <div className={compact?'card':''} style={compact?{padding:16}:{}}>
     <div className="row wrap" style={{marginBottom:8}}>{series.map(s=><span key={s.name} className="row" style={{gap:6,fontWeight:600}}><span style={{width:18,height:3,borderRadius:2,background:s.color}}/>{s.name}</span>)}{b&&<span className="tag">% change</span>}<span className="sp"/>
       <div className="seg">{['1D','1W','1M','3M','1Y','5Y'].map(r=><button key={r} className={range===r?'on':''} onClick={()=>setRange(r)}>{r}</button>)}</div></div>

@@ -239,6 +239,7 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
   .tag.inv{height:20px}
   .opt .mono,.opt b{white-space:nowrap}
 }
+
 @keyframes sp{to{transform:rotate(360deg)}}
 @keyframes up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .blk{animation:up .25s ease both}
@@ -306,3 +307,64 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 .mk i{position:absolute;top:0;bottom:0;background:var(--fg);border-radius:4px}
 .now{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--neg);z-index:1}
 .hide-sm{display:initial}
+
+/* ===== Design pass: "terminal with a pulse" =====
+   Base stays black and white (Base Web). Colour is added with intent:
+   green = markets / gains, blue-violet gradient = Stockr Intelligence (SI), amber = terminal function codes. */
+:root{--aur1:rgba(6,193,103,.10);--aur2:rgba(70,110,255,.09);--cardtop:#fbfbfb;--up:rgba(4,122,65,.075);--dn:rgba(200,23,0,.06);--amb:#8a5300;--ambbg:#fff4de;--ambb:#f0cf8f;--siA:#2f6bff;--siB:#8a4dff;--siC:#06c167;--grain:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--aur1:rgba(6,193,103,.16);--aur2:rgba(107,156,255,.15);--cardtop:#0f0f0f;--up:rgba(6,193,103,.12);--dn:rgba(255,106,92,.10);--amb:#ffb938;--ambbg:#2a1d05;--ambb:#5b4010}}
+:root[data-theme="dark"]{--aur1:rgba(6,193,103,.16);--aur2:rgba(107,156,255,.15);--cardtop:#0f0f0f;--up:rgba(6,193,103,.12);--dn:rgba(255,106,92,.10);--amb:#ffb938;--ambbg:#2a1d05;--ambb:#5b4010}
+:root[data-theme="light"]{--aur1:rgba(6,193,103,.10);--aur2:rgba(70,110,255,.09);--cardtop:#fbfbfb;--up:rgba(4,122,65,.075);--dn:rgba(200,23,0,.06);--amb:#8a5300;--ambbg:#fff4de;--ambb:#f0cf8f}
+/* atmosphere: two soft glows at the top of every page, scrolls with the content */
+.page{background:radial-gradient(900px 360px at 8% -8%,var(--aur1),transparent 65%),radial-gradient(760px 320px at 96% -4%,var(--aur2),transparent 65%);background-repeat:no-repeat;background-attachment:local}
+/* surfaces: a hairline of light at the top edge */
+.card{background:linear-gradient(180deg,var(--cardtop),var(--bg) 70%);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+:root[data-theme="dark"] .card{box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .card{box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}}
+.card.flat{background:var(--bg2);box-shadow:none}
+.card.idx.up{background:linear-gradient(135deg,var(--up),var(--bg) 62%)}.card.idx.dn{background:linear-gradient(135deg,var(--dn),var(--bg) 62%)}
+/* buttons: quiet depth */
+.btn.pri{background:linear-gradient(180deg,color-mix(in srgb,var(--fg) 86%,var(--bg)),var(--fg));box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 2px rgba(0,0,0,.2)}
+.btn.buy{background:linear-gradient(180deg,color-mix(in srgb,var(--pos) 90%,#fff),var(--pos));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 18px -8px var(--pos)}
+.btn.sell{background:linear-gradient(180deg,color-mix(in srgb,var(--neg) 90%,#fff),var(--neg));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 18px -8px var(--neg)}
+.btn.pri:hover,.btn.buy:hover,.btn.sell:hover{filter:brightness(1.08);opacity:1}
+/* Stockr Intelligence (SI): blue to violet to green hairline, used only where the agent lives */
+.btn.si{border:1px solid transparent;box-shadow:none;background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(120deg,var(--siA),var(--siB) 55%,var(--siC)) border-box}
+.btn.si .ico{color:var(--siB)}.btn.si:hover{box-shadow:0 0 0 4px rgba(138,77,255,.14),0 6px 20px -6px rgba(47,107,255,.45);background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(120deg,var(--siA),var(--siB) 55%,var(--siC)) border-box}
+.composer:focus-within{border-color:transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(120deg,var(--siA),var(--siB) 55%,var(--siC)) border-box;box-shadow:0 10px 36px -12px rgba(110,80,255,.35)}
+/* sidebar */
+.sb .nav.on{background:linear-gradient(135deg,var(--fg),color-mix(in srgb,var(--fg) 80%,var(--bg)));box-shadow:0 6px 16px -8px rgba(0,0,0,.5)}
+.upsell{background:linear-gradient(160deg,var(--bg),color-mix(in srgb,var(--amb) 9%,var(--bg)))!important;border-color:var(--ambb)!important;position:relative;overflow:hidden}
+.upsell::after{content:"";position:absolute;inset:0;background:var(--grain);opacity:.06;pointer-events:none;mix-blend-mode:overlay}
+.upsell .tag.inv{background:linear-gradient(120deg,#ffb938,#ff8a00);color:#241500}
+/* terminal function codes in amber, the Bloomberg nod */
+.tbl.ref .kbd{background:var(--ambbg);border-color:var(--ambb);color:var(--amb)}
+/* ticker tape */
+.tape{height:30px;flex:none;overflow:hidden;border-bottom:1px solid var(--line);background:var(--bg2);display:flex;align-items:center;-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
+.tapetrack{display:flex;width:max-content;animation:tape 80s linear infinite}
+.tape:hover .tapetrack,.tape:focus-within .tapetrack{animation-play-state:paused}
+.tk{display:inline-flex;align-items:center;gap:8px;padding:0 18px;height:30px;font-size:12px;white-space:nowrap;border-right:1px solid var(--line)}
+.tk b{font-weight:700;letter-spacing:.01em}.tk .num{font-size:12px}.tk:hover{background:var(--bg3)}
+@keyframes tape{to{transform:translateX(-50%)}}
+/* the 24-hour market band: open sessions glow, the "now" line is amber */
+.mk{height:24px;border-radius:12px;background:var(--bg3);overflow:visible;box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}
+.mk i{border-radius:12px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--fg) 20%,var(--bg)) 0 6px,color-mix(in srgb,var(--fg) 14%,var(--bg)) 6px 12px)}
+.mk i.on{opacity:1;background:linear-gradient(90deg,#05a35a,var(--pos) 60%,#2fe38f);box-shadow:0 0 14px -2px var(--pos),inset 0 1px 0 rgba(255,255,255,.35)}
+.now{top:-5px;bottom:-5px;width:2px;background:var(--amb);box-shadow:0 0 10px 1px color-mix(in srgb,var(--amb) 70%,transparent);border-radius:2px}
+.now em{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-style:normal;font-size:10px;font-weight:700;color:var(--amb);background:var(--ambbg);border:1px solid var(--ambb);border-radius:999px;padding:0 6px;line-height:14px;letter-spacing:.02em}
+/* onboarding brand panel: aurora, terminal grid and grain instead of flat black */
+.onb .brand{position:relative;background:radial-gradient(620px 460px at 0% 100%,rgba(6,193,103,.15),transparent 70%),radial-gradient(560px 420px at 100% 0%,rgba(80,110,255,.13),transparent 70%),#000}
+.onb .brand::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 30% 70%,#000,transparent 70%);mask-image:radial-gradient(ellipse at 30% 70%,#000,transparent 70%);pointer-events:none}
+.onb .brand::after{content:"";position:absolute;inset:0;background:var(--grain);opacity:.05;mix-blend-mode:overlay;pointer-events:none}
+.onb .brand>*{position:relative;z-index:1}
+/* small touches */
+.tag.pos{gap:9px}.tag.pos .dot{box-shadow:0 0 0 3px color-mix(in srgb,var(--pos) 25%,transparent)}
+.chip.on{background:linear-gradient(180deg,color-mix(in srgb,var(--fg) 86%,var(--bg)),var(--fg))}
+.av{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 2px 6px -2px rgba(0,0,0,.4)}
+@media (max-width:700px){.mkl{width:92px!important;flex:none}.mk{height:20px}.tape{height:26px}.tk{height:26px;padding:0 12px;font-size:11px}.page{background-size:100% 280px}}
+:root{--k1:#047a41;--k2:#1a5bd6;--k3:#6a3fd1;--k4:#b46a00;--k5:#8a8a8a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--k1:#06c167;--k2:#6b9cff;--k3:#a78bfa;--k4:#ffb938;--k5:#777}}
+:root[data-theme="dark"]{--k1:#06c167;--k2:#6b9cff;--k3:#a78bfa;--k4:#ffb938;--k5:#777}
+:root[data-theme="light"]{--k1:#047a41;--k2:#1a5bd6;--k3:#6a3fd1;--k4:#b46a00;--k5:#8a8a8a}
+.gtile{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.sso.blk2:hover .gtile{transform:scale(1.06)}.gtile{transition:transform .15s}
