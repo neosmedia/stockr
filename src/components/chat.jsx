@@ -87,7 +87,7 @@ function Chat({full,ctxSym}){const S=useS();const {msgs,send}=S;const end=useRef
     {full&&<div className="viewbar"><ViewSwitch/></div>}<div className="msgs">{empty&&<div className="col" style={{alignItems:'center',textAlign:'center',padding:'40px 8px',gap:12}}><span className="logo"><Icon n="spark" s={16}/></span><b>Ask about {ctxSym||'any company'}</b><p className="muted">Try a workflow or mention companies with @.</p>
       <div className="col" style={{width:'100%'}}>{(ctxSym?['Run due diligence on @'+ctxSym,'Summarize last earnings for @'+ctxSym,'Show dividends for @'+ctxSym]:SUGG).map((s,i)=><button key={i} className="btn out sm" style={{height:'auto',padding:'10px 14px',whiteSpace:'normal',textAlign:'left'}} onClick={()=>send(s)}>{s.replace(/@/g,'')}</button>)}</div></div>}
       {msgs.map(m=>m.role==='u'?<div key={m.id} className="msg u"><div className="bub"><Inline text={m.text}/></div></div>:<AiMsg key={m.id} m={m} onFollow={send}/>)}<div ref={end}/></div>
-    <div className="cmp"><Composer onSend={send} ctxSym={ctxSym}/><div className="muted" style={{fontSize:11,textAlign:'center',marginTop:8}}>Quotes as of 5 mins ago. Charts and financials are illustrative. Stockr Agent can make mistakes. Not investment advice.</div></div></div>}
+    <div className="cmp"><Composer onSend={send} ctxSym={ctxSym}/><div className="muted cmpnote" style={{fontSize:11,textAlign:'center',marginTop:8}}>Quotes as of 5 mins ago. Charts and financials are illustrative. Stockr Agent can make mistakes. Not investment advice.</div></div></div>}
 
 /* ---- agent planning (scripted responses) ---- */
 function plan(text){const t=text.toLowerCase();let syms=findSyms(text);const has=(...k)=>k.some(x=>t.includes(x));
