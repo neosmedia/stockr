@@ -38,7 +38,7 @@ function AiMsg({m,onFollow}){const [open,setOpen]=useState(true);const think=m.p
     {done&&<div className="row blk" style={{gap:2,color:'var(--fg3)'}}><button className="ib sm" title="Copy"><Icon n="copy" s={15}/></button><button className="ib sm" title="Helpful"><Icon n="heart" s={15}/></button><button className="ib sm" title="Regenerate" onClick={()=>onFollow(m.prompt)}><Icon n="refresh" s={15}/></button></div>}
     {done&&m.follow&&<div className="follow blk">{m.follow.map((f,i)=><button key={i} onClick={()=>onFollow(f)}><Icon n="right" s={16}/><span><Inline text={f}/></span></button>)}</div>}
   </div></div>}
-function Composer({onSend,ctxSym,placeholder='Ask Stockr to research, compare or trade…',autoFocus}){
+function Composer({onSend,ctxSym,placeholder='Ask SI to research, compare or trade…',autoFocus}){
   const [text,setText]=useState('');const [att,setAtt]=useState([]);const [menu,setMenu]=useState(false);const ref=useRef(null);
   const q=(text.match(/@([\w\-.]*)$/)||[])[1];
   const items=useMemo(()=>{if(q===undefined)return[];const l=q.toLowerCase();const o=[];

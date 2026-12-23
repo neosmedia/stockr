@@ -152,7 +152,7 @@ const SET=[
   {k:'cmdkey',l:'Open command bar with',c:'sel',o:['⌘ K','/','Ctrl K'],d:'⌘ K'},
   {c:'ref',cols:['Code','Opens'],rows:[['GP','Price chart'],['DES','Company profile and leadership'],['FA','Financial statements'],['ERN','Earnings history and next date'],['DVD','Dividends'],['ANR','Analyst targets and forecasts'],['COMP','Compare two companies'],['N','News for the company'],['ALRT','Create an alert'],['PORT','Portfolio'],['WL','Watchlist'],['SET','Settings'],['HELP','List all codes']]}]},
  {t:'Keyboard shortcuts',r:[
-  {c:'keys',rows:[['Search','⌘ K'],['Ask Stockr','⌘ J'],['Buy','B'],['Sell','S'],['Add to watchlist','W'],['Toggle chat or dashboard','⌘ \\'],['Next panel','Tab'],['Cancel all orders','⇧ ⌘ X'],['Switch theme','⌥ T']]}]}]},
+  {c:'keys',rows:[['Search','⌘ K'],['Ask SI','⌘ J'],['Buy','B'],['Sell','S'],['Add to watchlist','W'],['Toggle chat or dashboard','⌘ \\'],['Next panel','Tab'],['Cancel all orders','⇧ ⌘ X'],['Switch theme','⌥ T']]}]}]},
 
 {id:'privacy',l:'Privacy and social',i:'users',g:[
  {t:'Profile',r:[
@@ -335,9 +335,9 @@ function TopBar(){const S=useS();const {mode,setMode,theme,setTheme,dock,setDock
   return <header className="top">
     <button className="wmbtn show-sm" onClick={()=>S.go('home')} aria-label="Stockr home"><Wordmark size={22}/></button>
     <span className="tag pos hide-sm"><span className="dot"/>{n} of 6 markets open</span><span className="sp"/>
-    {mode==='panel'&&<button className={'btn sm'+(dock?' pri':' out')} onClick={()=>setDock(!dock)}><Icon n="spark" s={14}/>Ask Stockr</button>}
-    <button className="ib" onClick={openSearch} aria-label="Search"><Icon n="search"/></button><button className="ib" onClick={()=>openPremium()} aria-label="Premium"><Icon n="gem"/></button><button className="ib hide-sm" onClick={openGift} aria-label="Invite friends"><Icon n="gift"/></button>
-    <button className="ib show-sm" onClick={()=>S.go('settings')} aria-label="Settings"><Icon n="gear"/></button><button className="ib" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label="Toggle theme" title="Light or dark"><Icon n={theme==='dark'?'sun':'moon'}/></button></header>}
+    {mode==='panel'&&<button className={'btn sm'+(dock?' pri':' out')} onClick={()=>setDock(!dock)}><Icon n="spark" s={14}/><span className="asktxt">Ask SI</span></button>}
+    <button className="ib" onClick={openSearch} aria-label="Search"><Icon n="search" s={21}/></button><button className="ib" onClick={()=>openPremium()} aria-label="Premium"><Icon n="gem" s={19}/></button><button className="ib hide-sm" onClick={openGift} aria-label="Invite friends"><Icon n="gift" s={19}/></button>
+    <button className="ib show-sm" onClick={()=>S.go('settings')} aria-label="Settings"><Icon n="gear" s={20}/></button><button className="ib" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label="Toggle theme" title="Light or dark"><Icon n={theme==='dark'?'sun':'moon'} s={21}/></button></header>}
 /* ---- Command bar: Bloomberg-style function codes -------------------------------------------
    Type a company then a code in search, for example  NVDA GP  or  MCD COMP NVDA  or  PORT.
    CMDS maps a code to [description, needsCompany, action(S, company, secondCompany)].       */

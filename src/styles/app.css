@@ -213,16 +213,17 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 /* ===== Mobile (phones): sidebar becomes a bottom tab bar, compact top bar, scrollable tables ===== */
 .show-sm{display:none}
 @media (max-width:700px){
-  .hide-sm{display:none!important}.show-sm{display:inline-flex}
+  .hide-sm{display:none!important}.show-sm{display:inline-flex}.ib.show-sm{display:grid}
   .app,.app.col{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
   .main{order:1}
   .sb{order:2;flex-direction:row;align-items:center;justify-content:space-around;gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);overflow:hidden}
   .sb>.row:first-child,.sb>.sec,.sb>.fav,.sb>.muted,.sb>.sp,.sb>.upsell,.sb>.ib,.sb>.nav[style]{display:none}
   .sb>.nav{flex:1;flex-direction:column;justify-content:center;gap:2px;height:52px;padding:0;font-size:10px;border-radius:10px}
   .app .sb>.nav .lbl{display:block;font-size:10px;font-weight:600}
-  .sb>.row:last-child{flex:none;margin:0;padding:0 0 0 4px;border:0;width:auto}
+  /* inline styles on this row (top border, margin) need !important to override on phones */
+  .sb>.row:last-child{flex:none;margin:0!important;padding:0 0 0 4px!important;border:0!important;width:auto;align-self:center}
   .sb>.row:last-child .lbl,.sb>.row:last-child .ib{display:none}
-  .top{height:56px;padding:0 12px;gap:2px}
+  .top{height:56px;padding:0 10px;gap:2px}.top .btn{margin-right:2px}.top .ib{width:36px;flex:none}
   .top .wmbtn{margin-right:auto}
   .top .sp{display:none}
   .page{padding:16px 14px 24px}
@@ -230,7 +231,7 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
   .stat .v{font-size:18px!important;overflow-wrap:anywhere}
   .tbl{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
   h1{font-size:24px}
-  .jump{bottom:76px;right:12px}.jumppop{width:min(300px,calc(100vw - 24px))}
+  .jump{bottom:96px;right:12px}.jumppop{width:min(300px,calc(100vw - 24px))}
   .jumpbtn{height:32px;padding:0 12px;opacity:.92}
   .onb .r{padding:16px 16px 24px}
   .tag{white-space:nowrap;flex:none}
@@ -275,6 +276,11 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 .onb .brand{background:#000;color:#fff;padding:40px 48px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
 .onb .r{overflow:auto;display:flex;flex-direction:column;padding:28px 40px 40px}
 /* header (progress + Skip) shares the form's 440px column so everything is centred as one block */
+.top .ib{flex:none}
+@media (max-width:360px){.top .asktxt{display:none}.top .btn{width:36px;padding:0;justify-content:center}}
+/* .ico is forced to 18px in CSS, so optical size is tuned here: wide glyphs (gem, gift) a little smaller than round ones */
+.top .ib .ico{width:19px;height:19px}.top .ib[aria-label=Settings] .ico{width:18px;height:18px}.top .ib[aria-label=Search] .ico,.top .ib[aria-label="Toggle theme"] .ico{width:21px;height:21px}.top .ib[aria-label=Premium] .ico,.top .ib[aria-label="Invite friends"] .ico{width:19px;height:19px}
+@media (min-width:701px){.top{gap:6px}.top .btn{margin-right:6px}}
 .onb .r>.row{width:100%;max-width:440px;margin-left:auto;margin-right:auto}
 .onb .form{width:100%;max-width:440px;margin:auto;display:flex;flex-direction:column;gap:20px;padding:24px 0}
 .fld{display:flex;flex-direction:column;gap:6px}
