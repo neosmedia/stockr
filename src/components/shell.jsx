@@ -6,7 +6,7 @@ import {Bars} from './charts';
 import {useS} from '../lib/context';
 import {Block, Chat, plan} from './chat';
 import {Empty} from './ui';
-import {Hub, Markets, OrderTicket, Portfolio, Premium, Profile, Terminal, Trending, Watchlist} from '../pages/pages';
+import {Hub, ImportTrades, Markets, OrderTicket, Portfolio, Premium, Profile, Terminal, Trending, Watchlist} from '../pages/pages';
 import {Onboarding} from '../pages/onboarding';
 /* =====================================================================
    SETTINGS
@@ -278,8 +278,8 @@ function Settings(){const S=useS();const {me,premium,openPremium,theme,toast,go}
 const JUMPS=[
  ['Onboarding',[['1 Sign up',S=>S.jumpOnb(0)],['2 Profile and Stockr ID',S=>S.jumpOnb(1)],['3 Interests',S=>S.jumpOnb(2)],['4 Plan',S=>S.jumpOnb(3)],['5 Choose agent workflows',S=>S.jumpOnb(4)]]],
  ['Home and agent',[['Home: Chat view',S=>{S.setMsgs([]);S.go('home')}],['Home: Dashboard view',S=>{S.go('home');S.setMode('panel')}],['Agent chat: compare two companies',S=>{S.setMsgs([]);S.go('home');setTimeout(()=>S.send('Compare NVDA and MCD on one chart'),60)}]]],
- ['Terminal',[['Compare two companies and trade',S=>S.go('terminal',{sym:'MCD',cmp:'NVDA'})],['Recent IPO with price targets',S=>S.go('terminal',{sym:'ANT',tab:'Forecast'})]]],
- ['Markets and portfolio',[['Markets',S=>S.go('markets')],['Watchlist',S=>S.go('watchlist')],['Portfolio',S=>S.go('portfolio')],['Trending',S=>S.go('trending')],['Trade ticket',S=>{S.go('terminal',{sym:'NVDA'});S.openTrade('NVDA','buy')}]]],
+ ['Terminal',[['Compare two companies and trade',S=>S.go('terminal',{sym:'MCD',cmp:'NVDA'})],['Marketplace: order book and orders',S=>S.go('terminal',{sym:'NVDA',tab:'Orders'})],['Recent IPO with price targets',S=>S.go('terminal',{sym:'ANT',tab:'Forecast'})]]],
+ ['Markets and portfolio',[['Markets',S=>S.go('markets')],['Watchlist',S=>S.go('watchlist')],['Portfolio',S=>S.go('portfolio')],['Portfolio: import trades',S=>{S.go('portfolio');setTimeout(()=>S.setModal({t:'import'}),80)}],['Trending',S=>S.go('trending')],['Trade ticket',S=>{S.go('terminal',{sym:'NVDA'});S.openTrade('NVDA','buy')}]]],
  ['Community',[['Hub: Feed',S=>S.go('hub',{tab:'Feed'})],['Hub: Leaderboard and copy trades',S=>S.go('hub',{tab:'Leaderboard'})],['Profile',S=>S.openProfile('alpha_ren')],['Stockr Premium',S=>{S.go('markets');S.openPremium('Menu')}]]],
  ['Settings',[['Trading defaults',S=>S.go('settings',{sec:'trading'})],['Alerts and notifications',S=>S.go('settings',{sec:'alerts'})],['Charts and indicators',S=>S.go('settings',{sec:'charts'})],['Saved workspaces',S=>S.go('settings',{sec:'layout'})],['Command bar and shortcuts',S=>S.go('settings',{sec:'keys'})]]],
  ['Look',[['Light mode',S=>S.setTheme('light')],['Dark mode',S=>S.setTheme('dark')]]]];
@@ -375,6 +375,7 @@ function Modals(){const S=useS();const m=S.modal;
   const close=S.closeModal;
   let body=null,wide=false;
   if(m.t==='trade')body=<><div className="row" style={{marginBottom:16}}><h2 className="sp">Place order</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div><OrderTicket sym={m.sym} side={side} setSide={setSide} onDone={close}/></>;
+  if(m.t==='import'){wide=true;body=<ImportTrades close={close}/>}
   if(m.t==='premium'){wide=true;body=<><button className="ib sm" style={{position:'absolute',right:16,top:16}} onClick={close} aria-label="Close"><Icon n="x"/></button><Premium ctx={m.ctx}/></>}
   if(m.t==='gift')body=<><div className="row" style={{marginBottom:12}}><h2 className="sp">Invite friends</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div><p className="muted" style={{marginBottom:16}}>Friends get a free month of Premium. You get one for each friend who joins.</p><div className="row"><input id="ref" className="in mono" readOnly value={'stockr.ai/r/'+S.me.sid.replace('SID-','')}/><button className="btn pri" onClick={()=>{try{navigator.clipboard.writeText('stockr.ai/r/'+S.me.sid)}catch(e){}S.toast('Invite link copied')}}>Copy</button></div></>;
   if(m.t==='copy'){const u=UMAP[m.handle];body=<><div className="row" style={{marginBottom:16}}><h2 className="sp">Copy @{u.handle}</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div><div className="row" style={{marginBottom:16}}><Avatar u={u} s={48}/><div className="sp"><b>{u.name}</b><div className="muted">+{u.ret}% over 1 year · risk {u.risk}/10</div></div></div><label className="l" htmlFor="amt">Amount to allocate (USD)</label><input id="amt" className="in num" value={amt} onChange={e=>setAmt(Math.max(0,parseInt(e.target.value)||0))}/><div className="row wrap" style={{margin:'12px 0 20px'}}>{[500,1000,2500,5000].map(a=><button key={a} className={'chip'+(amt===a?' on':'')} onClick={()=>setAmt(a)}>{usd(a)}</button>)}</div><p className="muted" style={{fontSize:12,marginBottom:16}}>New trades by @{u.handle} are mirrored in proportion. You can stop copying at any time. Past returns do not predict future results.</p><button className="btn pri lg block" disabled={!amt||amt>S.cash} onClick={()=>{S.confirmCopy(u.handle,amt);close()}}>Start copying</button>{amt>S.cash&&<p className="neg" style={{marginTop:8,fontSize:12}}>Amount is above your buying power of {usd(S.cash)}.</p>}</>}

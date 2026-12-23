@@ -1,10 +1,10 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
-import {AVC, COMP, INDICES, NEWS, SESS, SYM, SYMS, UMAP, USERS} from '../data/data';
+import {AVC, COMP, INDICES, NEWS, SESS, SYM, SYMS, UMAP, USERS, mulberry} from '../data/data';
 import {cap, dir, fmt, pct, price, rangeData, ret1y, usd} from '../lib/helpers';
 import {Ago, Avatar, CoLogo, Icon, P} from '../components/icons';
 import {Bars, Donut, LineChart, Spark, TargetRange} from '../components/charts';
 import {useS} from '../lib/context';
-import {Chip, Inline, ViewSwitch, WORKFLOWS} from '../components/chat';
+import {Chip, Inline, ViewSwitch, WORKFLOWS, plan} from '../components/chat';
 import {CoCell, Empty, PriceCell, Sec, Sponsored} from '../components/ui';
 import {Settings, up} from '../components/shell';
 function MarketClock(){const [now,setNow]=useState(new Date());useEffect(()=>{const t=setInterval(()=>setNow(new Date()),30000);return()=>clearInterval(t)},[]);
@@ -35,11 +35,12 @@ function Markets(){const S=useS();const {go,sub,setSub,openTrade,askAgent}=S;con
     {sub==='Hub Network'&&<><div className="grid g3">{USERS.slice(0,3).map(u=><div key={u.handle} className="card col" style={{gap:12}}><div className="row"><Avatar u={u} s={44}/><div className="sp"><b>{u.name}</b><div className="muted" style={{fontSize:12}}>@{u.handle}</div></div><span className="tag inv">#{u.rank}</span></div><div className="row"><div className="stat sp"><span className="k">1Y return</span><span className="v pos num">+{u.ret}%</span></div><div className="stat sp"><span className="k">Copiers</span><span className="v num">{u.cop.toLocaleString()}</span></div></div><button className="btn sm out" onClick={()=>S.openProfile(u.handle)}>View profile</button></div>)}</div>
       <div className="row"><button className="btn pri" onClick={()=>go('hub')}><Icon n="users" s={16}/>Open Hub</button><button className="btn out" onClick={()=>S.setHubTab('Leaderboard')||go('hub')}><Icon n="trophy" s={16}/>Top 100 leaderboard</button></div></>}</div>}
 /* Order ticket: quick quantity chips, live validation, and a review step before anything is placed. */
-function OrderTicket({sym,side,setSide,onDone}){const S=useS();const c=COMP[sym];const h=S.holdings[sym];
+function OrderTicket({sym,side,setSide,onDone,fill}){const S=useS();const c=COMP[sym];const h=S.holdings[sym];
   // Form state: quantity, order type, limit price (string so people can type freely) and whether we are on the review step
   const [qty,setQty]=useState(10);const [type,setType]=useState('Market');const [lim,setLim]=useState(String(c.price));const [review,setReview]=useState(false);
   // Any edit sends the person back from review to the form, so they never confirm stale numbers
   useEffect(()=>{setReview(false)},[side,qty,type,lim]);
+  useEffect(()=>{if(fill){setType('Limit');setLim(String(fill.px))}},[fill&&fill.n]);
   const limN=parseFloat(lim);const limBad=type==='Limit'&&!(limN>0);
   // Execution price: the limit price for limit orders, otherwise the last quote
   const p=type==='Limit'&&limN>0?limN:c.price;
@@ -52,7 +53,9 @@ function OrderTicket({sym,side,setSide,onDone}){const S=useS();const c=COMP[sym]
   const verb=side==='buy'?'Buy':'Sell';
   // Quick-pick chips: fixed sizes plus "Max" (buy) or "All" (sell)
   const quick=[1,10,50,100];const maxLbl=side==='buy'?'Max':'All';const maxQty=side==='buy'?maxBuy:held;
-  const place=()=>{S.trade(sym,qty,p,side);onDone&&onDone()};
+  // A limit order away from the market rests as an open order. Otherwise it fills now.
+  const away=type==='Limit'&&limN>0&&((side==='buy'&&limN<c.price)||(side==='sell'&&limN>c.price));
+  const place=()=>{if(away)S.addOrder({sym,side,qty,px:limN});else S.trade(sym,qty,p,side);onDone&&onDone()};
   return <div className="col" style={{gap:16}}>
     <div className="seg" style={{width:'100%'}} role="tablist" aria-label="Order side">{['buy','sell'].map(x=><button key={x} role="tab" aria-selected={side===x} style={{flex:1}} className={side===x?'on':''} onClick={()=>setSide(x)}>{x==='buy'?'Buy':'Sell'}</button>)}</div>
     <div className="row"><CoLogo c={c}/><div className="sp"><b>{c.sym}</b><div className="muted" style={{fontSize:12}}>{c.name}</div></div><PriceCell c={c}/></div>
@@ -71,14 +74,45 @@ function OrderTicket({sym,side,setSide,onDone}){const S=useS();const c=COMP[sym]
     {/* Review step: one last look before the order is placed */}
     {review&&<><div className="card flat col" style={{gap:10}}><b>Review your order</b>
         <div className="kv"><span>Action</span><b>{verb} {qty} {sym}</b><span>Type</span><span>{type}{type==='Limit'?' at '+SYM[c.ccy]+fmt(p):''}</span><span>Estimated total</span><b className="num">{usd(est)}</b><span>Commission</span><span className="num">$0.00</span><span>Buying power after</span><span className="num">{usd(after)}</span></div></div>
-      <div className="row"><button className="btn out" onClick={()=>setReview(false)}>Edit</button><button className={'btn lg sp '+(side==='buy'?'buy':'sell')} onClick={place}>Confirm {verb.toLowerCase()}</button></div></>}
+      {away&&<p className="muted" style={{fontSize:12}}>Your limit is away from the market, so this order rests on the book until the price reaches {SYM[c.ccy]}{fmt(p)}.</p>}<div className="row"><button className="btn out" onClick={()=>setReview(false)}>Edit</button><button className={'btn lg sp '+(side==='buy'?'buy':'sell')} onClick={place}>{away?'Place limit order':'Confirm '+verb.toLowerCase()}</button></div></>}
     <p className="muted" style={{fontSize:11}}>Prototype only. No real orders are placed. Prices are quotes as of 5 mins ago.</p></div>}
+/* ---- Marketplace pieces: simulated order book, time and sales, open orders ---- */
+const tickOf=p=>p>=100?0.05:0.01;const r2=x=>Math.round(x*100)/100;
+function mkTrade(c,rand,ago){const tk=tickOf(c.price);const px=r2(c.price+(rand()-.5)*tk*8);return {id:Math.random(),t:new Date(Date.now()-(ago||0)*1000).toTimeString().slice(0,8),px,qty:Math.round(5+rand()*rand()*600),side:px>=c.price?'buy':'sell'}}
+function useBook(c){const [n,setN]=useState(0);
+  const seedTape=()=>{const r=mulberry(c.seed*13);return Array.from({length:14},(_,i)=>mkTrade(c,r,i*2))};
+  const [tape,setTape]=useState(seedTape);
+  useEffect(()=>{setTape(seedTape());if(c.ipo)return;const id=setInterval(()=>{setN(x=>x+1);setTape(t=>[mkTrade(c,Math.random),...t].slice(0,15))},1400);return()=>clearInterval(id)},[c.sym]);
+  const book=useMemo(()=>{const r=mulberry(c.seed*7919+n*31+1);const tk=tickOf(c.price);
+    const side=sg=>{let cum=0,px=c.price+sg*tk;return Array.from({length:7},(_,i)=>{if(i)px+=sg*tk*(1+Math.floor(r()*2));const sz=Math.round(40+r()*r()*1400);cum+=sz;return {px:r2(px),sz,cum}})};
+    return {asks:side(1),bids:side(-1)}},[c.sym,n]);
+  return {book,tape}}
+function QuoteStrip({c,book}){const sy=SYM[c.ccy];const a=book.asks[0],b=book.bids[0];const sp=a.px-b.px;
+  return <div className="qs" aria-label="Quote">{[['Bid',<><span className="pos">{sy}{fmt(b.px)}</span><span className="muted"> × {b.sz}</span></>],['Ask',<><span className="neg">{sy}{fmt(a.px)}</span><span className="muted"> × {a.sz}</span></>],['Spread',sy+fmt(sp)+' ('+(sp/c.price*100).toFixed(3)+'%)'],['Market cap',cap(c.mcap)],['P/E',c.pe?c.pe.toFixed(1)+'x':'n/a']].map(([k,v])=><div key={k}><span className="muted">{k}</span><b className="num">{v}</b></div>)}</div>}
+function OrderBook({c,book,onPick}){const sy=SYM[c.ccy];const mx=Math.max(...book.asks.map(a=>a.cum),...book.bids.map(b=>b.cum));const sp=book.asks[0].px-book.bids[0].px;
+  const row=(l,k,sd)=><button key={k+l.px} className={'obr '+k} onClick={()=>onPick(l.px,sd)} aria-label={(sd==='buy'?'Buy at ':'Sell at ')+sy+fmt(l.px)}><i style={{width:(l.cum/mx*100)+'%'}}/><span className="num">{fmt(l.px)}</span><span className="num">{l.sz.toLocaleString()}</span><span className="num">{l.cum.toLocaleString()}</span></button>;
+  return <div className="card ob" style={{padding:0}}><div className="row obh"><b className="sp">Order book</b><span className="tag">Simulated depth</span></div>
+    <div className="obc muted"><span>Price ({sy})</span><span>Size</span><span>Total</span></div>
+    {book.asks.slice().reverse().map(a=>row(a,'ask','buy'))}
+    <div className="obm"><b className="num" style={{fontSize:18}}>{sy}{fmt(c.price)}</b><span className="muted" style={{fontSize:12}}>Spread {sy}{fmt(sp)}</span></div>
+    {book.bids.map(b=>row(b,'bid','sell'))}
+    <div className="muted" style={{fontSize:11,padding:'8px 14px'}}>Click a price to fill the order ticket.</div></div>}
+function TimeSales({c,tape}){const sy=SYM[c.ccy];
+  return <div className="card ts" style={{padding:0}}><div className="row obh"><b className="sp">Time and sales</b><span className="tag">Simulated feed</span></div>
+    <div className="obc muted"><span>Time</span><span>Price ({sy})</span><span>Size</span></div>
+    {tape.map(t=><div key={t.id} className="tsr"><span className="num muted">{t.t}</span><span className={'num '+(t.side==='buy'?'pos':'neg')}>{fmt(t.px)} {t.side==='buy'?'▲':'▼'}</span><span className="num">{t.qty.toLocaleString()}</span></div>)}</div>}
+function FillsTable({rows}){return <div className="card scroll" style={{padding:0}}><table className="tbl"><thead><tr><th>Date</th><th>Company</th><th>Side</th><th>Qty</th><th>Price</th><th>Source</th></tr></thead><tbody>{rows.map(f=>{const c=COMP[f.sym];return <tr key={f.id}><td>{f.d}</td><td><b>{f.sym}</b> <span className="muted">{c.name}</span></td><td><span className={'tag '+(f.side==='buy'?'pos':'neg')}>{f.side==='buy'?'Buy':'Sell'}</span></td><td className="num">{f.qty}</td><td className="num">{SYM[c.ccy]}{fmt(f.px)}</td><td><span className="tag">{f.src==='import'?'Imported':'Order'}</span></td></tr>})}</tbody></table></div>}
+function OrdersPanel({sym}){const S=useS();const open=S.orders.filter(o=>o.sym===sym);const hist=S.fills.filter(f=>f.sym===sym);const c=COMP[sym];
+  return <div className="col" style={{gap:24}}>
+    <Sec title={'Open orders'+(open.length?' · '+open.length:'')}>{open.length?<div className="card scroll" style={{padding:0}}><table className="tbl"><thead><tr><th>Placed</th><th>Side</th><th>Qty</th><th>Limit</th><th>Status</th><th></th></tr></thead><tbody>{open.map(o=><tr key={o.id}><td>{o.ts}</td><td><span className={'tag '+(o.side==='buy'?'pos':'neg')}>{o.side==='buy'?'Buy':'Sell'}</span></td><td className="num">{o.qty}</td><td className="num">{SYM[c.ccy]}{fmt(o.px)}</td><td>Working</td><td style={{textAlign:'right'}}><button className="btn xs out" onClick={()=>S.cancelOrder(o.id)}>Cancel</button></td></tr>)}</tbody></table></div>:<p className="muted">No open orders for {sym}. A limit order set away from the market rests here until the price reaches it.</p>}</Sec>
+    <Sec title="Order history">{hist.length?<FillsTable rows={hist}/>:<p className="muted">No trades in {sym} yet.</p>}</Sec></div>}
 function Terminal(){const S=useS();const {route,go,watch,toggleWatch,fav,toggleFav,askAgent,openTrade}=S;const sym=route.sym||'MCD';const c=COMP[sym];
   const [cmp,setCmp]=useState(route.cmp||'');const [tab,setTab]=useState(route.tab||(c.ipo?'Forecast':'Overview'));const [side,setSide]=useState('buy');const [range,setRange]=useState('1Y');
   useEffect(()=>{setCmp(route.cmp||'');setTab(route.tab||(COMP[route.sym||'MCD'].ipo?'Forecast':'Overview'))},[route]);
-  const b=cmp&&COMP[cmp];const tabs=c.ipo?['Forecast','Overview','Leadership','News']:['Overview','Financials','Leadership','Forecast','News'];
+  const b=cmp&&COMP[cmp];const tabs=c.ipo?['Forecast','Overview','Leadership','News']:['Overview','Financials','Leadership','Forecast','Orders','News'];
   const d0=c.ipo?[0,0]:rangeData(c,range);const mc=b&&!b.ipo?'var(--fg)':(d0[d0.length-1]>=d0[0]?'var(--pos)':'var(--neg)');const series=c.ipo?null:[{name:c.sym,data:d0,color:mc}].concat(b&&!b.ipo?[{name:b.sym,data:rangeData(b,range),color:'var(--info)',dash:'6 4'}]:[]);
   const rs=c.ipo?null:ret1y(c);
+  const {book,tape}=useBook(c);const [fill,setFill]=useState(null);const pick=(px,sd)=>{setSide(sd);setFill({px,n:Date.now()})};
   return <div className="in-page"><div className="row wrap" style={{gap:16}}><CoLogo c={c} cls="lg"/><div className="col" style={{gap:2}}><div className="row"><h1>{c.name}</h1>{c.ipo&&<span className="tag inv">IPO</span>}</div><div className="muted">{c.ex}:{c.sym} · {c.sector} · {c.ccy}</div></div><span className="sp"/>
       <button className="ib" onClick={()=>toggleFav(sym)} title="Favorite" style={{background:'var(--bg3)'}}><Icon n="star" fill={fav.includes(sym)?'currentColor':'none'}/></button>
       <button className="btn out" onClick={()=>{toggleWatch(sym)}}>{watch.includes(sym)?<><Icon n="check" s={16}/>Watching</>:<><Icon n="eye" s={16}/>Watch</>}</button>
@@ -86,6 +120,8 @@ function Terminal(){const S=useS();const {route,go,watch,toggleWatch,fav,toggleF
     <div className="card flat" style={{padding:'10px 14px',fontSize:12}}><b>Data as of {c.asof}.</b> {c.note} Chart history, financial statements and earnings are illustrative{c.tg.real?'':', as are analyst targets'}.{c.recent&&<> Listed since {c.recent.date}; chart shows trading since then.</>}</div>
     <div className="split"><div className="col" style={{gap:24,minWidth:0}}>
       <div className="col" style={{gap:4}}><div className="row" style={{alignItems:'baseline',gap:12}}><span className="num" style={{fontSize:40,fontWeight:700,letterSpacing:'-.02em'}}>{price(c)}</span><span className={'num '+dir(c.chg)} style={{fontSize:16,fontWeight:600}}>{c.ipo?'Indicative midpoint':pct(c.chg)+' today'}</span></div>{!c.ipo&&<span className="muted" style={{fontSize:12}}>{rs>=0?'+':'−'}{Math.abs(rs).toFixed(1)}% over 1 year · {c.asof}</span>}</div>
+      {!c.ipo&&<QuoteStrip c={c} book={book}/>}
+      {!c.ipo&&<div className="mkt"><OrderBook c={c} book={book} onPick={pick}/><TimeSales c={c} tape={tape}/></div>}
       {c.ipo?<div className="card flat col"><div className="row"><span className="tag inv">Pre-IPO</span><b>No trading history yet</b></div><p className="muted">Pricing is expected Jan 14, 2027. Price targets and forecasts from {c.tg.n} analysts are below.</p></div>:
       <div className="col" style={{gap:12}}><div className="row wrap"><label className="muted" htmlFor="cmp" style={{fontSize:13,fontWeight:600}}>Compare with</label>
         <select id="cmp" className="in" style={{width:200,height:36}} value={cmp} onChange={e=>setCmp(e.target.value)}><option value="">None</option>{SYMS.filter(s=>s!==sym&&!COMP[s].ipo).map(s=><option key={s} value={s}>{s} · {COMP[s].name}</option>)}</select>
@@ -101,25 +137,75 @@ function Terminal(){const S=useS();const {route,go,watch,toggleWatch,fav,toggleF
       {tab==='Leadership'&&<div className="grid g2">{[[c.ceo,'Chief Executive Officer',4+c.seed%9],[c.cfo,'Chief Financial Officer',2+c.seed%5]].map(([n,r,y])=><div key={n} className="card row" style={{gap:14}}><span className="av" style={{width:52,height:52,background:AVC[c.hue%8],fontSize:18}}>{n.split(' ').map(w=>w[0]).join('').slice(0,2)}</span><div className="sp"><b>{n}</b><div className="muted">{r}</div><div className="muted" style={{fontSize:12}}>Per company reports</div></div><button className="btn sm out" onClick={()=>askAgent('Run a research brief on '+n+' at @'+sym)}>Profile</button></div>)}</div>}
       {tab==='Forecast'&&<div className="col" style={{gap:8}}><div className="row"><h3>Analyst price targets</h3><span className="tag">{c.tg.n} analysts</span><span className="tag pos">{c.tg.rating}</span><span className="tag">{c.tg.real?'Consensus':'Illustrative'}</span></div><TargetRange c={c}/>
         <div className="grid g3"><div className="card flat stat"><span className="k">Average target</span><span className="v num">{SYM[c.ccy]}{fmt(c.tg.avg,0)}</span></div><div className="card flat stat"><span className="k">Implied upside</span><span className="v num pos">{pct((c.tg.avg/c.price-1)*100)}</span></div><div className="card flat stat"><span className="k">Range</span><span className="v num">{SYM[c.ccy]}{fmt(c.tg.low,0)} – {SYM[c.ccy]}{fmt(c.tg.high,0)}</span></div></div></div>}
+      {tab==='Orders'&&!c.ipo&&<OrdersPanel sym={sym}/>}
       {tab==='News'&&<div className="col" style={{gap:0}}>{NEWS.concat(NEWS).slice(0,5).map((n,i)=><div key={i} className="row" style={{padding:'14px 0',borderBottom:'1px solid var(--line)'}}><div className="sp"><b>{i%2?n.h.replace(/^[^ ]+/,c.name.split(' ')[0]):n.h}</b><div className="muted" style={{fontSize:12}}>{n.s} · {n.t} ago</div></div><Icon n="chev" s={16}/></div>)}</div>}
     </div>
-    <aside className="card col" style={{position:'sticky',top:0}}><OrderTicket sym={sym} side={side} setSide={setSide}/></aside></div></div>}
+    <aside className="card col" style={{position:'sticky',top:0}}><OrderTicket sym={sym} side={side} setSide={setSide} fill={fill}/></aside></div></div>}
 function Watchlist(){const {go,watch,toggleWatch,fav,toggleFav,openTrade,askAgent}=useS();const [add,setAdd]=useState('');const rest=SYMS.filter(s=>!watch.includes(s));
   return <div className="in-page"><div className="row wrap"><h1>Watchlist</h1><span className="sp"/><label className="muted" htmlFor="addw" style={{fontSize:13,fontWeight:600}}>Add symbol</label><select id="addw" className="in" style={{width:220,height:40}} value={add} onChange={e=>{if(e.target.value){toggleWatch(e.target.value);setAdd('')}}}><option value="">Select a company</option>{rest.map(s=><option key={s} value={s}>{s} · {COMP[s].name}</option>)}</select></div>
     {!watch.length?<Empty icon="star" title="Your watchlist is empty" text="Follow companies to see prices from every exchange in one place. Use the selector above or browse the markets." action="Browse markets" onAction={()=>go('markets')} sec="Ask the agent" onSec={()=>askAgent('Which companies should I watch?')}/>:
     <div className="card scroll" style={{padding:0}}><table className="tbl"><thead><tr><th>Company</th><th>Price</th><th>1M</th><th>1Y</th><th>Mkt cap</th><th></th></tr></thead><tbody>{watch.map(s=>{const c=COMP[s];const m=c.ipo?[1,1.03]:c.Y.slice(-22);return <tr key={s} className="k" onClick={()=>go('terminal',{sym:s})}><td><div className="row"><button className={'ib sm star'+(fav.includes(s)?' on':'')} onClick={e=>{e.stopPropagation();toggleFav(s)}} aria-label="Favorite" aria-pressed={fav.includes(s)}><Icon n="star" s={16} fill={fav.includes(s)?'currentColor':'none'}/></button><CoCell c={c}/></div></td><td><PriceCell c={c}/></td><td><Spark data={m} w={72} h={26}/></td><td className={'num '+(c.ipo?'':dir(ret1y(c)))}>{c.ipo?'n/a':pct(ret1y(c))}</td><td className="num">{cap(c.mcap)}</td>
       <td><div className="row" style={{justifyContent:'flex-end'}} onClick={e=>e.stopPropagation()}><button className="btn xs buy" onClick={()=>openTrade(s,'buy')}>Buy</button><button className="ib sm" onClick={()=>toggleWatch(s)} aria-label="Remove"><Icon n="x" s={16}/></button></div></td></tr>})}</tbody></table></div>}</div>}
-function Portfolio(){const {go,holdings,cash,openTrade,copied,me}=useS();
+/* ---- Import trades: parse a CSV, check every row, rebuild positions ---- */
+const SAMPLE_CSV=`Date,Symbol,Side,Quantity,Price,Fees
+2026-10-02,NVDA,Buy,40,121.30,1.00
+2026-10-14,MCD,Buy,15,296.80,1.00
+2026-11-03,KO,Buy,50,76.40,1.00
+2026-11-18,NVDA,Sell,10,134.20,1.00
+2026-11-25,PLTR,Buy,100,82.10,1.00
+2026-12-02,ANT,Buy,10,101.50,1.00
+2026-12-09,XYZ,Buy,25,14.20,1.00
+2026-12-11,MCD,Sell,500,284.00,1.00`;
+function parseCSV(text){const t=text.replace(/\r/g,'').trim();if(!t)return [];const first=t.split('\n')[0];const d=[',','\t',';'].map(x=>[x,first.split(x).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  return t.split('\n').filter(l=>l.trim()).map(l=>{const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(ch==='"'){if(q&&l[i+1]==='"'){cur+='"';i++}else q=!q}else if(ch===d&&!q){out.push(cur.trim());cur=''}else cur+=ch}out.push(cur.trim());return out})}
+const TCOLS={date:/^(trade\s*)?(date|time|executed)/i,sym:/^(symbol|ticker|instrument|security|code)/i,side:/^(side|action|type|buy\/sell|b\/s|transaction)/i,qty:/^(qty|quantity|shares|units|size)/i,px:/^(price|avg\.?\s*price|fill\s*price|exec\w*\s*price|unit\s*price)/i,fees:/^(fee|fees|commission)/i};
+const TLABEL={date:'Date',sym:'Symbol',side:'Side',qty:'Quantity',px:'Price',fees:'Fees'};
+function readTrades(text){const g=parseCSV(text);if(g.length<2)return {error:'Add a header row and at least one trade.'};const head=g[0];const idx={};Object.keys(TCOLS).forEach(k=>{idx[k]=head.findIndex(h=>TCOLS[k].test(h))});
+  const miss=['sym','side','qty','px'].filter(k=>idx[k]<0);if(miss.length)return {error:'Could not find a column for: '+miss.map(k=>TLABEL[k].toLowerCase()).join(', ')+'. Check the header row.'};
+  const num=v=>{const x=parseFloat(String(v||'').replace(/[$€¥,\s]/g,''));return isNaN(x)?NaN:x};
+  const rows=g.slice(1).map((r,i)=>{const sym=(r[idx.sym]||'').toUpperCase().replace(/^.*:/,'');const sd=(r[idx.side]||'').toLowerCase();const side=/^(b|buy|purchase|long)/.test(sd)?'buy':/^(s|sell|sale|short)/.test(sd)?'sell':'';const qty=num(r[idx.qty]),px=num(r[idx.px]);let err='';
+    if(!sym)err='Missing symbol';else if(!COMP[sym])err='Unknown symbol '+sym;else if(!side)err='Side must be Buy or Sell';else if(!(qty>0))err='Quantity must be above 0';else if(!(px>0))err='Price must be above 0';
+    return {n:i+2,date:idx.date>=0?r[idx.date]:'',sym,side,qty:Math.round(Math.abs(qty)*1e4)/1e4,px,err}});
+  return {rows,idx,head}}
+function applyTrades(h0,rows){const h={...h0};const out=rows.map(r=>{if(r.err)return r;const x=h[r.sym]||{sh:0,avg:0};
+    if(r.side==='buy'){h[r.sym]={sh:x.sh+r.qty,avg:(x.sh*x.avg+r.qty*r.px)/(x.sh+r.qty)};return {...r,ok:true}}
+    if(r.qty>x.sh+1e-9)return {...r,err:'Sells '+r.qty+' but only '+x.sh+' held'};
+    const left=x.sh-r.qty;if(left<=1e-9)delete h[r.sym];else h[r.sym]={...x,sh:left};return {...r,ok:true}});
+  return {h,rows:out}}
+function ImportTrades({close}){const S=useS();const [text,setText]=useState('');const [name,setName]=useState('');const [paste,setPaste]=useState('');const [drag,setDrag]=useState(false);
+  const res=useMemo(()=>text.trim()?readTrades(text):null,[text]);
+  const plan=useMemo(()=>res&&res.rows?applyTrades(S.holdings,res.rows):null,[res]);
+  const okN=plan?plan.rows.filter(r=>r.ok).length:0;const badN=plan?plan.rows.length-okN:0;
+  const load=f=>{if(!f)return;if(f.size>2e6){S.toast('That file is over 2 MB');return}const rd=new FileReader();rd.onload=()=>{setText(String(rd.result||''));setName(f.name)};rd.readAsText(f)};
+  return <>
+    <div className="row" style={{marginBottom:6}}><h2 className="sp">Import trades</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div>
+    <p className="muted" style={{marginBottom:16}}>Add past trades from your broker or a spreadsheet. Stockr rebuilds your positions and average cost. Your cash balance does not change.</p>
+    {!text&&<div className="col" style={{gap:16}}>
+      <label className={'drop'+(drag?' on':'')} htmlFor="tfile" onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);load(e.dataTransfer.files[0])}}><Icon n="share" s={24}/><b>Drop a CSV file here, or choose one</b><span className="muted" style={{fontSize:13}}>Columns: date, symbol, side, quantity, price, fees (optional)</span><input id="tfile" type="file" accept=".csv,.tsv,.txt,text/csv" onChange={e=>load(e.target.files[0])}/></label>
+      <div className="row wrap"><button className="btn out" onClick={()=>{setText(SAMPLE_CSV);setName('sample-trades.csv')}}>Use sample data</button><span className="muted" style={{fontSize:12}}>The sample shows the columns Stockr expects, including two rows that need attention.</span></div>
+      <div className="fld"><label className="l" htmlFor="tpaste">Or paste rows from a spreadsheet</label><textarea id="tpaste" className="in mono" rows={4} style={{height:'auto',padding:12}} placeholder={'Date,Symbol,Side,Quantity,Price\n2026-12-01,NVDA,Buy,10,131.20'} value={paste} onChange={e=>setPaste(e.target.value)}/></div>
+      <div className="row"><span className="sp"/><button className="btn pri" disabled={!paste.trim()} onClick={()=>{setText(paste);setName('Pasted rows')}}>Preview</button></div></div>}
+    {text&&<div className="col" style={{gap:14}}>
+      <div className="row wrap"><Icon n="file" s={18}/><b>{name}</b><span className="muted">{plan?plan.rows.length+' rows':''}</span><span className="sp"/><button className="btn sm out" onClick={()=>{setText('');setName('')}}>Choose another file</button></div>
+      {res&&res.error&&<div className="tag neg" role="alert" style={{height:'auto',padding:'10px 14px',borderRadius:8,fontWeight:500,whiteSpace:'normal'}}>{res.error}</div>}
+      {plan&&<>
+        <div className="row wrap" style={{gap:8}}><span className="tag pos">{okN} ready</span>{badN>0&&<span className="tag neg">{badN} need attention</span>}<span className="muted" style={{fontSize:12}}>Detected: {Object.keys(TLABEL).map(k=>TLABEL[k]+(res.idx[k]>=0?' ← '+res.head[res.idx[k]]:' (not found)')).join(' · ')}</span></div>
+        <div className="card scroll" style={{padding:0,maxHeight:300,overflow:'auto'}}><table className="tbl imp"><thead><tr><th>Row</th><th>Date</th><th>Symbol</th><th>Side</th><th>Qty</th><th>Price</th><th>Status</th></tr></thead><tbody>{plan.rows.map(r=><tr key={r.n}><td className="num muted">{r.n}</td><td>{r.date||'—'}</td><td><b>{r.sym||'—'}</b></td><td>{r.side?(r.side==='buy'?'Buy':'Sell'):'—'}</td><td className="num">{isNaN(r.qty)?'—':r.qty}</td><td className="num">{isNaN(r.px)?'—':fmt(r.px)}</td><td>{r.ok?<span className="pos" style={{fontWeight:600}}>Ready</span>:<span className="neg" style={{fontWeight:600}}>{r.err}</span>}</td></tr>)}</tbody></table></div>
+        <div className="row wrap"><span className="muted sp" style={{fontSize:12}}>Rows that need attention are skipped. Fix the file and import again to add them.</span><button className="btn out" onClick={close}>Cancel</button><button className="btn pri" disabled={!okN} onClick={()=>{S.importTrades(plan.rows.filter(r=>r.ok));close()}}>Import {okN} {okN===1?'trade':'trades'}</button></div></>}
+    </div>}
+  </>}
+function Portfolio(){const {go,holdings,cash,openTrade,copied,me,fills,setModal}=useS();
   const rows=Object.keys(holdings).map(s=>{const c=COMP[s],h=holdings[s];const val=h.sh*c.price*c.fx;const cost=h.sh*h.avg*c.fx;const day=val-val/(1+(c.chg||0)/100);return {s,c,h,val,cost,day,pl:val-cost}});
   const inv=rows.reduce((a,r)=>a+r.val,0),tot=inv+cash,dayT=rows.reduce((a,r)=>a+r.day,0),plT=rows.reduce((a,r)=>a+r.pl,0),costT=rows.reduce((a,r)=>a+r.cost,0);
   const series=useMemo(()=>{const n=260;const out=[];for(let i=0;i<n;i++){let v=cash;Object.keys(holdings).forEach(s=>{const c=COMP[s];v+=holdings[s].sh*c.Y[1300-n+i]*c.fx});out.push(v)}return out},[holdings,cash]);
   const [range,setRange]=useState('1Y');const sl={'1M':22,'3M':65,'1Y':260}[range]||260;const data=series.slice(-sl);
   const sectors={};rows.forEach(r=>sectors[r.c.sector]=(sectors[r.c.sector]||0)+r.val);sectors.Cash=cash;const parts=Object.entries(sectors).map(([k,v])=>({k,v}));
-  return <div className="in-page"><h1>Portfolio</h1>
+  return <div className="in-page"><div className="row wrap"><h1>Portfolio</h1><span className="sp"/><button className="btn out" onClick={()=>setModal({t:'import'})}><Icon n="share" s={16}/>Import trades</button></div>
     <div className="grid g4">{[['Total value',usd(tot),''],['Today',(dayT>=0?'+':'−')+usd(Math.abs(dayT)),dir(dayT)],['Total return',(plT>=0?'+':'−')+usd(Math.abs(plT))+' ('+pct(costT?plT/costT*100:0)+')',dir(plT)],['Buying power',usd(cash),'']].map(([k,v,cl])=><div key={k} className="card"><div className="muted" style={{fontSize:12,fontWeight:600}}>{k}</div><div className={'num '+cl} style={{fontSize:22,fontWeight:700,marginTop:4}}>{v}</div></div>)}</div>
     <div className="split2"><div className="card"><div className="row" style={{marginBottom:8}}><h3>Performance</h3><span className="sp"/><div className="seg">{['1M','3M','1Y'].map(r=><button key={r} className={range===r?'on':''} onClick={()=>setRange(r)}>{r}</button>)}</div></div><LineChart series={[{name:'Portfolio',data,color:data[data.length-1]>=data[0]?'var(--pos)':'var(--neg)'}]} range={range} height={260}/></div>
       <div className="card"><h3 style={{marginBottom:12}}>Allocation</h3><div className="row" style={{gap:20,alignItems:'center'}}><Donut parts={parts}/><div className="col sp" style={{gap:8}}>{parts.map((p,i)=><div key={p.k} className="row" style={{fontSize:13}}><span style={{width:10,height:10,borderRadius:2,background:`var(--k${(i%5)+1})`}}/><span className="sp">{p.k}</span><span className="num">{(p.v/tot*100).toFixed(0)}%</span></div>)}</div></div></div></div>
-    <Sec title="Holdings" right={<button className="btn sm out" onClick={()=>go('markets')}><Icon n="plus" s={14}/>Add position</button>}>{rows.length?<div className="card scroll" style={{padding:0}}><table className="tbl"><thead><tr><th>Company</th><th>Shares</th><th>Avg cost</th><th>Price</th><th>Value (USD)</th><th>Return</th><th></th></tr></thead><tbody>{rows.map(r=><tr key={r.s} className="k" onClick={()=>go('terminal',{sym:r.s})}><td><CoCell c={r.c}/></td><td className="num">{r.h.sh}</td><td className="num">{SYM[r.c.ccy]}{fmt(r.h.avg)}</td><td className="num">{price(r.c)}</td><td className="num">{usd(r.val)}</td><td className={'num '+dir(r.pl)}>{pct(r.pl/r.cost*100)}</td><td><div className="row" style={{justifyContent:'flex-end'}} onClick={e=>e.stopPropagation()}><button className="btn xs buy" onClick={()=>openTrade(r.s,'buy')}>Buy</button><button className="btn xs sell" onClick={()=>openTrade(r.s,'sell')}>Sell</button></div></td></tr>)}</tbody></table></div>:<Empty icon="pie" title="No positions yet" text={"Your holdings appear here after your first trade. You have "+usd(cash)+" in buying power."} action="Find a company" onAction={()=>go('markets')}/>}</Sec>
+    <Sec title="Holdings" right={<div className="row"><button className="btn sm out" onClick={()=>setModal({t:'import'})}>Import trades</button><button className="btn sm out" onClick={()=>go('markets')}><Icon n="plus" s={14}/>Add position</button></div>}>{rows.length?<div className="card scroll" style={{padding:0}}><table className="tbl"><thead><tr><th>Company</th><th>Shares</th><th>Avg cost</th><th>Price</th><th>Value (USD)</th><th>Return</th><th></th></tr></thead><tbody>{rows.map(r=><tr key={r.s} className="k" onClick={()=>go('terminal',{sym:r.s})}><td><CoCell c={r.c}/></td><td className="num">{r.h.sh}</td><td className="num">{SYM[r.c.ccy]}{fmt(r.h.avg)}</td><td className="num">{price(r.c)}</td><td className="num">{usd(r.val)}</td><td className={'num '+dir(r.pl)}>{pct(r.pl/r.cost*100)}</td><td><div className="row" style={{justifyContent:'flex-end'}} onClick={e=>e.stopPropagation()}><button className="btn xs buy" onClick={()=>openTrade(r.s,'buy')}>Buy</button><button className="btn xs sell" onClick={()=>openTrade(r.s,'sell')}>Sell</button></div></td></tr>)}</tbody></table></div>:<Empty icon="pie" title="No positions yet" text={"Your holdings appear here after your first trade. You have "+usd(cash)+" in buying power."} action="Find a company" onAction={()=>go('markets')}/>}</Sec>
+    <Sec title="Trade history" right={<button className="btn sm out" onClick={()=>setModal({t:'import'})}>Import trades</button>}><FillsTable rows={fills.slice(0,10)}/>{fills.length>10&&<p className="muted" style={{fontSize:12}}>Showing the latest 10 of {fills.length} trades.</p>}</Sec>
     <Sec title="Copy trading" right={<button className="btn sm out" onClick={()=>go('hub',{tab:'Leaderboard'})}>Find traders</button>}>{copied.length?<div className="grid g3">{copied.map(h=>{const u=UMAP[h.handle];return <div key={h.handle} className="card row"><Avatar u={u} s={40}/><div className="sp"><b>@{u.handle}</b><div className="muted" style={{fontSize:12}}>Allocated {usd(h.amt)}</div></div><span className="tag pos">Copying</span></div>})}</div>:<div className="card flat row" style={{padding:24}}><span className="logo alt"><Icon n="users" s={16}/></span><div className="sp"><b>You are not copying anyone yet</b><div className="muted">Mirror the trades of top community members. Premium feature.</div></div><span className="tag inv"><Icon n="gem" s={11}/>Premium</span></div>}</Sec></div>}
 function Trending(){const {go,openTrade}=useS();const l=[...SYMS].sort((a,b)=>Math.abs(COMP[b].chg||0)-Math.abs(COMP[a].chg||0));
   return <div className="in-page"><div className="row"><h1>Trending</h1><span className="tag"><Icon n="flame" s={12}/>Most mentioned, last 24h</span></div><Sponsored/>
@@ -169,4 +255,4 @@ function Premium({ctx}){const {premium,setPremium,toast,closeModal}=useS();
     {confirm&&<div className="col" style={{gap:16}}><div className="card flat col" style={{gap:10}}><b>Confirm your trial</b><div className="kv"><span>Plan</span><b>Stockr Premium · {bill}</b><span>Due today</span><b className="num">$0.00</b><span>Trial ends</span><span>{trialEnd}</span><span>Then</span><span className="num">{price}</span></div></div>
       <ul className="col muted" style={{gap:6,fontSize:13,listStyle:'none',padding:0}}>{['No card needed in this prototype','We email you 3 days before the trial ends','Cancel anytime in Settings and keep Free'].map(t=><li key={t} className="feat"><Icon n="check" s={14} sw={2.5}/>{t}</li>)}</ul>
       <div className="row"><button className="btn out" onClick={()=>setConfirm(false)}>Back</button><button className="btn pri lg sp" onClick={start}>Start free trial</button></div></div>}</div>}
-export {HomePanel, Hub, MarketClock, Markets, MiniTable, OrderTicket, Portfolio, Premium, Profile, Terminal, Trending, Watchlist};
+export {FillsTable, HomePanel, Hub, ImportTrades, MarketClock, Markets, MiniTable, OrderBook, OrderTicket, OrdersPanel, Portfolio, Premium, Profile, QuoteStrip, SAMPLE_CSV, TCOLS, TLABEL, Terminal, TimeSales, Trending, Watchlist, applyTrades, mkTrade, parseCSV, r2, readTrades, tickOf, useBook};

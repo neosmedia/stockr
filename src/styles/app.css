@@ -375,3 +375,27 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 .chat .tblwrap,.chat .card:has(table),.chat .msg .card{overflow-x:auto;max-width:100%}
 @media (max-width:700px){.chat .cmp{padding:0 12px 12px}.chat .msgs{padding:16px 14px 8px}.chat .row.wrap .btn{flex:1 1 auto}}
 @media (max-width:700px){.cmpnote{padding-right:52px;padding-left:52px}}
+/* Marketplace terminal: quote strip, order book, tape, import dropzone */
+.qs{display:flex;flex-wrap:wrap;gap:10px 32px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;font-size:12px;background:linear-gradient(180deg,var(--cardtop),var(--bg))}
+.qs>div{display:flex;flex-direction:column;gap:2px}.qs b{font-size:15px;font-weight:600}
+.mkt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.ob,.ts{overflow:hidden}
+.obh{padding:12px 14px;border-bottom:1px solid var(--line)}
+.obc,.obr,.tsr{display:grid;grid-template-columns:1.1fr 1fr 1fr;padding:4px 14px;font-size:12.5px;align-items:center}
+.obc{font-size:11px;font-weight:600;padding-top:8px;padding-bottom:6px}
+.obc span:nth-child(n+2),.obr span:nth-child(n+2),.tsr span:nth-child(n+2){text-align:right}
+.obr{position:relative;width:100%;background:none;border:0;color:inherit;font-family:inherit;cursor:pointer;text-align:left;height:26px}
+.obr i{position:absolute;right:0;top:0;bottom:0;opacity:.09;pointer-events:none;transition:width .4s}
+.obr.ask i{background:var(--neg)}.obr.bid i{background:var(--pos)}
+.obr.ask span:first-of-type{color:var(--neg)}.obr.bid span:first-of-type{color:var(--pos)}
+.obr span{position:relative}
+.obr:hover,.obr:focus-visible{background:var(--bg3)}
+.obm{display:flex;align-items:baseline;gap:12px;padding:8px 14px;border-block:1px solid var(--line);background:var(--bg2)}
+.tsr{animation:tsin .6s ease;height:26px}
+@keyframes tsin{from{background:var(--bg3)}to{background:transparent}}
+.drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;border:2px dashed var(--line2);border-radius:14px;padding:32px 16px;cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.on,.drop:focus-within{border-color:var(--fg);background:var(--bg2)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+@media (max-width:900px){.mkt{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.tsr{animation:none}.obr i{transition:none}}
+.tbl.imp th,.tbl.imp td{text-align:left}.tbl.imp .num{text-align:right}
