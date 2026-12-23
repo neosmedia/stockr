@@ -1,18 +1,21 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
-import {AVC, COMP, HANDLES, SYM} from '../data/data';
-import {fmt, pct} from '../lib/helpers';
+import {AVC, HANDLES, SYM, TOP100} from '../data/data';
+import {fmt, pct, price} from '../lib/helpers';
 import {Avatar, Icon, Wordmark} from '../components/icons';
 import {Inline, Progress, WORKFLOWS, plan} from '../components/chat';
 import {Hub, Markets, Premium, Profile, Terminal} from './pages';
 import {up} from '../components/shell';
-function LiveQuotes({syms}){
-  // Onboarding only: each quote drifts up or down 0.1% every 3 seconds. The real data is not touched.
-  const [q,setQ]=useState(()=>Object.fromEntries(syms.map(s=>[s,COMP[s].price])));const [mv,setMv]=useState({});const [tick,setTick]=useState(0);
+function LiveQuotes({count=4}){
+  // Onboarding only: a random handful of top blue-chip and tech names each visit, skewed to gainers. Each quote drifts up or down 0.1% every 3 seconds.
+  const rows=useMemo(()=>{const pool=[...TOP100];for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+    return pool.slice(0,count).map(c=>{const chg=+(0.3+Math.random()*4.2).toFixed(2);return {...c,chg,price:+(c.price*(1+chg/100)).toFixed(2)}}).sort((x,y)=>y.chg-x.chg)},[]);
+  const syms=rows.map(r=>r.sym);const base=Object.fromEntries(rows.map(r=>[r.sym,r]));
+  const [q,setQ]=useState(()=>Object.fromEntries(rows.map(r=>[r.sym,r.price])));const [mv,setMv]=useState({});const [tick,setTick]=useState(0);
   useEffect(()=>{const id=setInterval(()=>{const m={};syms.forEach(s=>m[s]=Math.random()<.5?1:-1);setQ(p=>{const n={};syms.forEach(s=>n[s]=+(p[s]*(1+m[s]*.001)).toFixed(2));return n});setMv(m);setTick(t=>t+1)},3000);return()=>clearInterval(id)},[]);
-  return <div className="col" style={{gap:0,maxWidth:420}}>{syms.map(s=>{const c=COMP[s];const prev=c.price/(1+c.chg/100);const ch=(q[s]/prev-1)*100;
-    return <div key={s} className="row" style={{padding:'12px 0',borderTop:'1px solid #2a2a2a'}}><b className="sp">{s}</b><span className="mono" style={{color:'#bbb'}}>{c.ex}</span>
+  return <div className="col" style={{gap:0,maxWidth:420}}>{syms.map(s=>{const c=base[s];const prev=c.price/(1+c.chg/100);const ch=(q[s]/prev-1)*100;
+    return <div key={s} className="row" style={{padding:'12px 0',borderTop:'1px solid #2a2a2a'}}><b className="sp" title={c.name}>{s}</b><span className="mono" style={{color:'#8f8f8f'}}>{c.ex}</span>
       <span key={tick} className={'mono lq'+(mv[s]>0?' up':mv[s]<0?' dn':'')} style={{width:90,textAlign:'right'}}>{SYM[c.ccy]}{fmt(q[s])}</span>
-      <span className="mono" style={{width:70,textAlign:'right',color:ch>=0?'#06c167':'#ff6a5c'}}>{pct(ch)}</span></div>})}</div>}
+      <span className="mono" style={{width:70,textAlign:'right',color:ch>=0?'#1ed760':'#ff6a5c'}}>{pct(ch)}</span></div>})}</div>}
 function TypedHead({lines}){const full=lines.join('\n');const reduce=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;const [n,setN]=useState(reduce?full.length:0);
   useEffect(()=>{if(n>=full.length)return;const id=setTimeout(()=>setN(n+1),n===0?600:(full[n-1]==='.'?320:64));return()=>clearTimeout(id)},[n]);
   const [a,b]=full.slice(0,n).split('\n');
@@ -36,8 +39,8 @@ function Onboarding({me,setMe,onDone,setPremium,start=0}){const [step,setStep]=u
   const next=()=>{if(step===3&&plan==='Premium')setPremium(true);step<4?setStep(step+1):onDone()};
   const mkts=['NASDAQ','NYSE','XETRA','TSE','LSE','Euronext','HKEX','ASX'];
   return <div className={'onb'+(step>0?' deep':'')}><div className="brand"><div className="row"><Wordmark size={34} inv/></div>
-      <div className="col brandmid" style={{gap:20}}><TypedHead lines={['Every market.','Around the clock.']}/><p style={{color:'#bbb',maxWidth:420,fontSize:16}}>AI trading terminal + agent that researches and compares company profiles from Tokyo to New York.</p>
-        <div className="col" style={{gap:0,maxWidth:420}}><LiveQuotes syms={['NVDA','ANT','MCD','SPCX']}/></div></div>
+      <div className="col brandmid" style={{gap:20}}><TypedHead lines={['Every market.','Around the clock.']}/><p style={{color:'#9b9b9b',maxWidth:420,fontSize:16}}>AI trading terminal + agent that researches and compares company profiles from Tokyo to New York.</p>
+        <div className="col" style={{gap:0,maxWidth:420}}><LiveQuotes/></div></div>
       <span className="brandfoot" style={{color:'#888',fontSize:13}}>stockr.ai · Quotes as of 5 mins ago</span></div>
     <div className="r"><div className="show-sm onbwm" style={{paddingBottom:14}}><Wordmark size={30}/></div><div className="row" style={{gap:16}}>{/* Progress bar + "Step n of 5 · Name" label */}<div className="prog sp" style={{maxWidth:320}} role="progressbar" aria-valuemin={1} aria-valuemax={5} aria-valuenow={step+1} aria-label="Onboarding progress">{[0,1,2,3,4].map(i=><i key={i} className={i<=step?'on':''}/>)}</div><span className="stepname">Step {step+1} of 5 · {STEPS[step]}</span><span className="sp"/>{step>0&&<button className="btn sm out" onClick={onDone}>Skip setup</button>}</div>
       <div className="form">

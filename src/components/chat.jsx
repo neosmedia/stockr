@@ -1,7 +1,7 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
 import {COMP, FILES, HANDLES, INDICES, REPORTS, SYM, SYMS, UMAP, USERS} from '../data/data';
 import {cap, dv, findSyms, fmt, pct, pe1, price, ret1y} from '../lib/helpers';
-import {Avatar, CoLogo, Icon, P} from './icons';
+import {Avatar, CoLogo, Dots, Icon, P} from './icons';
 import {useS} from '../lib/context';
 import {ChartCard} from './ui';
 import {Markets, Terminal} from '../pages/pages';
@@ -32,7 +32,7 @@ function AiMsg({m,onFollow}){const [open,setOpen]=useState(true);const think=m.p
   const done=m.shown>=m.blocks.length&&m.phase==='write';
   return <div className="msg"><div className="ai">
     <div className="aihd"><span className="logo sm"><Icon n="spark" s={12}/></span>Stockr Agent</div>
-    <div className="think"><button onClick={()=>setOpen(!open)}>{think?<span className="spin"/>:<Icon n="check" s={15}/>}{think?'Thinking…':`Worked for ${m.secs}s · ${m.steps.length} steps`}<span className="sp"/><Icon n="down" s={15}/></button>
+    <div className="think"><button onClick={()=>setOpen(!open)}>{think?<span className="orch"><Icon n={m.stepIdx>0?'orch':'spark'} s={15}/></span>:<Icon n="check" s={15}/>}{think?<span className="thk" role="status">{m.stepIdx>0?'Orchestrating agents':'Thinking'}<Dots/></span>:`Worked for ${m.secs}s · ${m.steps.length} steps`}<span className="sp"/><Icon n="down" s={15}/></button>
       {open&&<div className="st">{m.steps.slice(0,m.stepIdx+1).map((s,i)=><div key={i}>{i<m.stepIdx||!think?<Icon n="check" s={14}/>:<span className="spin" style={{marginTop:2}}/>}<span><Inline text={s}/></span></div>)}</div>}</div>
     {m.blocks.slice(0,m.shown).map((b,i)=><div key={i} className="blk"><Block b={b}/></div>)}
     {done&&<div className="row blk" style={{gap:2,color:'var(--fg3)'}}><button className="ib sm" title="Copy"><Icon n="copy" s={15}/></button><button className="ib sm" title="Helpful"><Icon n="heart" s={15}/></button><button className="ib sm" title="Regenerate" onClick={()=>onFollow(m.prompt)}><Icon n="refresh" s={15}/></button></div>}

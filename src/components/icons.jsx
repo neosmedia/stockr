@@ -3,7 +3,7 @@ import {AVC} from '../data/data';
 import {up} from './shell';
 const P={
 home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',trend:'M3 17l6-6 4 4 8-8M15 7h6v6',terminal:'M4 17l6-6-6-6M12 19h8',
-star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',pie:'M21 12A9 9 0 1 1 12 3v9zM15 3.5A9 9 0 0 1 20.5 9H15z',
+orch:'M12 3a2 2 0 1 1 0 4a2 2 0 1 1 0-4zM5 17a2 2 0 1 1 0 4a2 2 0 1 1 0-4zM19 17a2 2 0 1 1 0 4a2 2 0 1 1 0-4zM12 7v4M12 11l-6 6M12 11l6 6',star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',pie:'M21 12A9 9 0 1 1 12 3v9zM15 3.5A9 9 0 0 1 20.5 9H15z',
 search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',gem:'M6 3h12l4 6-10 12L2 9zM2 9h20M12 21 8 9l4-6 4 6z',
 gift:'M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z',
 sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
@@ -17,11 +17,12 @@ clip:'M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-
 share:'M4 12v7h16v-7M12 16V4M7 9l5-5 5 5',bell:'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',building:'M4 21V4h10v17M14 9h6v12M8 8h2M8 12h2M8 16h2',
 clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',heart:'M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z',msg:'M4 5h16v11H9l-5 4z',
 min:'M5 12h14',crown:'M3 8l4 4 5-7 5 7 4-4-2 11H5z',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'};
-const Icon=({n,s=18,sw=1.8,fill})=><svg className="ico" width={s} height={s} viewBox="0 0 24 24" fill={fill||'none'} stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]}/></svg>;
+const Dots=()=><span className="dots" aria-hidden="true"><i/><i/><i/></span>;
+const Icon=({n,s=18,sw=1.8,fill,color})=><svg className="ico" style={color?{color}:undefined} width={s} height={s} viewBox="0 0 24 24" fill={fill||'none'} stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]}/></svg>;
 /* Wordmark: type only, no icon (Uber-style). Heavy weight, tight tracking. "S" alone is used when the sidebar is collapsed. */
 /* Relative freshness label: starts at 5 min and ticks up every minute */
 const Ago=()=>{const [m,setM]=React.useState(5);React.useEffect(()=>{const t=setInterval(()=>setM(x=>x+1),60000);return ()=>clearInterval(t)},[]);return <span>{m} mins ago</span>};
 const Wordmark=({size=28,inv,short})=><span className="wm" style={{fontSize:size,color:inv?'#fff':'var(--fg)'}} role="img" aria-label="Stockr">{short?'S':'Stockr'}</span>;
 const CoLogo=({c,cls=''})=><span className={'logo alt '+cls}>{c.sym.replace(/[0-9]/g,'').slice(0,2)||c.sym.slice(0,2)}</span>;
 const Avatar=({u,s=36})=><span className="av" style={{width:s,height:s,fontSize:s*.38,background:AVC[(u.hue||0)%AVC.length]}}>{(u.name||u.handle||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()}</span>;
-export {Ago, Avatar, CoLogo, Icon, P, Wordmark};
+export {Ago, Avatar, CoLogo, Dots, Icon, P, Wordmark};
