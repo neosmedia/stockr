@@ -505,3 +505,20 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 .sso:hover{background:var(--bg2);box-shadow:inset 0 0 0 1px var(--fg3);opacity:1}
 .sso:active{background:var(--bg3)}
 .sso:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+
+/* ---- one-time code entry ---- */
+.otp{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.otpc{width:100%;min-width:0;height:60px;text-align:center;font:600 24px/1 'JetBrains Mono',monospace;color:var(--fg);background:var(--bg2);border-radius:12px;box-shadow:inset 0 0 0 1px var(--line2);caret-color:var(--fg);transition:box-shadow .15s,background .15s}
+.otpc:focus{outline:none;background:var(--bg);box-shadow:inset 0 0 0 2px var(--fg)}
+.otpc:disabled{opacity:.5;cursor:not-allowed}
+.otp.bad .otpc{box-shadow:inset 0 0 0 2px var(--neg);background:color-mix(in srgb,var(--neg) 6%,var(--bg))}
+.otp.shake{animation:otpshake .38s ease}
+@keyframes otpshake{0%,100%{transform:none}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@media (max-width:420px){.otp{gap:7px}.otpc{height:54px;font-size:22px}}
+@media (prefers-reduced-motion:reduce){.otp.shake{animation:none}}
+.otpc{border:0!important;-webkit-appearance:none;appearance:none;padding:0}
+#otp-h.bad{color:var(--neg);font-weight:500}#otp-h.good{color:var(--pos)}
+.otp.bad .otpc{border:0!important}
+
+/* login reuses the signup layout without the step progress */
+.onb .r.login>.row:has(.prog){display:none}

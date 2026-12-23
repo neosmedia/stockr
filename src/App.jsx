@@ -12,7 +12,7 @@ function App(){
   const [theme,setThemeS]=useState(()=>{try{return document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){return 'light'}});
   const setTheme=t=>{setThemeS(t);document.documentElement.dataset.theme=t};
   useEffect(()=>{document.documentElement.dataset.theme=theme},[]);
-  const [me,setMe]=useState({name:'',handle:'',hue:2,pub:true,bio:'',sid:'SID-'+String(40000000+Math.floor(Math.random()*59999999)),rank:0});
+  const [me,setMe]=useState({name:'',handle:'',hue:2,pub:true,bio:'',sid:String(100000+Math.floor(Math.random()*900000)),rank:0});
   const [premium,setPremium]=useState(false);
   const [route,setRoute]=useState({page:'home'});const [mode,setMode]=useState('agent');const [dock,setDock]=useState(false);const [collapsed,setCollapsed]=useState(false);
   const [sub,setSub]=useState('Stocks');const [hubTab,setHubTab]=useState('Feed');
