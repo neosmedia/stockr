@@ -429,3 +429,30 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 @keyframes lqup{from{color:#06c167}to{color:inherit}}@keyframes lqdn{from{color:#ff6a5c}to{color:inherit}}
 .lq.up{animation:lqup 1.4s ease-out}.lq.dn{animation:lqdn 1.4s ease-out}
 @media (prefers-reduced-motion:reduce){.lq.up,.lq.dn{animation:none}}
+
+/* ---- onboarding on phones and small tablets: one scrolling column, brand block stacked above the form ---- */
+@media (max-width:900px){
+  .onb{display:block;height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+  .onb .brand{display:flex;gap:28px;padding:28px 24px 28px;min-height:0;justify-content:flex-start}
+  .onb .brandmid{gap:14px!important}
+  .onb .brandmid h1{font-size:34px!important;line-height:1.08!important;min-height:74px!important}
+  .onb .brandmid p{font-size:15px!important;max-width:none!important}
+  .onb .brandmid .col{max-width:none!important}
+  .onb .brandmid .row{padding:9px 0!important;font-size:14px}
+  .onb .brandfoot{font-size:12px!important}
+  .onb .r{overflow:visible;padding:28px 24px 40px}
+  .onb .onbwm{display:none}
+  .onb .form{margin:0 auto;padding:24px 0 8px}
+  .onb .r>.row{margin-top:0}
+  /* later steps: keep just the wordmark strip so the form is first on screen */
+  .onb.deep .brand{padding:16px 24px;gap:0}
+  .onb.deep .brandmid,.onb.deep .brandfoot{display:none}
+  .onb.deep .r{padding-top:20px}
+}
+@media (max-width:420px){
+  .onb .brand{padding:22px 20px 22px}
+  .onb .brandmid h1{font-size:30px!important;min-height:66px!important}
+  .onb .r{padding:24px 20px 36px}
+  .onb.deep .brand{padding:14px 20px}
+  .onb .brandmid .row .mono:nth-of-type(1){display:none}
+}
