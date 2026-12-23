@@ -19,7 +19,9 @@ clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',heart:'M12 20s-8-5-8-11a
 min:'M5 12h14',crown:'M3 8l4 4 5-7 5 7 4-4-2 11H5z',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'};
 const Icon=({n,s=18,sw=1.8,fill})=><svg className="ico" width={s} height={s} viewBox="0 0 24 24" fill={fill||'none'} stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]}/></svg>;
 /* Wordmark: type only, no icon (Uber-style). Heavy weight, tight tracking. "S" alone is used when the sidebar is collapsed. */
+/* Relative freshness label: starts at 5 min and ticks up every minute */
+const Ago=()=>{const [m,setM]=React.useState(5);React.useEffect(()=>{const t=setInterval(()=>setM(x=>x+1),60000);return ()=>clearInterval(t)},[]);return <span>{m} min ago</span>};
 const Wordmark=({size=28,inv,short})=><span className="wm" style={{fontSize:size,color:inv?'#fff':'var(--fg)'}} role="img" aria-label="Stockr">{short?'S':'Stockr'}</span>;
 const CoLogo=({c,cls=''})=><span className={'logo alt '+cls}>{c.sym.replace(/[0-9]/g,'').slice(0,2)||c.sym.slice(0,2)}</span>;
 const Avatar=({u,s=36})=><span className="av" style={{width:s,height:s,fontSize:s*.38,background:AVC[(u.hue||0)%AVC.length]}}>{(u.name||u.handle||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()}</span>;
-export {Avatar, CoLogo, Icon, P, Wordmark};
+export {Ago, Avatar, CoLogo, Icon, P, Wordmark};

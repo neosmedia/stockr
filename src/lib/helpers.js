@@ -16,6 +16,6 @@ function labelAt(range,f){if(range==='1D'){const m=570+390*f;return String(Math.
 function ret1y(c){const y=c.Y.slice(-Math.min(260,c.hist||1300));return (y[y.length-1]/y[0]-1)*100}
 function findSyms(t){const out=[];const add=s=>{if(COMP[s]&&!out.includes(s))out.push(s)};
   (t.match(/@[A-Za-z0-9]+/g)||[]).forEach(m=>add(m.slice(1).toUpperCase()));
-  const names={apple:'AAPL',nvidia:'NVDA',microsoft:'MSFT',mcdonald:'MCD',coca:'KO',jpmorgan:'JPM',anthropic:'ANT',spacex:'SPCX',palantir:'PLTR',toyota:'7203'};
+  const names={apple:'AAPL',nvidia:'NVDA',microsoft:'MSFT',mcdonald:'MCD',coca:'KO',jpmorgan:'JPM',anthropic:'ANT',spacex:'SPCX',palantir:'PLTR'};
   const l=t.toLowerCase();Object.keys(names).forEach(k=>{if(l.includes(k))add(names[k])});if(/\bsap\b/.test(l))add('SAP');return out}
 export {DAYS, MON, cap, dir, dv, findSyms, fmt, labelAt, pct, pe1, price, rangeData, ret1y, usd};
