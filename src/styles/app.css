@@ -231,8 +231,9 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
   .stat .v{font-size:18px!important;overflow-wrap:anywhere}
   .tbl{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
   h1{font-size:24px}
-  .jump{bottom:96px;right:12px}.jumppop{width:min(300px,calc(100vw - 24px))}
-  .jumpbtn{height:32px;padding:0 12px;opacity:.92}
+  .jump{bottom:84px;right:12px}.jumppop{width:min(300px,calc(100vw - 24px))}
+  /* phones: icon-only, quiet outline circle instead of a black pill */
+  .jumpbtn{width:40px;height:40px;padding:0;justify-content:center;gap:0;background:color-mix(in srgb,var(--bg) 88%,transparent);color:var(--fg);border:1px solid var(--line2);backdrop-filter:blur(8px)}.jumpbtn .jlbl{display:none}
   .onb .r{padding:16px 16px 24px}
   .tag{white-space:nowrap;flex:none}
   .tag.inv{height:20px}

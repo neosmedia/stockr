@@ -289,7 +289,7 @@ function ScreensMenu(){const S=useS();const [open,setOpen]=useState(false);const
   return <div className="jump">{open&&<div className="jumppop" role="menu" aria-label="Jump to a screen">
       <div className="row" style={{padding:'4px 4px 8px'}}><b className="sp">Jump to a screen</b><button className="ib sm" aria-label="Hide this menu" title="Hide this menu" onClick={()=>setHidden(true)}><Icon n="eye" s={15}/></button><button className="ib sm" aria-label="Close" onClick={()=>setOpen(false)}><Icon n="x" s={15}/></button></div>
       <div className="jumpscroll">{JUMPS.map(([g,items])=><div key={g}><div className="jgh">{g}</div>{items.map(([l,fn])=><button key={l} role="menuitem" className="jitem" onClick={()=>{fn(S);setOpen(false)}}>{l}<Icon n="right" s={14}/></button>)}</div>)}</div></div>}
-    <button className="jumpbtn" aria-expanded={open} onClick={()=>setOpen(!open)}><Icon n="panel" s={15}/>Screens</button></div>}
+    <button className="jumpbtn" aria-label="Screens" title="Screens" aria-expanded={open} onClick={()=>setOpen(!open)}><Icon n="panel" s={15}/><span className="jlbl">Screens</span></button></div>}
 
 /* =====================================================================
    SAVED WORKSPACES (Settings, Layout and watchlists)
