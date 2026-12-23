@@ -274,6 +274,8 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 .onb{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);height:100%}
 .onb .brand{background:#000;color:#fff;padding:40px 48px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
 .onb .r{overflow:auto;display:flex;flex-direction:column;padding:28px 40px 40px}
+/* header (progress + Skip) shares the form's 440px column so everything is centred as one block */
+.onb .r>.row{width:100%;max-width:440px;margin-left:auto;margin-right:auto}
 .onb .form{width:100%;max-width:440px;margin:auto;display:flex;flex-direction:column;gap:20px;padding:24px 0}
 .fld{display:flex;flex-direction:column;gap:6px}
 .chip:disabled{opacity:.4;cursor:not-allowed}

@@ -148,7 +148,7 @@ const SET=[
 
 {id:'keys',l:'Shortcuts and command bar',i:'terminal',g:[
  {t:'Command bar',r:[
-  {k:'cmdbar',l:'Function codes',h:'In search, type a company then a code, as on Bloomberg. Try NVDA GP, AAPL COMP NVDA or PORT.',c:'tog',d:true},
+  {k:'cmdbar',l:'Function codes',h:'In search, type a company then a code, as on Bloomberg. Try NVDA GP, MCD COMP NVDA or PORT.',c:'tog',d:true},
   {k:'cmdkey',l:'Open command bar with',c:'sel',o:['⌘ K','/','Ctrl K'],d:'⌘ K'},
   {c:'ref',cols:['Code','Opens'],rows:[['GP','Price chart'],['DES','Company profile and leadership'],['FA','Financial statements'],['ERN','Earnings history and next date'],['DVD','Dividends'],['ANR','Analyst targets and forecasts'],['COMP','Compare two companies'],['N','News for the company'],['ALRT','Create an alert'],['PORT','Portfolio'],['WL','Watchlist'],['SET','Settings'],['HELP','List all codes']]}]},
  {t:'Keyboard shortcuts',r:[
@@ -277,8 +277,8 @@ function Settings(){const S=useS();const {me,premium,openPremium,theme,toast,go}
    ===================================================================== */
 const JUMPS=[
  ['Onboarding',[['1 Sign up',S=>S.jumpOnb(0)],['2 Profile and Stockr ID',S=>S.jumpOnb(1)],['3 Interests',S=>S.jumpOnb(2)],['4 Plan',S=>S.jumpOnb(3)],['5 Choose agent workflows',S=>S.jumpOnb(4)]]],
- ['Home and agent',[['Home: Chat view',S=>{S.setMsgs([]);S.go('home')}],['Home: Dashboard view',S=>{S.go('home');S.setMode('panel')}],['Agent chat: compare two companies',S=>{S.setMsgs([]);S.go('home');setTimeout(()=>S.send('Compare NVDA and AAPL on one chart'),60)}]]],
- ['Terminal',[['Compare two companies and trade',S=>S.go('terminal',{sym:'AAPL',cmp:'NVDA'})],['Recent IPO with price targets',S=>S.go('terminal',{sym:'ANT',tab:'Forecast'})]]],
+ ['Home and agent',[['Home: Chat view',S=>{S.setMsgs([]);S.go('home')}],['Home: Dashboard view',S=>{S.go('home');S.setMode('panel')}],['Agent chat: compare two companies',S=>{S.setMsgs([]);S.go('home');setTimeout(()=>S.send('Compare NVDA and MCD on one chart'),60)}]]],
+ ['Terminal',[['Compare two companies and trade',S=>S.go('terminal',{sym:'MCD',cmp:'NVDA'})],['Recent IPO with price targets',S=>S.go('terminal',{sym:'ANT',tab:'Forecast'})]]],
  ['Markets and portfolio',[['Markets',S=>S.go('markets')],['Watchlist',S=>S.go('watchlist')],['Portfolio',S=>S.go('portfolio')],['Trending',S=>S.go('trending')],['Trade ticket',S=>{S.go('terminal',{sym:'NVDA'});S.openTrade('NVDA','buy')}]]],
  ['Community',[['Hub: Feed',S=>S.go('hub',{tab:'Feed'})],['Hub: Leaderboard and copy trades',S=>S.go('hub',{tab:'Leaderboard'})],['Profile',S=>S.openProfile('alpha_ren')],['Stockr Premium',S=>{S.go('markets');S.openPremium('Menu')}]]],
  ['Settings',[['Trading defaults',S=>S.go('settings',{sec:'trading'})],['Alerts and notifications',S=>S.go('settings',{sec:'alerts'})],['Charts and indicators',S=>S.go('settings',{sec:'charts'})],['Saved workspaces',S=>S.go('settings',{sec:'layout'})],['Command bar and shortcuts',S=>S.go('settings',{sec:'keys'})]]],
@@ -297,9 +297,9 @@ function ScreensMenu(){const S=useS();const [open,setOpen]=useState(false);const
    ===================================================================== */
 const WS0=[
  {id:1,name:'Morning scan',desc:'Watchlist, overnight movers, headlines and the agent dock',p:[[4,6,44,56],[52,6,44,26],[52,36,44,26],[4,66,92,28]],tags:['Watchlist','Movers','News','Agent'],key:'⌘ 1',to:{page:'watchlist'}},
- {id:2,name:'Earnings week',desc:'Compare chart, last earnings, analyst targets and financials',p:[[4,6,60,50],[68,6,28,50],[4,60,46,34],[54,60,42,34]],tags:['Compare','Targets','Financials'],key:'⌘ 2',to:{page:'terminal',sym:'NVDA',cmp:'AAPL'}},
+ {id:2,name:'Earnings week',desc:'Compare chart, last earnings, analyst targets and financials',p:[[4,6,60,50],[68,6,28,50],[4,60,46,34],[54,60,42,34]],tags:['Compare','Targets','Financials'],key:'⌘ 2',to:{page:'terminal',sym:'NVDA',cmp:'MCD'}},
  {id:3,name:'Global overnight',desc:'Tokyo, Frankfurt and Hong Kong boards with FX and futures',p:[[4,6,30,88],[38,6,28,88],[70,6,26,40],[70,50,26,44]],tags:['Nikkei','DAX','Hang Seng','FX'],key:'⌘ 3',to:{page:'markets',sub:'Stocks'}},
- {id:4,name:'Last used',desc:'Restored automatically from your previous session',p:[[4,6,92,56],[4,66,44,28],[52,66,44,28]],tags:['Terminal','Portfolio','Agent'],key:'',to:{page:'terminal',sym:'AAPL'}}];
+ {id:4,name:'Last used',desc:'Restored automatically from your previous session',p:[[4,6,92,56],[4,66,44,28],[52,66,44,28]],tags:['Terminal','Portfolio','Agent'],key:'',to:{page:'terminal',sym:'MCD'}}];
 const up=t=>t.charAt(0).toUpperCase()+t.slice(1);   // capitalise a page name (cap() is the market-cap formatter)
 function Workspaces(){const S=useS();const [,bump]=useState(0);const [edit,setEdit]=useState(null);const [nm,setNm]=useState('');const [newName,setNewName]=useState('');
   const list=PREFS.ws||(PREFS.ws=WS0.map(x=>({...x})));const start=PREFS.wsStart||1;
@@ -339,7 +339,7 @@ function TopBar(){const S=useS();const {mode,setMode,theme,setTheme,dock,setDock
     <button className="ib" onClick={openSearch} aria-label="Search"><Icon n="search"/></button><button className="ib" onClick={()=>openPremium()} aria-label="Premium"><Icon n="gem"/></button><button className="ib hide-sm" onClick={openGift} aria-label="Invite friends"><Icon n="gift"/></button>
     <button className="ib show-sm" onClick={()=>S.go('settings')} aria-label="Settings"><Icon n="gear"/></button><button className="ib" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label="Toggle theme" title="Light or dark"><Icon n={theme==='dark'?'sun':'moon'}/></button></header>}
 /* ---- Command bar: Bloomberg-style function codes -------------------------------------------
-   Type a company then a code in search, for example  NVDA GP  or  AAPL COMP NVDA  or  PORT.
+   Type a company then a code in search, for example  NVDA GP  or  MCD COMP NVDA  or  PORT.
    CMDS maps a code to [description, needsCompany, action(S, company, secondCompany)].       */
 const CMDS={
   GP:['Price chart',1,(S,a)=>S.go('terminal',{sym:a,tab:COMP[a].ipo?'Forecast':'Overview'})],
@@ -348,14 +348,14 @@ const CMDS={
   ERN:['Last earnings and next date',1,(S,a)=>S.askAgent('Summarize last earnings for @'+a)],
   DVD:['Dividends',1,(S,a)=>S.askAgent('Show dividends for @'+a)],
   ANR:['Analyst targets and forecasts',1,(S,a)=>S.go('terminal',{sym:a,tab:'Forecast'})],
-  COMP:['Compare two companies',1,(S,a,b)=>S.go('terminal',{sym:a,cmp:b||(a==='AAPL'?'NVDA':'AAPL')})],
+  COMP:['Compare two companies',1,(S,a,b)=>S.go('terminal',{sym:a,cmp:b||(a==='MCD'?'NVDA':'MCD')})],
   N:['News for the company',1,(S,a)=>S.go('terminal',{sym:a,tab:'News'})],
   ALRT:['Alert settings',0,S=>S.go('settings',{sec:'alerts'})],
   PORT:['Portfolio',0,S=>S.go('portfolio')],
   WL:['Watchlist',0,S=>S.go('watchlist')],
   SET:['Settings',0,S=>S.go('settings')],
   HELP:['List all function codes',0,null]};
-/* Turn "nvda gp", "GP NVIDIA", "NVDA US Equity GP" or "AAPL COMP NVDA" into {code, a, b} or null. */
+/* Turn "nvda gp", "GP NVIDIA", "NVDA US Equity GP" or "MCD COMP NVDA" into {code, a, b} or null. */
 function parseCmd(text,cur){const t=text.trim().toUpperCase().split(/\s+/).filter(x=>x&&x!=='US'&&x!=='EQUITY');if(!t.length)return null;
   const code=t.find(x=>CMDS[x]);if(!code)return null;const rest=t.filter(x=>x!==code);
   const find=x=>SYMS.find(s=>s.toUpperCase()===x)||(x.length>=3?SYMS.find(s=>COMP[s].name.toUpperCase().startsWith(x)):null);
@@ -363,7 +363,7 @@ function parseCmd(text,cur){const t=text.trim().toUpperCase().split(/\s+/).filte
   if(!c[1])return rest.length?null:{code,a:null,b:null};            // PORT, SET, ALRT, HELP take no company
   if(t.length<2&&code.length<3)return null;                          // a lone "N" or "FA" is just a search
   if(rest.length&&!syms.length)return null;                          // a code followed by something that is not a company
-  return {code,a:syms[0]||cur||'AAPL',b:syms[1]||null}}
+  return {code,a:syms[0]||cur||'MCD',b:syms[1]||null}}
 function Modals(){const S=useS();const m=S.modal;
   const [q,setQ]=useState('');const [side,setSide]=useState((m&&m.side)||'buy');const [amt,setAmt]=useState(1000);
   if(!m)return null;

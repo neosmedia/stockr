@@ -70,8 +70,8 @@ const WORKFLOWS=[
  {id:'div',l:'Dividends',i:'gem',p:'Compare dividends for @KO @MCD @JPM'},
  {id:'bs',l:'Balance sheet',i:'building',p:'Show the balance sheet for @MSFT'},
  {id:'mcap',l:'Market cap',i:'pie',p:'Rank the largest companies by market cap'},
- {id:'earn',l:'Last earnings',i:'bolt',p:'Summarize last earnings for @AAPL @NVDA'}];
-const SUGG=['Compare @NVDA and @AAPL on one chart over the past year','Summarize the last earnings for @MCD and flag surprises','What is moving Tokyo and Frankfurt while New York is closed?'];
+ {id:'earn',l:'Last earnings',i:'bolt',p:'Summarize last earnings for @MCD @NVDA'}];
+const SUGG=['Compare @NVDA and @MCD on one chart over the past year','Summarize the last earnings for @MCD and flag surprises','What is moving Tokyo and Frankfurt while New York is closed?'];
 /* Dashboard / Chat switch. Sits inside the Home content (both views) instead of the top bar.
    Internally "panel" = dashboard, "agent" = full-screen chat. */
 function ViewSwitch(){const {mode,setMode,go}=useS();return <div className="seg" role="tablist" aria-label="Home view"><button role="tab" aria-selected={mode==='panel'} className={mode==='panel'?'on':''} onClick={()=>{go('home');setMode('panel')}}><Icon n="home" s={14}/>Dashboard</button><button role="tab" aria-selected={mode==='agent'} className={mode==='agent'?'on':''} onClick={()=>setMode('agent')}><Icon n="spark" s={14}/>Chat</button></div>}
@@ -87,21 +87,21 @@ function Chat({full,ctxSym}){const S=useS();const {msgs,send}=S;const end=useRef
     {full&&<div className="viewbar"><ViewSwitch/></div>}<div className="msgs">{empty&&<div className="col" style={{alignItems:'center',textAlign:'center',padding:'40px 8px',gap:12}}><span className="logo"><Icon n="spark" s={16}/></span><b>Ask about {ctxSym||'any company'}</b><p className="muted">Try a workflow or mention companies with @.</p>
       <div className="col" style={{width:'100%'}}>{(ctxSym?['Run due diligence on @'+ctxSym,'Summarize last earnings for @'+ctxSym,'Show dividends for @'+ctxSym]:SUGG).map((s,i)=><button key={i} className="btn out sm" style={{height:'auto',padding:'10px 14px',whiteSpace:'normal',textAlign:'left'}} onClick={()=>send(s)}>{s.replace(/@/g,'')}</button>)}</div></div>}
       {msgs.map(m=>m.role==='u'?<div key={m.id} className="msg u"><div className="bub"><Inline text={m.text}/></div></div>:<AiMsg key={m.id} m={m} onFollow={send}/>)}<div ref={end}/></div>
-    <div className="cmp"><Composer onSend={send} ctxSym={ctxSym}/><div className="muted" style={{fontSize:11,textAlign:'center',marginTop:8}}>Quotes as of Dec 17 to 18, 2026. Charts and financials are illustrative. Stockr Agent can make mistakes. Not investment advice.</div></div></div>}
+    <div className="cmp"><Composer onSend={send} ctxSym={ctxSym}/><div className="muted" style={{fontSize:11,textAlign:'center',marginTop:8}}>Quotes as of 5 mins ago. Charts and financials are illustrative. Stockr Agent can make mistakes. Not investment advice.</div></div></div>}
 
 /* ---- agent planning (scripted responses) ---- */
 function plan(text){const t=text.toLowerCase();let syms=findSyms(text);const has=(...k)=>k.some(x=>t.includes(x));
   const cmp=has('compare',' vs ','versus','one chart')&&!has('dividend');
-  if(cmp&&syms.length<2)syms=syms.concat(['NVDA','AAPL','MSFT']).filter((s,i,a)=>a.indexOf(s)===i).slice(0,2);
+  if(cmp&&syms.length<2)syms=syms.concat(['NVDA','MCD','MSFT']).filter((s,i,a)=>a.indexOf(s)===i).slice(0,2);
   const global=has('moving','overnight','tokyo','frankfurt','nikkei','while new york');
-  if(!syms.length&&!global&&!has('market cap','mcap','largest'))syms=['AAPL'];
+  if(!syms.length&&!global&&!has('market cap','mcap','largest'))syms=['MCD'];
   const cs=syms.map(s=>COMP[s]);const tag=syms.map(s=>'@'+s).join(' ');
   const snap=c=>[c.ex,price(c),pct(c.chg),cap(c.mcap),c.pe?c.pe.toFixed(1)+'x':'n/a'];
   const act=(l,type,extra)=>Object.assign({l,type},extra||{});
   if(cmp&&syms.length>=2){const [a,b]=cs;const ra=ret1y(a),rb=ret1y(b);const win=ra>rb?a:b;
     return {steps:[`Resolve ${syms[0]} and ${syms[1]} to listings`,'Load 1Y adjusted closes in local currency','Rebase both series to 0% at the start date','Compute return, valuation and yield'],
       blocks:[{t:'p',x:`Over the past year @${win.sym} outperformed: ${a.name} returned ${pct(ra)} and ${b.name} returned ${pct(rb)}. Both series are rebased to 0% so the lines compare directly.`},{t:'chart',syms:[a.sym,b.sym]},
-        {t:'table',cap:'Prices and market caps real as of Dec 17 to 18, 2026. 1Y return is illustrative.',cols:['Company','Price','1Y return','Market cap','P/E','Yield'],rows:[a,b].map(c=>['@'+c.sym,price(c),pct(ret1y(c)),cap(c.mcap),pe1(c),dv(c)])},
+        {t:'table',cap:'Prices and market caps as of 5 mins ago. 1Y return is illustrative.',cols:['Company','Price','1Y return','Market cap','P/E','Yield'],rows:[a,b].map(c=>['@'+c.sym,price(c),pct(ret1y(c)),cap(c.mcap),pe1(c),dv(c)])},
         {t:'actions',items:[act('Open in Terminal','term',{sym:a.sym,cmp:b.sym}),act('Add both to watchlist','watch',{syms:[a.sym,b.sym]}),act('Export chart','toast',{m:'Chart exported to Reports'})]}],
       follow:[`Run due diligence on @${win.sym}`,`Show dividends for @${a.sym} @${b.sym}`,`Summarize last earnings for @${a.sym} @${b.sym}`]}}
   if(has('earning')){const l=cs.filter(c=>!c.ipo);return {steps:[`Find the latest report for ${tag}`,'Read press release and call transcript','Compare actual EPS and revenue with consensus'],
@@ -118,9 +118,9 @@ function plan(text){const t=text.toLowerCase();let syms=findSyms(text);const has
       {t:'table',cap:'US$ billions, illustrative',cols:['Company','Cash','Debt','Equity','Net cash','Debt / equity'],rows:l.map(c=>['@'+c.sym,c.bs.cash.toFixed(1),c.bs.debt.toFixed(1),c.bs.equity.toFixed(1),(c.bs.cash>=c.bs.debt?'+':'−')+Math.abs(c.bs.cash-c.bs.debt).toFixed(1),(c.bs.debt/c.bs.equity).toFixed(2)])},
       {t:'actions',items:[act('Open in Terminal','term',{sym:l[0].sym,tab:'Financials'}),act('Export','toast',{m:'Exported to Reports'})]}],follow:[`Run due diligence on @${l[0].sym}`]}}
   if(has('market cap','mcap','largest')){const l=[...SYMS].filter(s=>!COMP[s].ipo).sort((a,b)=>COMP[b].mcap-COMP[a].mcap).slice(0,6);const mx=COMP[l[0]].mcap;
-    return {steps:['Collect market capitalization across 6 exchanges','Convert to US$ at spot','Rank'],blocks:[{t:'p',x:`@${l[0]} is the largest company in this universe at ${cap(COMP[l[0]].mcap)}, followed by @${l[1]} and @${l[2]}.`},{t:'bars',rows:l.map(s=>({l:'@'+s,w:COMP[s].mcap/mx*100,v:cap(COMP[s].mcap)}))},{t:'actions',items:[act('Open Markets','page',{page:'markets'}),act('Export','toast',{m:'Exported to Reports'})]}],follow:['Compare @NVDA and @AAPL on one chart']}}
+    return {steps:['Collect market capitalization across 6 exchanges','Convert to US$ at spot','Rank'],blocks:[{t:'p',x:`@${l[0]} is the largest company in this universe at ${cap(COMP[l[0]].mcap)}, followed by @${l[1]} and @${l[2]}.`},{t:'bars',rows:l.map(s=>({l:'@'+s,w:COMP[s].mcap/mx*100,v:cap(COMP[s].mcap)}))},{t:'actions',items:[act('Open Markets','page',{page:'markets'}),act('Export','toast',{m:'Exported to Reports'})]}],follow:['Compare @NVDA and @MCD on one chart']}}
   if(global)return {steps:['Check which sessions are open right now','Pull index moves for Asia and Europe','Match with top company movers'],blocks:[{t:'p',x:'Tokyo and Frankfurt both closed higher on Friday, Dec 18, and Wall Street finished higher too. The Bank of Japan raised rates by 25 basis points. New York reopens in a few hours.'},
-    {t:'table',cap:'Dec 18, 2026 closes. Nikkei and Hang Seng levels are approximate.',cols:['Index','Level','Change'],rows:INDICES.map(i=>[i.n,fmt(i.v),pct(i.c)])},{t:'p',x:'Latest movers: @NVDA '+pct(COMP.NVDA.chg)+', @PLTR '+pct(COMP.PLTR.chg)+', @AAPL '+pct(COMP.AAPL.chg)+'.'},{t:'actions',items:[act('Open Markets','page',{page:'markets'})]}],follow:['Compare @NVDA and @AAPL on one chart']};
+    {t:'table',cap:'Dec 18, 2026 closes. Nikkei and Hang Seng levels are approximate.',cols:['Index','Level','Change'],rows:INDICES.map(i=>[i.n,fmt(i.v),pct(i.c)])},{t:'p',x:'Latest movers: @NVDA '+pct(COMP.NVDA.chg)+', @PLTR '+pct(COMP.PLTR.chg)+', @MCD '+pct(COMP.MCD.chg)+'.'},{t:'actions',items:[act('Open Markets','page',{page:'markets'})]}],follow:['Compare @NVDA and @MCD on one chart']};
   if(has('diligence','research','brief')||true){const c=cs[0];const dd=has('diligence');
     const r=ret1y(c);return {steps:[`Resolve ${c.name} (${c.ex}:${c.sym})`,'Read latest annual report and earnings call','Pull consensus targets and peers','Draft the '+(dd?'due diligence':'research')+' brief'],
       blocks:[{t:'progress',label:(dd?'Due diligence':'Research')+' workflow',steps:['Company profile','Financial statements','Valuation and peers','Risks and catalysts']},
@@ -129,5 +129,5 @@ function plan(text){const t=text.toLowerCase();let syms=findSyms(text);const has
         {t:'table',cap:'Price, change, market cap and P/E real as of '+c.asof+'. Other figures illustrative.',cols:['Listing','Price','1D','Market cap','P/E'],rows:[['@'+c.sym].concat(snap(c).slice(1))]},
         {t:'file',name:`${c.sym}-${dd?'due-diligence':'research'}-Dec26.pdf`,meta:'12 pages · generated just now'},{t:'sources',items:[c.sym+' annual report','Earnings call transcript','Stockr consensus']},
         {t:'actions',items:[act('Open in Terminal','term',{sym:c.sym}),act('Add to watchlist','watch',{syms:[c.sym]}),act('Buy '+c.sym,'trade',{sym:c.sym,side:'buy'})]}],
-      follow:[`Show dividends for @${c.sym}`,`Compare @${c.sym} and @${c.sym==='NVDA'?'AAPL':'NVDA'} on one chart`,`Summarize last earnings for @${c.sym}`]}}}
+      follow:[`Show dividends for @${c.sym}`,`Compare @${c.sym} and @${c.sym==='NVDA'?'MCD':'NVDA'} on one chart`,`Summarize last earnings for @${c.sym}`]}}}
 export {AiMsg, Block, Cell, Chat, Chip, Composer, Inline, Progress, SUGG, ViewSwitch, WORKFLOWS, plan};

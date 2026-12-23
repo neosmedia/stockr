@@ -16,8 +16,8 @@ function App(){
   const [premium,setPremium]=useState(false);
   const [route,setRoute]=useState({page:'home'});const [mode,setMode]=useState('agent');const [dock,setDock]=useState(false);const [collapsed,setCollapsed]=useState(false);
   const [sub,setSub]=useState('Stocks');const [hubTab,setHubTab]=useState('Feed');
-  const [watch,setWatch]=useState(['NVDA','AAPL','ANT','MCD','SAP']);const [fav,setFav]=useState(['AAPL','NVDA','ANT','SAP']);
-  const [holdings,setHoldings]=useState({AAPL:{sh:40,avg:271.2},NVDA:{sh:120,avg:118.4},ANT:{sh:25,avg:96.5},MCD:{sh:30,avg:301.4},KO:{sh:60,avg:78.1}});const [cash,setCash]=useState(12480.5);
+  const [watch,setWatch]=useState(['NVDA','MCD','ANT','SPCX']);const [fav,setFav]=useState(['MCD','NVDA','ANT','SPCX']);
+  const [holdings,setHoldings]=useState({NVDA:{sh:120,avg:118.4},ANT:{sh:25,avg:96.5},MCD:{sh:30,avg:301.4},KO:{sh:60,avg:78.1}});const [cash,setCash]=useState(12480.5);
   const [copied,setCopied]=useState([]);const [posts,setPosts]=useState(POSTS);
   const [modal,setModal]=useState(null);const [toastMsg,setToastMsg]=useState(null);const [msgs,setMsgs]=useState([]);
   const idc=useRef(1);const tt=useRef(null);
@@ -51,7 +51,7 @@ function App(){
   const goApp=fn=>{if(stage==='onb'){setMe(demo);setStage('app')}setModal(null);fn()};
   const SJ={...S,go:(...a)=>goApp(()=>go(...a)),openPremium:(...a)=>goApp(()=>openPremium(...a)),openTrade:(...a)=>goApp(()=>openTrade(...a)),openProfile:(...a)=>goApp(()=>openProfile(...a)),send:(...a)=>goApp(()=>send(...a))};
   if(stage==='onb')return <Ctx.Provider value={S}><Onboarding key={onbStep} start={onbStep} me={me} setMe={u=>setMe(u)} setPremium={setPremium} onDone={()=>{setMe(demo);setStage('app');toast('Welcome to Stockr')}}/><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider>{toastMsg&&<div className="toast"><Icon n="check" s={16}/>{toastMsg}</div>}</Ctx.Provider>;
-  const pg=route.page;const ctxSym=pg==='terminal'?(route.sym||'AAPL'):null;
+  const pg=route.page;const ctxSym=pg==='terminal'?(route.sym||'MCD'):null;
   const Page=pg==='home'?HomePanel:pg==='markets'?Markets:pg==='terminal'?Terminal:pg==='watchlist'?Watchlist:pg==='portfolio'?Portfolio:pg==='trending'?Trending:pg==='hub'?Hub:pg==='profile'?Profile:pg==='settings'?Settings:HomePanel;
   return <Ctx.Provider value={S}><div className={'app'+(collapsed?' col':'')}><Sidebar/><div className="main"><TopBar/><div className="body">
     {mode==='agent'?<Chat full/>:<><main className="page" id="main"><Page key={pg+(route.sym||route.user||'')}/></main>{dock&&<aside className="dock" aria-label="Stockr Agent"><div className="row" style={{padding:'12px 16px',borderBottom:'1px solid var(--line)'}}><span className="logo sm"><Icon n="spark" s={12}/></span><b className="sp">Stockr Agent</b><button className="ib sm" onClick={()=>setMsgs([])} aria-label="New chat" title="New chat"><Icon n="plus" s={16}/></button><button className="ib sm" onClick={()=>setDock(false)} aria-label="Close"><Icon n="x" s={16}/></button></div><Chat ctxSym={ctxSym}/></aside>}</>}

@@ -12,7 +12,6 @@ const SYM={USD:'$',EUR:'€',JPY:'¥'};
 // sym,name,exchange,ccy,price,chg%(null=n/a),mcap $B,pe(null=n/a),div%(null=n/a),sector,seed,ceo,cfo,blurb,vol
 // Price, change, market cap, P/E and yield are real quotes as of the date in META. Charts, statements and most targets are illustrative.
 const RAW=[
-['AAPL','Apple Inc.','NASDAQ','USD',328.73,0.66,5430,38,0.33,'Technology',11,'John Ternus','Kevan Parekh','Consumer devices, services and custom silicon. John Ternus succeeded Tim Cook as CEO on Sept 1, 2026.',.012],
 ['NVDA','NVIDIA Corp.','NASDAQ','USD',137.95,11.9,3320,14.8,0.03,'Technology',12,'Jensen Huang','Colette Kress','Accelerated computing and AI infrastructure.',.022],
 ['MSFT','Microsoft Corp.','NASDAQ','USD',421,null,3130,22,0.93,'Technology',13,'Satya Nadella','Amy Hood','Cloud, productivity software and AI platforms.',.011],
 ['MCD','McDonald\'s Corp.','NYSE','USD',282.56,-0.28,211,22.8,2.73,'Consumer',14,'Chris Kempczinski','Ian Borden','Global quick-service restaurant franchisor.',.008],
@@ -21,11 +20,9 @@ const RAW=[
 ['ANT','Anthropic, PBC','NASDAQ','USD',137.5,4.64,1880,null,0,'Technology',27,'Dario Amodei','Krishna Rao','AI research and products including Claude. Priced its IPO at $83 on Nov 18, 2026, raising $81.3B, the largest IPO on record.',.025],
 ['SPCX','SpaceX','NASDAQ','USD',147.21,-1.37,2000,null,0,'Industrials',28,'Elon Musk','Bret Johnsen','Launch, Starlink satellite broadband and space infrastructure. IPO priced at $135 on Jun 12, 2026.',.022],
 ['PLTR','Palantir Technologies','NASDAQ','USD',182.96,6.47,429,120,0,'Technology',29,'Alex Karp','David Glazer','Data analytics and AI software for government and enterprise.',.026],
-['SAP','SAP SE','XETRA','EUR',211.65,null,261,29.5,null,'Technology',18,'Christian Klein','Dominik Asam','Enterprise resource planning software.',.012],
 ];
 // as-of dates and data notes (real fields only)
 const META={
- AAPL:{asof:'Dec 17, 2026 close',note:'Yield 0.33%. Next earnings about Jan 28, 2027.',pe:'approx.'},
  NVDA:{asof:'Dec 17, 2026 close',note:'Market cap uses about 24.1B shares. P/E and yield approximate.',pe:'approx.'},
  MSFT:{asof:'Dec 17, 2026, approximate',note:'Price derived from market cap and dividend yield. Daily change not sourced.',pe:'approx.'},
  MCD:{asof:'Dec 9, 2026 close',note:'Quarterly dividend $1.93. 52-week range $229.20 to $341.75.',pe:'approx.'},
@@ -34,7 +31,6 @@ const META={
  ANT:{asof:'Dec 17, 2026 close',note:'IPO priced $83 on Nov 18. First-day close $97.17. Joined the Nasdaq-100 on Dec 21, 2026. Consensus targets from 18 analysts.',recent:{date:'Nov 19, 2026',px:83,hist:21},tgReal:true},
  SPCX:{asof:'Dec 16, 2026 close',note:'IPO priced $135 on Jun 12. 52-week range $104.83 to $225.64. Loss-making, no dividend. Consensus targets from 42 analysts.',recent:{date:'Jun 12, 2026',px:135,hist:130},tgReal:true},
  PLTR:{asof:'Dec 17, 2026 close',note:'52-week range $106.38 to $212.94.',pe:'approx.'},
- SAP:{asof:'Nov 9, 2026 close (stale)',note:'Forward 2026E P/E. Market cap about €244B. Quote is older than the others.',pe:'forward'},
 
 };
 const TGREAL={ANT:{low:105,avg:148.3,high:170,n:18,rating:'Buy'},SPCX:{low:70,avg:252.42,high:800,n:42,rating:'Buy'}};
@@ -68,11 +64,11 @@ const AVC=['#000','#276ef1','#05944f','#7356bf','#e11900','#c26a00','#1f6a7a','#
 const NEWS=[
 {h:'Nasdaq leads Wall Street higher as chip stocks rebound',s:'Markets Desk',t:'3h',c:['NVDA','PLTR']},
 {h:'Anthropic joins the Nasdaq-100 after a record post-IPO run',s:'Stockr Wire',t:'5h',c:['ANT']},
-{h:'DAX and FTSE 100 close higher into the weekend',s:'Stockr Wire',t:'8h',c:['SAP']},
-{h:'European software names in focus as the SAP quote lags other markets',s:'Markets Desk',t:'12h',c:['SAP']}];
+{h:'SpaceX shares dip 1.37% in a quiet session',s:'Stockr Wire',t:'8h',c:['SPCX']},
+{h:'Analysts keep Buy ratings on SpaceX into year-end',s:'Markets Desk',t:'12h',c:['SPCX']}];
 const POSTS=[
 {u:'alpha_ren',t:'38m',x:'Adding to @NVDA after the rebound. Watching how @ANT trades into the Nasdaq-100 inclusion this week.',l:214,c:31},
-{u:'dax_dan',t:'1h',x:'@SAP is the only DAX name on my list this month. Watching the Frankfurt open.',l:96,c:18},
+{u:'dax_dan',t:'1h',x:'@SPCX is the only IPO on my list this month. Watching the New York open.',l:96,c:18},
 {u:'nikkei_nora',t:'3h',x:'Tokyo is the first major market to open. @NVDA is up in early trade while US futures drift.',l:143,c:22},
 {u:'divi_dave',t:'5h',x:'Dividend screen for 2027: @KO, @MCD and @JPM all pay above 2%. Compare yield and payout in the agent.',l:77,c:12}];
 export {AVC, COMP, FILES, FIRST, FX, HANDLES, INDICES, META, NEWS, POSTS, RAW, REPORTS, SESS, SYM, SYMS, TGREAL, UMAP, USERS, bridge, gauss, mulberry, walk};
