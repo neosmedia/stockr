@@ -38,7 +38,7 @@ function AiMsg({m,onFollow}){const [open,setOpen]=useState(true);const think=m.p
     {done&&<div className="row blk" style={{gap:2,color:'var(--fg3)'}}><button className="ib sm" title="Copy"><Icon n="copy" s={15}/></button><button className="ib sm" title="Helpful"><Icon n="heart" s={15}/></button><button className="ib sm" title="Regenerate" onClick={()=>onFollow(m.prompt)}><Icon n="refresh" s={15}/></button></div>}
     {done&&m.follow&&<div className="follow blk">{m.follow.map((f,i)=><button key={i} onClick={()=>onFollow(f)}><Icon n="right" s={16}/><span><Inline text={f}/></span></button>)}</div>}
   </div></div>}
-function Composer({onSend,ctxSym,placeholder='Ask SI to research, compare or trade…',autoFocus}){
+function Composer({onSend,ctxSym,placeholder='Ask SI to research, compare or trade…',autoFocus,live}){
   const [text,setText]=useState('');const [att,setAtt]=useState([]);const [menu,setMenu]=useState(false);const ref=useRef(null);
   const q=(text.match(/@([\w\-.]*)$/)||[])[1];
   const items=useMemo(()=>{if(q===undefined)return[];const l=q.toLowerCase();const o=[];
@@ -50,7 +50,7 @@ function Composer({onSend,ctxSym,placeholder='Ask SI to research, compare or tra
   const submit=()=>{let t=text.trim();if(!t&&!att.length)return;if(ctxSym&&!/@/.test(t))t+=' @'+ctxSym;t=t+(att.length?' '+att.map(a=>'@'+a).join(' '):'');onSend(t);setText('');setAtt([])};
   useEffect(()=>{if(ref.current){ref.current.style.height='auto';ref.current.style.height=Math.min(ref.current.scrollHeight,160)+'px'}},[text]);
   useEffect(()=>{if(autoFocus&&ref.current)ref.current.focus()},[]);
-  return <div className="composer">
+  return <div className={'composer edge'+(live?' work':'')}>
     {(att.length>0||ctxSym)&&<div className="row wrap" style={{marginBottom:6}}>{ctxSym&&<span className="tag info" title="Page context">Context: {ctxSym}</span>}{att.map(a=><span key={a} className="chip" style={{height:28}}><Icon n="file" s={13}/>{a}<button onClick={()=>setAtt(att.filter(x=>x!==a))} aria-label="Remove"><Icon n="x" s={12}/></button></span>)}</div>}
     <textarea ref={ref} id="composer-input" rows={1} value={text} placeholder={placeholder} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if((e.key==='Enter'&&!e.shiftKey||e.key==='Tab')&&items.length){e.preventDefault();pick(items[0])}else if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submit()}}}/>
     <div className="row" style={{marginTop:6}}>
@@ -77,17 +77,17 @@ const SUGG=['Compare @NVDA and @MCD on one chart over the past year','Summarize 
 function ViewSwitch(){const {mode,setMode,go}=useS();return <div className="seg" role="tablist" aria-label="Home view"><button role="tab" aria-selected={mode==='panel'} className={mode==='panel'?'on':''} onClick={()=>{go('home');setMode('panel')}}><Icon n="home" s={14}/>Dashboard</button><button role="tab" aria-selected={mode==='agent'} className={mode==='agent'?'on':''} onClick={()=>setMode('agent')}><Icon n="spark" s={14}/>Chat</button></div>}
 function Chat({full,ctxSym}){const S=useS();const {msgs,send}=S;const end=useRef(null);
   useEffect(()=>{end.current&&end.current.scrollIntoView({block:'end'})},[msgs]);
-  const empty=msgs.length===0;
+  const empty=msgs.length===0;const live=msgs.some(m=>m.role!=='u'&&m.phase==='think');
   if(empty&&full)return <div className="chat full"><div className="viewbar"><ViewSwitch/></div><div className="hero">
     <div className="col" style={{alignItems:'center',gap:10}}><h1>Ready when you are</h1><p className="muted">Ask about any company on NASDAQ, NYSE, XETRA, TSE and more, any hour of the day.</p></div>
-    <div style={{width:'100%',maxWidth:760}}><Composer onSend={send} autoFocus placeholder="Ask anything about the markets"/>
+    <div style={{width:'100%',maxWidth:760}}><Composer onSend={send} autoFocus placeholder="Ask anything about the markets" live={live}/>
       <div className="row wrap" style={{marginTop:14,justifyContent:'center'}}>{WORKFLOWS.map(w=><button key={w.id} className="chip line" onClick={()=>send(w.p)}><Icon n={w.i} s={14}/>{w.l}</button>)}</div></div>
     <div className="sugg">{SUGG.map((s,i)=><button key={i} onClick={()=>send(s)}><span className="sp"><Inline text={s}/></span><Icon n="right" s={16}/></button>)}</div></div></div>;
   return <div className={'chat'+(full?' full':'')}>
     {full&&<div className="viewbar"><ViewSwitch/></div>}<div className="msgs">{empty&&<div className="col" style={{alignItems:'center',textAlign:'center',padding:'40px 8px',gap:12}}><span className="logo"><Icon n="spark" s={16}/></span><b>Ask about {ctxSym||'any company'}</b><p className="muted">Try a workflow or mention companies with @.</p>
       <div className="col" style={{width:'100%'}}>{(ctxSym?['Run due diligence on @'+ctxSym,'Summarize last earnings for @'+ctxSym,'Show dividends for @'+ctxSym]:SUGG).map((s,i)=><button key={i} className="btn out sm" style={{height:'auto',padding:'10px 14px',whiteSpace:'normal',textAlign:'left'}} onClick={()=>send(s)}>{s.replace(/@/g,'')}</button>)}</div></div>}
       {msgs.map(m=>m.role==='u'?<div key={m.id} className="msg u"><div className="bub"><Inline text={m.text}/></div></div>:<AiMsg key={m.id} m={m} onFollow={send}/>)}<div ref={end}/></div>
-    <div className="cmp"><Composer onSend={send} ctxSym={ctxSym}/><div className="muted cmpnote" style={{fontSize:11,textAlign:'center',marginTop:8}}>Quotes as of 5 mins ago. Charts and financials are illustrative. Stockr Agent can make mistakes. Not investment advice.</div></div></div>}
+    <div className="cmp"><Composer onSend={send} ctxSym={ctxSym} live={live}/><div className="muted cmpnote" style={{fontSize:11,textAlign:'center',marginTop:8}}>Quotes as of 5 mins ago. Charts and financials are illustrative. Stockr Agent can make mistakes. Not investment advice.</div></div></div>}
 
 /* ---- agent planning (scripted responses) ---- */
 function plan(text){const t=text.toLowerCase();let syms=findSyms(text);const has=(...k)=>k.some(x=>t.includes(x));

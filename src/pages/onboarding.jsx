@@ -5,6 +5,10 @@ import {Avatar, Icon, Wordmark} from '../components/icons';
 import {Inline, Progress, WORKFLOWS, plan} from '../components/chat';
 import {Hub, Markets, Premium, Profile, Terminal} from './pages';
 import {up} from '../components/shell';
+function TypedHead({lines}){const full=lines.join('\n');const reduce=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;const [n,setN]=useState(reduce?full.length:0);
+  useEffect(()=>{if(n>=full.length)return;const id=setTimeout(()=>setN(n+1),n===0?600:(full[n-1]==='.'?320:64));return()=>clearTimeout(id)},[n]);
+  const [a,b]=full.slice(0,n).split('\n');
+  return <h1 aria-label={lines.join(' ')} style={{fontSize:44,lineHeight:1.05,minHeight:93}}><span aria-hidden="true">{a}{b!==undefined&&<><br/>{b}</>}<span className="caret"/></span></h1>}
 function Onboarding({me,setMe,onDone,setPremium,start=0}){const [step,setStep]=useState(start);const [email,setEmail]=useState('');const [mk,setMk]=useState(['NASDAQ','XETRA']);const [lvl,setLvl]=useState('Intermediate');const [goal,setGoal]=useState('Grow');const [plan,setPlan]=useState('Free');const [wf,setWf]=useState(['research','div']);const [copied,setCopied]=useState(false);
   // Toggle a value in a multi-select list
   const tog=(a,s,v)=>s(a.includes(v)?a.filter(x=>x!==v):[...a,v]);
@@ -23,7 +27,7 @@ function Onboarding({me,setMe,onDone,setPremium,start=0}){const [step,setStep]=u
   const next=()=>{if(step===3&&plan==='Premium')setPremium(true);step<4?setStep(step+1):onDone()};
   const mkts=['NASDAQ','NYSE','XETRA','TSE','LSE','Euronext','HKEX','ASX'];
   return <div className="onb"><div className="brand"><div className="row"><Wordmark size={34} inv/></div>
-      <div className="col" style={{gap:20}}><h1 style={{fontSize:44,lineHeight:1.05}}>Every market.<br/>Around the clock.</h1><p style={{color:'#bbb',maxWidth:420,fontSize:16}}>AI trading terminal + agent that researches and compares company profiles from Tokyo to New York.</p>
+      <div className="col" style={{gap:20}}><TypedHead lines={['Every market.','Around the clock.']}/><p style={{color:'#bbb',maxWidth:420,fontSize:16}}>AI trading terminal + agent that researches and compares company profiles from Tokyo to New York.</p>
         <div className="col" style={{gap:0,maxWidth:420}}>{['NVDA','ANT','MCD','SPCX'].map(s=>{const c=COMP[s];return <div key={s} className="row" style={{padding:'12px 0',borderTop:'1px solid #2a2a2a'}}><b className="sp">{s}</b><span className="mono" style={{color:'#bbb'}}>{c.ex}</span><span className="mono" style={{width:90,textAlign:'right'}}>{price(c)}</span><span className="mono" style={{width:70,textAlign:'right',color:c.chg>=0?'#06c167':'#ff6a5c'}}>{pct(c.chg)}</span></div>})}</div></div>
       <span style={{color:'#888',fontSize:13}}>stockr.ai · Quotes as of 5 mins ago</span></div>
     <div className="r"><div className="show-sm" style={{paddingBottom:14}}><Wordmark size={30}/></div><div className="row" style={{gap:16}}>{/* Progress bar + "Step n of 5 · Name" label */}<div className="prog sp" style={{maxWidth:320}} role="progressbar" aria-valuemin={1} aria-valuemax={5} aria-valuenow={step+1} aria-label="Onboarding progress">{[0,1,2,3,4].map(i=><i key={i} className={i<=step?'on':''}/>)}</div><span className="stepname">Step {step+1} of 5 · {STEPS[step]}</span><span className="sp"/>{step>0&&<button className="btn sm out" onClick={onDone}>Skip setup</button>}</div>
@@ -61,4 +65,4 @@ function Onboarding({me,setMe,onDone,setPremium,start=0}){const [step,setStep]=u
         <div className="col">{WORKFLOWS.map(w=><button key={w.id} className={'opt'+(wf.includes(w.id)?' on':'')} style={{padding:12,alignItems:'center'}} onClick={()=>tog(wf,setWf,w.id)}><span className="chk">{wf.includes(w.id)&&<Icon n="check" s={12} sw={3}/>}</span><Icon n={w.i} s={18}/><b className="sp">{w.l}</b></button>)}</div></>}
       {step>0&&<div className="row" style={{marginTop:4}}><button className="btn out" onClick={()=>setStep(step-1)} aria-label={'Back to '+STEPS[step-1]}>Back</button><span className="sp"/><button className="btn pri lg" disabled={!ok} onClick={next}>{step===4?'Open Stockr':step===3&&plan==='Premium'?'Start free trial':'Continue'}</button></div>}
       </div></div></div>}
-export {Onboarding};
+export {Onboarding, TypedHead};

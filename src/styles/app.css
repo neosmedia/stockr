@@ -405,3 +405,13 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 :root[data-theme="dark"]{--dia-line:#2d5f9e;--dia-text:#6db6ff;--dia-c1:#4da3ff;--dia-c2:#7bbcff;--dia-fg:#04152e}
 :root[data-theme="light"]{--dia-line:#9fcdff;--dia-text:#0a5bd0;--dia-c1:#0a58cc;--dia-c2:#0f6be6;--dia-fg:#fff}
 .tag.inv.dia{background:linear-gradient(135deg,var(--dia-c1),var(--dia-c2));color:var(--dia-fg);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 1px var(--dia-line)}
+/* Live edge: a slow travelling light on the chat composer, faster while the agent works */
+@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes edge{to{--ang:360deg}}
+.composer.edge,.composer.edge:focus-within{border-color:transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,conic-gradient(from var(--ang),var(--line2) 0 52%,var(--siA) 68%,var(--siB) 80%,var(--siC) 91%,var(--line2) 100%) border-box;animation:edge 7s linear infinite}
+.composer.edge.work{background:linear-gradient(var(--bg),var(--bg)) padding-box,conic-gradient(from var(--ang),var(--siC),var(--siA) 25%,var(--siB) 50%,var(--siA) 75%,var(--siC)) border-box;animation-duration:1.8s;box-shadow:0 0 28px -6px color-mix(in srgb,var(--siA) 70%,transparent)}
+@media (prefers-reduced-motion:reduce){.composer.edge,.composer.edge.work{animation:none}}
+/* Typed headline cursor */
+.caret{display:inline-block;width:3px;height:.86em;margin-left:5px;vertical-align:-.06em;background:currentColor;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.caret{animation:none}}
