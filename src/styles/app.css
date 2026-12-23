@@ -480,3 +480,13 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 @keyframes opulse{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.18);opacity:1}}
 .thk{display:inline-flex;align-items:center}
 @media (prefers-reduced-motion:reduce){.dots i,.orch{animation:none;opacity:1}}
+
+/* ---- progress and loading indicators: bright blue in light mode, light blue in dark mode ---- */
+.bar>i{background:linear-gradient(90deg,color-mix(in srgb,var(--dia-c2) 65%,var(--bg)),var(--dia-c2))}
+.prog i.on{background:var(--dia-c2)}
+.spin{border-top-color:var(--dia-c2)}
+.dots i{background:var(--dia-c2)}
+.orch{color:var(--dia-c2)}
+/* onboarding steps 2+: header wordmark matches the inner pages (24px sidebar, 22px phone top bar) */
+.onb.deep .brand .wm{font-size:24px!important}
+@media (max-width:900px){.onb.deep .brand .wm{font-size:22px!important}}
