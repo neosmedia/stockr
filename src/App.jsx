@@ -4,6 +4,7 @@ import {fmt} from './lib/helpers';
 import {Icon, Wordmark} from './components/icons';
 import {Ctx} from './lib/context';
 import {Chat, plan} from './components/chat';
+import {Footer} from './components/advertise';
 import {HomePanel, Hub, Markets, Portfolio, Profile, Terminal, Trending, Watchlist, applyTrades} from './pages/pages';
 import {Modals, ScreensMenu, Settings, Sidebar, Tape, TopBar} from './components/shell';
 import {AUTH, blankMe, rowToMe} from './lib/auth';
@@ -68,5 +69,5 @@ function App(){
   const Page=pg==='home'?HomePanel:pg==='markets'?Markets:pg==='terminal'?Terminal:pg==='watchlist'?Watchlist:pg==='portfolio'?Portfolio:pg==='trending'?Trending:pg==='hub'?Hub:pg==='profile'?Profile:pg==='settings'?Settings:HomePanel;
   return <Ctx.Provider value={S}><div className={'app'+(collapsed?' col':'')}><Sidebar/><div className="main"><TopBar/><Tape/><div className="body">
     {mode==='agent'?<Chat full/>:<><main className="page" id="main"><Page key={pg+(route.sym||route.user||'')}/></main>{dock&&<aside className="dock" aria-label="Stockr Agent"><div className="row" style={{padding:'12px 16px',borderBottom:'1px solid var(--line)'}}><span className="logo sm"><Icon n="spark" s={12}/></span><b className="sp">Stockr Agent</b><button className="ib sm" onClick={()=>setMsgs([])} aria-label="New chat" title="New chat"><Icon n="plus" s={16}/></button><button className="ib sm" onClick={()=>setDock(false)} aria-label="Close"><Icon n="x" s={16}/></button></div><Chat ctxSym={ctxSym}/></aside>}</>}
-    </div></div><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t+(modal.sym||modal.handle||''):'none'}/>{toastMsg&&<div className="toast"><Icon n="check" s={16}/>{toastMsg}</div>}</div></Ctx.Provider>}
+    </div><Footer/></div><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t+(modal.sym||modal.handle||''):'none'}/>{toastMsg&&<div className="toast"><Icon n="check" s={16}/>{toastMsg}</div>}</div></Ctx.Provider>}
 export {App};

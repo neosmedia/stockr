@@ -107,3 +107,29 @@ revoke all on public.profiles from anon, authenticated;
 grant select on public.profiles to authenticated;
 -- streak, best_streak, last_active and points are not listed: only the server can change them.
 grant update (handle, name, bio, hue, pub, markets, level, goal, workflows, onboarded, linkedin, x_handle, telegram, discord) on public.profiles to authenticated;
+
+-- Advertising requests from the footer form. Signed-in users can send one; only you (service role / dashboard) can read them.
+create table if not exists public.ad_requests (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null references auth.users(id) on delete cascade,
+  company      text not null check (char_length(company) between 1 and 80),
+  symbol       text not null check (symbol ~ '^[A-Z0-9.\-]{1,8}$'),
+  price        numeric check (price > 0),
+  target_price numeric check (target_price > 0),
+  website      text not null check (website ~* '^https://[^ ]+\.[^ ]+$' and char_length(website) <= 200),
+  linkedin     text check (linkedin ~* '^https://([a-z0-9-]+\.)?linkedin\.com/[A-Za-z0-9_%./?=&-]{1,200}$'),
+  x_handle     text check (x_handle ~ '^[A-Za-z0-9_]{1,15}$'),
+  telegram     text check (telegram ~ '^[A-Za-z0-9_]{5,32}$'),
+  discord      text check (discord ~ '^[a-z0-9_.]{2,32}$'),
+  email        text not null check (email ~ '^[^ @]+@[^ @]+\.[^ @]+$' and char_length(email) <= 120),
+  package      text not null check (package in ('featured','promoted','sponsored')),
+  pitch        text check (char_length(pitch) <= 200),
+  status       text not null default 'new' check (status in ('new','approved','rejected')),
+  created_at   timestamptz not null default now()
+);
+alter table public.ad_requests enable row level security;
+drop policy if exists "insert own ad request" on public.ad_requests;
+create policy "insert own ad request" on public.ad_requests for insert to authenticated
+  with check (user_id = (select auth.uid()) and status = 'new');
+revoke all on public.ad_requests from anon, authenticated;
+grant insert (user_id, company, symbol, price, target_price, website, linkedin, x_handle, telegram, discord, email, package, pitch) on public.ad_requests to authenticated;

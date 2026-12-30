@@ -524,3 +524,6 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 .onb .r.login>.row:has(.prog){display:none}
 
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.foot{flex:none;display:flex;align-items:center;gap:12px;padding:8px 24px;border-top:1px solid var(--line);font-size:12px;background:var(--bg)}
+.adgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:640px){.adgrid{grid-template-columns:1fr}.foot{padding:8px 16px;margin-bottom:0}}

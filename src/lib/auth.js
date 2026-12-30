@@ -30,6 +30,7 @@ const AUTH={
     if(!error)return {ok:true};
     return {ok:false,error:error.code==='23505'?'That username was just taken. Pick another.':'We could not save your profile. Try again.'}},
   async touchStreak(){if(!SB)return null;const {data,error}=await SB.rpc('touch_streak');if(error||!data||!data[0])return null;return {streak:data[0].streak,best:data[0].best_streak}},
+  async submitAd(row){if(!SB)return {ok:true};const ss=await AUTH.session();if(!ss)return {ok:false,error:'Log in to send an advertising request.'};const {error}=await SB.from('ad_requests').insert({...row,user_id:ss.user.id});return error?{ok:false,error:error.code==='23514'?'One of the fields is not valid. Check them and try again.':'We could not send your request. Try again.'}:{ok:true}},
   async handleFree(h){if(!SB)return null;const {data,error}=await SB.rpc('handle_available',{h});return error?null:!!data},
   async signOut(){if(SB)await SB.auth.signOut()},
   onSignedOut(cb){if(!SB)return ()=>{};const {data}=SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')cb()});return ()=>data.subscription.unsubscribe()}
