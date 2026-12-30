@@ -1,5 +1,5 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
-import {AVC, HANDLES, SYM, TOP100} from '../data/data';
+import {AVC, COMP, HANDLES, SYM, SYMS, TOP100} from '../data/data';
 import {fmt, pct, price} from '../lib/helpers';
 import {Avatar, Icon, Wordmark} from '../components/icons';
 import {Inline, Progress, WORKFLOWS, plan} from '../components/chat';
@@ -8,8 +8,11 @@ import {up} from '../components/shell';
 import {AUTH} from '../lib/auth';
 function LiveQuotes({count=4}){
   // Onboarding only: a random handful of top blue-chip and tech names each visit, skewed to gainers. Each quote drifts up or down 0.1% every 3 seconds.
-  const rows=useMemo(()=>{const pool=[...TOP100];for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
-    return pool.slice(0,count).map(c=>{const chg=+(0.3+Math.random()*4.2).toFixed(2);return {...c,chg,price:+(c.price*(1+chg/100)).toFixed(2)}}).sort((x,y)=>y.chg-x.chg)},[]);
+  const rows=useMemo(()=>{const shuf=l=>{for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}return l};
+    // Always show two of 2026's best performers, then fill with random blue chips
+    const top=shuf(SYMS.filter(x=>COMP[x].ytd>100).map(x=>({sym:x,name:COMP[x].name,ex:COMP[x].ex,ccy:COMP[x].ccy,price:COMP[x].price}))).slice(0,Math.min(2,count));
+    const used=new Set(top.map(t=>t.sym));const pool=shuf(TOP100.filter(t=>!used.has(t.sym)));
+    return top.concat(pool.slice(0,count-top.length)).map(c=>{const chg=+(0.3+Math.random()*4.2).toFixed(2);return {...c,chg,price:+(c.price*(1+chg/100)).toFixed(2)}}).sort((x,y)=>y.chg-x.chg)},[]);
   const syms=rows.map(r=>r.sym);const base=Object.fromEntries(rows.map(r=>[r.sym,r]));
   const [q,setQ]=useState(()=>Object.fromEntries(rows.map(r=>[r.sym,r.price])));const [mv,setMv]=useState({});const [tick,setTick]=useState(0);
   useEffect(()=>{const id=setInterval(()=>{const m={};syms.forEach(s=>m[s]=Math.random()<.5?1:-1);setQ(p=>{const n={};syms.forEach(s=>n[s]=+(p[s]*(1+m[s]*.001)).toFixed(2));return n});setMv(m);setTick(t=>t+1)},3000);return()=>clearInterval(id)},[]);
