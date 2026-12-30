@@ -6,6 +6,7 @@ import {Bars, Donut, LineChart, Spark, TargetRange} from '../components/charts';
 import {useS} from '../lib/context';
 import {Chip, Inline, Progress, ViewSwitch, WORKFLOWS, plan} from '../components/chat';
 import {Screens, Startups, TopPerformers} from '../components/discover';
+import {PaymentForm} from '../components/payment';
 import {CoCell, Empty, PriceCell, Sec, Sponsored} from '../components/ui';
 import {Settings, up} from '../components/shell';
 import {AUTH} from '../lib/auth';
@@ -272,25 +273,23 @@ function ProfileExtras({u,self,onEdit}){const S=useS();const ret=self?S.simRet:u
    <div className="card flat col" style={{gap:12}}><div className="row"><b>Leagues</b><span className="sp"/><span className="muted" style={{fontSize:12}}>Ranked by return on a $1,000 simulated account. Everyone starts in Green.</span></div>
     <div className="row wrap" style={{gap:10}}>{[...LEAGUES].reverse().map(l=>{const i=LEAGUES.indexOf(l);const on=i===li;return <div key={l.k} className="row" style={{gap:8,padding:'8px 12px 8px 8px',borderRadius:12,border:'1px solid '+(on?l.col:'var(--line)'),background:on?'color-mix(in srgb,'+l.col+' 10%,transparent)':'transparent',opacity:i<=li?1:.62}} aria-current={on?'true':undefined}><LeagueBadge i={i} s={30}/><div className="col" style={{gap:0}}><b style={{fontSize:13}}>{l.n}</b><span className="muted" style={{fontSize:11}}>{l.rng}</span></div></div>})}</div></div></>}
 /* Premium: feature cards, monthly/annual choice, and a confirm step that spells out the trial terms before starting. */
-function Premium({ctx}){const {premium,setPremium,toast,closeModal}=useS();
+function Premium({ctx}){const {premium,setPremium,toast,closeModal,me}=useS();
   const [bill,setBill]=useState('Monthly');const [confirm,setConfirm]=useState(false);
   // Placeholder pricing: annual = two months free
-  const price=bill==='Monthly'?'$19 / month':'$190 / year';
+  const price=bill==='Monthly'?'$9.95 / month':'$99.50 / year';   // annual = two months free
   const trialEnd='Jan 4, 2027';        // 14 days after Dec 21, 2026
   const feats=[['crown','Founders','Founder badge, early access to new markets and a seat in the private founders room.'],['globe','Connected partners','Link partner brokerages and data providers to trade and sync from one place.'],['copy','Copy trades','Mirror top 100 leaderboard traders automatically with your own allocation.'],['gem','VIP experience','Priority agent runs, deeper reports, concierge support and member events.']];
-  const [busy,setBusy]=useState(false);
-  // Live: hand off to Stripe Checkout (returns to /?checkout=success). Demo: flip the local flag.
-  const start=async()=>{if(!AUTH.live){setPremium(true);toast('Premium trial started');closeModal();return}
-    setBusy(true);const r=await AUTH.checkout(bill.toLowerCase());setBusy(false);if(r.url)window.location.assign(r.url);else toast(r.error)};
+    const [pay,setPay]=useState(false);   // payment screen (Stripe)
+  if(pay)return <PaymentForm title="Start your free trial" items={[['Stockr Premium · '+bill,price]]} due="$0.00" then={'Free for 14 days, then '+price+'. Cancel anytime.'} cta="Start free trial" email={me.email} onBack={()=>setPay(false)} onLive={()=>AUTH.checkout(bill.toLowerCase())} onPaid={()=>{setPremium(true);toast('Premium trial started');closeModal()}}/>;
   return <div className="col" style={{gap:20}}><div className="col" style={{gap:6}}><span className="tag inv dia" style={{alignSelf:'flex-start'}}><Icon n="gem" s={11}/>Stockr Premium</span><h1>{ctx?`${ctx} is part of Premium`:'Trade like the top of the leaderboard'}</h1><p className="muted">Everything in Free, plus the four things serious traders ask for.</p></div>
     {!confirm&&<>
     {/* Feature cards: the one that triggered the upsell is outlined */}
     <div className="grid g2">{feats.map(([i,t,d])=><div key={t} className="card col" style={t===ctx?{borderColor:'var(--fg)',boxShadow:'inset 0 0 0 1px var(--fg)'}:{}}><span className="logo alt"><Icon n={i} s={16}/></span><h3>{t}</h3><p className="muted">{d}</p></div>)}</div>
     {/* Billing choice + call to action */}
     <div className="card flat col" style={{gap:12}}><div className="row wrap"><div className="seg" role="radiogroup" aria-label="Billing period">{['Monthly','Annual'].map(b=><button key={b} role="radio" aria-checked={bill===b} className={bill===b?'on':''} onClick={()=>setBill(b)}>{b}{b==='Annual'?' · 2 months free':''}</button>)}</div><span className="sp"/><b style={{fontSize:18}}>{price}</b></div>
-      <div className="row wrap"><div className="sp muted" style={{fontSize:12}}>14-day free trial. Cancel anytime. Placeholder pricing for the prototype.</div>{premium?<span className="tag pos">You are on Premium</span>:<button className="btn pri lg" onClick={()=>setConfirm(true)}>Continue</button>}</div></div></>}
+      <div className="row wrap"><div className="sp muted" style={{fontSize:12}}>14-day free trial. Cancel anytime.</div>{premium?<span className="tag pos">You are on Premium</span>:<button className="btn pri lg" onClick={()=>setConfirm(true)}>Continue</button>}</div></div></>}
     {/* Confirm step: what you pay today, when the trial ends, and what happens after */}
     {confirm&&<div className="col" style={{gap:16}}><div className="card flat col" style={{gap:10}}><b>Confirm your trial</b><div className="kv"><span>Plan</span><b>Stockr Premium · {bill}</b><span>Due today</span><b className="num">$0.00</b><span>Trial ends</span><span>{trialEnd}</span><span>Then</span><span className="num">{price}</span></div></div>
       <ul className="col muted" style={{gap:6,fontSize:13,listStyle:'none',padding:0}}>{[AUTH.live?'Secure checkout by Stripe':'No card needed in this prototype','We email you 3 days before the trial ends','Cancel anytime in Settings and keep Free'].map(t=><li key={t} className="feat"><Icon n="check" s={14} sw={2.5}/>{t}</li>)}</ul>
-      <div className="row"><button className="btn out" onClick={()=>setConfirm(false)}>Back</button><button className="btn pri lg sp" disabled={busy} onClick={start}>{busy?'Opening checkout…':'Start free trial'}</button></div></div>}</div>}
+      <div className="row"><button className="btn out" onClick={()=>setConfirm(false)}>Back</button><button className="btn pri lg sp" onClick={()=>setPay(true)}>Add payment</button></div></div>}</div>}
 export {FillsTable, HomePanel, Hub, ImportTrades, LeagueBadge, MarketClock, Markets, MiniTable, OrderBook, OrderTicket, OrdersPanel, Portfolio, Premium, Profile, ProfileExtras, QuoteStrip, SAMPLE_CSV, TCOLS, TLABEL, Terminal, TimeSales, Trending, Watchlist, applyTrades, leagueFor, mkTrade, parseCSV, r2, readTrades, streakFor, tickOf, useBook};

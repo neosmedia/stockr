@@ -44,6 +44,7 @@ const AUTH={
   async subscription(){if(!SB)return {active:false};const {data}=await SB.from('subscriptions').select('status,plan,trial_end,current_period_end,cancel_at_period_end').maybeSingle();
     return {active:!!data&&['trialing','active'].includes(data.status),...(data||{})}},
   async checkout(plan){if(!SB)return {demo:true};const {data,error}=await SB.functions.invoke('create-checkout-session',{body:{plan}});return error||!data||!data.url?{error:'Could not start checkout. Try again.'}:{url:data.url}},   // plan: 'monthly' | 'annual'
+  async adCheckout(meta){if(!SB)return {demo:true};const {data,error}=await SB.functions.invoke('create-ad-checkout',{body:meta});return error||!data||!data.url?{error:'Could not start checkout. Try again.'}:{url:data.url}},   // one-off $19.95
   async portal(){if(!SB)return {demo:true};const {data,error}=await SB.functions.invoke('create-portal-session');return error||!data||!data.url?{error:'Could not open billing.'}:{url:data.url}},
   async signOut(){if(SB)await SB.auth.signOut()},
   onSignedOut(cb){if(!SB)return ()=>{};const {data}=SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')cb()});return ()=>data.subscription.unsubscribe()}

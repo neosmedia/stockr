@@ -218,3 +218,9 @@ create policy "own subscription read" on public.subscriptions for select to auth
 -- Webhook idempotency: Stripe retries, so record handled event ids.
 create table if not exists public.stripe_events (id text primary key, received_at timestamptz not null default now());
 alter table public.stripe_events enable row level security;   -- no policies: service role only
+
+-- One-off ad payments ($19.95). Written only by the stripe-webhook function; the team reviews these next to ad_requests.
+create table if not exists public.ad_payments (
+  session_id text primary key, user_id uuid references auth.users on delete set null,
+  pack text, company text, symbol text, amount_cents integer, status text, created_at timestamptz not null default now());
+alter table public.ad_payments enable row level security;   -- no policies: service role only

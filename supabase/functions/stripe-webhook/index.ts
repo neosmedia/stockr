@@ -34,6 +34,10 @@ Deno.serve(async (req) => {
     if (event.type.startsWith('customer.subscription.')) await save(event.data.object as Stripe.Subscription)
     if (event.type === 'checkout.session.completed') {
       const s = event.data.object as Stripe.Checkout.Session
+      if (s.mode === 'payment' && s.metadata?.kind === 'ad') {   // one-off ad payment
+        const { error } = await admin.from('ad_payments').insert({ session_id: s.id, user_id: s.metadata.user_id, pack: s.metadata.pack, company: s.metadata.company, symbol: s.metadata.symbol, amount_cents: s.amount_total, status: s.payment_status })
+        if (error) throw error
+      }
       if (s.subscription) await save(await stripe.subscriptions.retrieve(String(s.subscription)))
     }
   } catch (e) {

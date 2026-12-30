@@ -19,8 +19,9 @@ function App(){
   // Live mode: restore the session on load, route returning users to the app and new users to the profile step
   const routeAuth=async()=>{const ss=await AUTH.session();if(!ss){setBooting(false);return}const p=await AUTH.profile();
     if(p&&p.onboarded){const m0=rowToMe(p,ss.user);setMe(m0);AUTH.subscription().then(b=>setPremium(b.active));
+      if(/ad=paid/.test(location.search)){history.replaceState(null,'',location.pathname);toast('Payment received. We will review your ad within 2 business days')}
       if(/checkout=success/.test(location.search)){history.replaceState(null,'',location.pathname);toast('Payment received. Activating Premium…');let n=0;const iv=setInterval(async()=>{const b=await AUTH.subscription();if(b.active){setPremium(true);toast('Premium is active');clearInterval(iv)}else if(++n>=8)clearInterval(iv)},2000)}  // webhook can lag a few seconds
-      AUTH.touchStreak().then(t=>t&&setMe(m=>({...m,streak:t.streak,best:t.best})));setStage('app');setRoute({page:'home'})}else{setMe(rowToMe(p,ss.user));setOnbStep(1);setStage('onb')}
+      AUTH.touchStreak().then(t=>t&&setMe(m=>({...m,streak:t.streak,best:t.best})));setStage('app');setRoute({page:'home'})}else{setMe(rowToMe(p,ss.user));const back=/checkout=success/.test(location.search)&&p&&p.handle;if(back){history.replaceState(null,'',location.pathname);setPremium(true)}setOnbStep(back?4:1);setStage('onb')}   // returning from Stripe mid-onboarding lands on the last step
     setBooting(false)};
   useEffect(()=>{if(!AUTH.live)return;routeAuth();return AUTH.onSignedOut(()=>{setMe(blankMe());setPremium(false);setOnbStep(0);setStage('onb')})},[]);
   const logout=async()=>{await AUTH.signOut();setMe(blankMe());setPremium(false);setOnbStep(0);setStage('onb')};
@@ -70,7 +71,7 @@ function App(){
   const goApp=fn=>{if(stage==='onb'){setMe(demo);setStage('app')}setModal(null);fn()};
   const SJ={...S,go:(...a)=>goApp(()=>go(...a)),openPremium:(...a)=>goApp(()=>openPremium(...a)),openTrade:(...a)=>goApp(()=>openTrade(...a)),openProfile:(...a)=>goApp(()=>openProfile(...a)),send:(...a)=>goApp(()=>send(...a))};
   if(booting)return <div role="status" aria-label="Loading" style={{display:'grid',placeItems:'center',minHeight:'100vh'}}><Wordmark size={34}/></div>;
-  if(stage==='onb')return <Ctx.Provider value={S}><Onboarding key={onbStep} start={onbStep} me={me} setMe={u=>setMe(u)} setPremium={setPremium} onAuthed={routeAuth} onDone={()=>{setMe(demo);setStage('app')}}/><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider>{toastMsg&&<div className="toast"><Icon n="check" s={16}/>{toastMsg}</div>}</Ctx.Provider>;
+  if(stage==='onb')return <Ctx.Provider value={S}><Onboarding key={onbStep} setModal={setModal} start={onbStep} me={me} setMe={u=>setMe(u)} setPremium={setPremium} onAuthed={routeAuth} onDone={()=>{setMe(demo);setStage('app')}}/><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t:'none'}/>{toastMsg&&<div className="toast"><Icon n="check" s={16}/>{toastMsg}</div>}</Ctx.Provider>;
   const pg=route.page;const ctxSym=pg==='terminal'?(route.sym||'MCD'):null;
   const Page=pg==='home'?HomePanel:pg==='markets'?Markets:pg==='terminal'?Terminal:pg==='watchlist'?Watchlist:pg==='portfolio'?Portfolio:pg==='trending'?Trending:pg==='hub'?Hub:pg==='profile'?Profile:pg==='settings'?Settings:HomePanel;
   return <Ctx.Provider value={S}><div className={'app'+(collapsed?' col':'')}><Sidebar/><div className="main"><TopBar/><Tape/><div className="body">
