@@ -199,3 +199,22 @@ create or replace view public.leaderboard as
   select handle, name, hue, round(sim_realized / 10, 2) as ret_pct, public.sim_league(sim_realized / 10) as league
   from public.profiles where pub and handle is not null order by sim_realized desc limit 100;
 grant select on public.leaderboard to authenticated;
+
+-- ============================================================
+-- Billing (Stripe). Written ONLY by the stripe-webhook Edge Function (service role). Users can read their own row.
+-- ============================================================
+create table if not exists public.subscriptions (
+  user_id uuid primary key references auth.users on delete cascade,
+  stripe_customer_id text unique not null,
+  stripe_subscription_id text unique,
+  status text not null,                 -- trialing | active | past_due | canceled | incomplete ...
+  plan text,                            -- monthly | annual
+  trial_end timestamptz, current_period_end timestamptz,
+  cancel_at_period_end boolean not null default false,
+  updated_at timestamptz not null default now());
+alter table public.subscriptions enable row level security;
+create policy "own subscription read" on public.subscriptions for select to authenticated using (user_id = auth.uid());
+-- no insert/update/delete policy: clients cannot grant themselves Premium.
+-- Webhook idempotency: Stripe retries, so record handled event ids.
+create table if not exists public.stripe_events (id text primary key, received_at timestamptz not null default now());
+alter table public.stripe_events enable row level security;   -- no policies: service role only

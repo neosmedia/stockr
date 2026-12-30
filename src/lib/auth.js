@@ -1,9 +1,13 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
+import {plan} from '../components/chat';
+import {Premium} from '../pages/pages';
 // Real accounts (Supabase) when STOCKR_CONFIG has a URL and anon key; otherwise the demo (code 123456, nothing stored).
 const CFG=(typeof window!=='undefined'&&window.STOCKR_CONFIG)||{};
 const SB=(/^https?:/.test(CFG.supabaseUrl||'')&&/^[\w.-]{20,}$/.test(CFG.supabaseAnonKey||'')&&typeof window!=='undefined'&&window.supabase)?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
-const blankMe=()=>({socials:{},streak:0,best:0,points:0,name:'',handle:'',hue:2,pub:true,bio:'',sid:String(100000+Math.floor(Math.random()*900000)),rank:0});
-const rowToMe=(r,u)=>({...blankMe(),name:(r&&r.name)||(u&&u.user_metadata&&(u.user_metadata.full_name||u.user_metadata.name))||'',handle:(r&&r.handle)||'',bio:(r&&r.bio)||'',hue:r&&r.hue!=null?r.hue:2,pub:r?r.pub!==false:true,sid:(r&&r.sid)||blankMe().sid,email:(u&&u.email)||'',socials:{linkedin:(r&&r.linkedin)||'',x:(r&&r.x_handle)||'',telegram:(r&&r.telegram)||'',discord:(r&&r.discord)||''},streak:(r&&r.streak)||0,best:(r&&r.best_streak)||0,points:(r&&r.points)||0});
+// Shape of the signed-in user. rowToMe maps a Supabase `profiles` row onto it; blankMe is the demo/new-user default.
+const blankMe=()=>({socials:{},streak:0,best:0,name:'',handle:'',hue:2,pub:true,bio:'',sid:String(100000+Math.floor(Math.random()*900000)),rank:0});
+const rowToMe=(r,u)=>({...blankMe(),name:(r&&r.name)||(u&&u.user_metadata&&(u.user_metadata.full_name||u.user_metadata.name))||'',handle:(r&&r.handle)||'',bio:(r&&r.bio)||'',hue:r&&r.hue!=null?r.hue:2,pub:r?r.pub!==false:true,sid:(r&&r.sid)||blankMe().sid,email:(u&&u.email)||'',socials:{linkedin:(r&&r.linkedin)||'',x:(r&&r.x_handle)||'',telegram:(r&&r.telegram)||'',discord:(r&&r.discord)||''},streak:(r&&r.streak)||0,best:(r&&r.best_streak)||0});
+// AUTH: the only place that talks to Supabase (auth, profiles, streaks, ad requests, billing). Every method has a demo-mode fallback so the prototype runs with no keys.
 const AUTH={
   live:!!SB,
   // Email a 6-digit code. login=true only allows existing accounts.
@@ -32,6 +36,15 @@ const AUTH={
   async touchStreak(){if(!SB)return null;const {data,error}=await SB.rpc('touch_streak');if(error||!data||!data[0])return null;return {streak:data[0].streak,best:data[0].best_streak}},
   async submitAd(row){if(!SB)return {ok:true};const ss=await AUTH.session();if(!ss)return {ok:false,error:'Log in to send an advertising request.'};const {error}=await SB.from('ad_requests').insert({...row,user_id:ss.user.id});return error?{ok:false,error:error.code==='23514'?'One of the fields is not valid. Check them and try again.':'We could not send your request. Try again.'}:{ok:true}},
   async handleFree(h){if(!SB)return null;const {data,error}=await SB.rpc('handle_available',{h});return error?null:!!data},
+  // ---- Billing (Stripe) ----------------------------------------------------------------------------------
+  // The browser never sees a Stripe secret key. It only asks a Supabase Edge Function for a hosted Checkout or
+  // Customer Portal URL and redirects there. Stripe then calls the stripe-webhook function, which is the only
+  // thing that writes the `subscriptions` table. The app reads that table to decide who is Premium.
+  // Demo mode (no Supabase keys): no payment, Premium is a local toggle.
+  async subscription(){if(!SB)return {active:false};const {data}=await SB.from('subscriptions').select('status,plan,trial_end,current_period_end,cancel_at_period_end').maybeSingle();
+    return {active:!!data&&['trialing','active'].includes(data.status),...(data||{})}},
+  async checkout(plan){if(!SB)return {demo:true};const {data,error}=await SB.functions.invoke('create-checkout-session',{body:{plan}});return error||!data||!data.url?{error:'Could not start checkout. Try again.'}:{url:data.url}},   // plan: 'monthly' | 'annual'
+  async portal(){if(!SB)return {demo:true};const {data,error}=await SB.functions.invoke('create-portal-session');return error||!data||!data.url?{error:'Could not open billing.'}:{url:data.url}},
   async signOut(){if(SB)await SB.auth.signOut()},
   onSignedOut(cb){if(!SB)return ()=>{};const {data}=SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')cb()});return ()=>data.subscription.unsubscribe()}
 };

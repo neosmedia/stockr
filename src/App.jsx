@@ -5,7 +5,7 @@ import {Icon, Wordmark} from './components/icons';
 import {Ctx} from './lib/context';
 import {Chat, plan} from './components/chat';
 import {Footer} from './components/advertise';
-import {HomePanel, Hub, Markets, Portfolio, Profile, Terminal, Trending, Watchlist, applyTrades} from './pages/pages';
+import {HomePanel, Hub, Markets, Portfolio, Premium, Profile, Terminal, Trending, Watchlist, applyTrades} from './pages/pages';
 import {Modals, ScreensMenu, Settings, Sidebar, Tape, TopBar} from './components/shell';
 import {AUTH, blankMe, rowToMe} from './lib/auth';
 import {Onboarding} from './pages/onboarding';
@@ -18,7 +18,9 @@ function App(){
   const [premium,setPremium]=useState(false);
   // Live mode: restore the session on load, route returning users to the app and new users to the profile step
   const routeAuth=async()=>{const ss=await AUTH.session();if(!ss){setBooting(false);return}const p=await AUTH.profile();
-    if(p&&p.onboarded){const m0=rowToMe(p,ss.user);setMe(m0);AUTH.touchStreak().then(t=>t&&setMe(m=>({...m,streak:t.streak,best:t.best})));setStage('app');setRoute({page:'home'})}else{setMe(rowToMe(p,ss.user));setOnbStep(1);setStage('onb')}
+    if(p&&p.onboarded){const m0=rowToMe(p,ss.user);setMe(m0);AUTH.subscription().then(b=>setPremium(b.active));
+      if(/checkout=success/.test(location.search)){history.replaceState(null,'',location.pathname);toast('Payment received. Activating Premium…');let n=0;const iv=setInterval(async()=>{const b=await AUTH.subscription();if(b.active){setPremium(true);toast('Premium is active');clearInterval(iv)}else if(++n>=8)clearInterval(iv)},2000)}  // webhook can lag a few seconds
+      AUTH.touchStreak().then(t=>t&&setMe(m=>({...m,streak:t.streak,best:t.best})));setStage('app');setRoute({page:'home'})}else{setMe(rowToMe(p,ss.user));setOnbStep(1);setStage('onb')}
     setBooting(false)};
   useEffect(()=>{if(!AUTH.live)return;routeAuth();return AUTH.onSignedOut(()=>{setMe(blankMe());setPremium(false);setOnbStep(0);setStage('onb')})},[]);
   const logout=async()=>{await AUTH.signOut();setMe(blankMe());setPremium(false);setOnbStep(0);setStage('onb')};
