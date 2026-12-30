@@ -1,0 +1,35 @@
+# Stockr: real accounts with Supabase
+
+Without keys the app runs as the original demo (demo code 123456, nothing is stored).
+With keys, sign-up, login and profiles are real and stored in your Supabase project.
+
+## 1. Create the project
+1. supabase.com, New project. Note the **Project URL** and the **anon public key** (Settings, API). The anon key is meant to be public. Never put the `service_role` key in this app.
+2. SQL Editor, paste `supabase/schema.sql`, Run.
+
+## 2. Email one-time codes
+1. Authentication, Providers, Email: enable it. Turn **Confirm email** on.
+2. Authentication, Email Templates, **Magic Link**: replace the body so it shows the code, for example
+   `<h2>Your Stockr code</h2><p>{{ .Token }}</p><p>It expires in 10 minutes.</p>`
+   (Use `{{ .Token }}`, not `{{ .ConfirmationURL }}`.) Do the same for **Confirm signup**.
+3. Authentication, Providers, Email: keep **OTP length = 6** and expiry 600 seconds.
+4. The built-in mailer is limited to a few emails per hour. Before real users, Authentication, SMTP: add a sender such as Resend with your stockr.ai domain.
+
+## 3. Google sign-in
+1. Google Cloud Console, APIs and Services, Credentials, Create OAuth client ID (Web). Authorised redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`.
+2. Supabase, Authentication, Providers, Google: paste the client ID and secret, enable.
+3. Authentication, URL Configuration: Site URL = your Vercel URL (https://stockr-term.vercel.app), and add it plus `http://localhost:5173` to Redirect URLs.
+
+## 4. Connect the app
+Local: copy `.env.example` to `.env.local` and fill both values, then `npm run dev`.
+Vercel: Project Settings, Environment Variables, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, then redeploy.
+
+## 5. Check it works
+- Sign up with an email, enter the emailed code, finish onboarding, then Table Editor, `profiles`: one row with your 6-digit `sid`, handle and `onboarded = true`.
+- Log out (Profile page), log in with the same email: you land in the app, not onboarding.
+- Try a taken username: the field shows "already taken".
+
+## Notes
+- Apple sign-in is not enabled yet. It needs a paid Apple Developer account (Services ID and key); the button shows "coming soon".
+- Plans and trading are still simulated. Premium is not stored or billed.
+- Before launch: add Terms and a privacy policy, set Auth rate limits, enable CAPTCHA (Authentication, Attack Protection) and review the schema with a security pass.
