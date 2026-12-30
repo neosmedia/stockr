@@ -2,6 +2,7 @@ import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createCon
 import {AVC} from '../data/data';
 import {up} from './shell';
 const P={
+shield:'M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6z',card:'M3 6h18v12H3zM3 10h18M7 15h4',mail:'M3 5h18v14H3zM3 7l9 6 9-6',keyboard:'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10',key:'M14 8a4 4 0 1 1 1.2 2.8L11 15v2H9v2H6v-2.5l6.2-6.2A4 4 0 0 1 14 8z',phone:'M7 3h10v18H7zM11 18h2',
 home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',trend:'M3 17l6-6 4 4 8-8M15 7h6v6',terminal:'M4 17l6-6-6-6M12 19h8',
 orch:'M12 3a2 2 0 1 1 0 4a2 2 0 1 1 0-4zM5 17a2 2 0 1 1 0 4a2 2 0 1 1 0-4zM19 17a2 2 0 1 1 0 4a2 2 0 1 1 0-4zM12 7v4M12 11l-6 6M12 11l6 6',star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',pie:'M21 12A9 9 0 1 1 12 3v9zM15 3.5A9 9 0 0 1 20.5 9H15z',
 search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',gem:'M6 3h12l4 6-10 12L2 9zM2 9h20M12 21 8 9l4-6 4 6z',
