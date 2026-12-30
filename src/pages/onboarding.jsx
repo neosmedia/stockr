@@ -27,7 +27,7 @@ function LiveQuotes({count=4}){
 function TypedHead({sets}){const reduce=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [k,setK]=useState(0);const full=sets[k].join('\n');const [n,setN]=useState(reduce?full.length:0);const [fade,setFade]=useState(false);
   useEffect(()=>{
-    if(n<full.length){const id=setTimeout(()=>setN(n+1),n===0?(k?250:600):(full[n-1]==='.'?320:64));return()=>clearTimeout(id)}
+    if(n<full.length){const id=setTimeout(()=>setN(n+1),n===0?(k?250:600):(full[n-1]==='.'?200:38));return()=>clearTimeout(id)}
     if(reduce||k>=sets.length-1)return;
     const hold=setTimeout(()=>setFade(true),2200);                                     // pause with the full sentence showing
     const next=setTimeout(()=>{setK(k+1);setN(0);setFade(false)},2200+700);            // after the fade, start the next set

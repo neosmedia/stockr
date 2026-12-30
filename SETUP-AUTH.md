@@ -33,3 +33,8 @@ Vercel: Project Settings, Environment Variables, add `VITE_SUPABASE_URL` and `VI
 - Apple sign-in is not enabled yet. It needs a paid Apple Developer account (Services ID and key); the button shows "coming soon".
 - Plans and trading are still simulated. Premium is not stored or billed.
 - Before launch: add Terms and a privacy policy, set Auth rate limits, enable CAPTCHA (Authentication, Attack Protection) and review the schema with a security pass.
+
+## Magic link (optional, works alongside the code)
+The app sends `emailRedirectTo` (your site's address), so a link in the email brings the person back signed in. To offer both, put the code and the link in the same template:
+`<h2>Your Stockr code</h2><p>{{ .Token }}</p><p>Or <a href="{{ .ConfirmationURL }}">sign in with one tap</a>.</p>`
+In Supabase, Authentication, URL Configuration: set Site URL to your Vercel address and add it (and `http://localhost:5173`) to Redirect URLs. Without that, the link is refused.
