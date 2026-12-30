@@ -16,23 +16,65 @@ const TOP100=`NVDA:NVIDIA:NASDAQ:140|MSFT:Microsoft:NASDAQ:450|AAPL:Apple:NASDAQ
 // Price, change, market cap, P/E and yield are real quotes as of the date in META. Charts, statements and most targets are illustrative.
 const RAW=[
 ['NVDA','NVIDIA Corp.','NASDAQ','USD',137.95,11.9,3320,14.8,0.03,'Technology',12,'Jensen Huang','Colette Kress','Accelerated computing and AI infrastructure.',.022],
-['MSFT','Microsoft Corp.','NASDAQ','USD',421,null,3130,22,0.93,'Technology',13,'Satya Nadella','Amy Hood','Cloud, productivity software and AI platforms.',.011],
+['MSFT','Microsoft Corp.','NASDAQ','USD',466.63,1.4,3420,24.4,0.8,'Technology',13,'Satya Nadella','Amy Hood','Cloud, productivity software and AI platforms.',.011],
 ['MCD','McDonald\'s Corp.','NYSE','USD',282.56,-0.28,211,22.8,2.73,'Consumer',14,'Chris Kempczinski','Ian Borden','Global quick-service restaurant franchisor.',.008],
 ['KO','Coca-Cola Co.','NYSE','USD',95.83,-1.26,413,28,2.21,'Consumer Staples',17,'Henrique Braun','John Murphy','Beverages sold in more than 200 countries. Henrique Braun became CEO on Mar 31, 2026.',.007],
 ['JPM','JPMorgan Chase','NYSE','USD',290.41,null,895,12.2,2.27,'Financials',16,'Jamie Dimon','Jeremy Barnum','Global universal bank.',.01],
 ['ANT','Anthropic, PBC','NASDAQ','USD',137.5,4.64,1880,null,0,'Technology',27,'Dario Amodei','Krishna Rao','AI research and products including Claude. Priced its IPO at $83 on Nov 18, 2026, raising $81.3B, the largest IPO on record.',.025],
 ['SPCX','SpaceX','NASDAQ','USD',147.21,-1.37,2000,null,0,'Industrials',28,'Elon Musk','Bret Johnsen','Launch, Starlink satellite broadband and space infrastructure. IPO priced at $135 on Jun 12, 2026.',.022],
+['AAPL','Apple Inc.','NASDAQ','USD',345.67,0.95,5080,36,0.4,'Technology',31,'Tim Cook','Kevan Parekh','iPhone, Mac, wearables and a fast-growing services business.',.012],
+['GOOGL','Alphabet Inc.','NASDAQ','USD',292.91,1.21,3520,15.3,0.3,'Technology',32,'Sundar Pichai','Anat Ashkenazi','Search, YouTube, Google Cloud, Waymo and Gemini AI.',.014],
+['AMZN','Amazon.com','NASDAQ','USD',274.21,0.35,2950,36,0,'Consumer',33,'Andy Jassy','Brian Olsavsky','E-commerce, AWS cloud, advertising and Kuiper satellites.',.014],
+['META','Meta Platforms','NASDAQ','USD',736.89,0.91,1860,24,0.3,'Technology',34,'Mark Zuckerberg','Susan Li','Facebook, Instagram, WhatsApp and AI glasses.',.016],
+['AVGO','Broadcom Inc.','NASDAQ','USD',396.88,null,1870,70,0.6,'Technology',35,'Hock Tan','Kirsten Spears','Custom AI accelerators, networking chips and infrastructure software.',.02],
+['MRNA','Moderna Inc.','NASDAQ','USD',250.86,null,101.35,null,0,'Healthcare',36,'Stephane Bancel','Jamey Mock','mRNA medicines and vaccines. The best performer in the S&P 500 in 2026.',.03],
+['LLY','Eli Lilly and Co.','NYSE','USD',1343,null,1240,44.4,0.6,'Healthcare',37,'Dave Ricks','Lucas Montarce','GLP-1 obesity and diabetes drugs including Zepbound and Mounjaro.',.014],
+['NVO','Novo Nordisk','NYSE','USD',38,null,170,12,3.1,'Healthcare',38,'Mike Doustdar','Karsten Munk Knudsen','Danish maker of Ozempic, Wegovy and the new Glemway.',.018],
+['INSM','Insmed Inc.','NASDAQ','USD',170.5,0,36,null,0,'Healthcare',39,'Will Lewis','Sara Bonstein','Rare lung disease drugs. Sanofi agreed to buy it at $175 a share.',.012],
+['REGN','Regeneron','NASDAQ','USD',1030.65,null,110,20,0.3,'Healthcare',40,'Leonard Schleifer','Christopher Fenimore','Antibody medicines for eye disease, allergy and cancer.',.014],
+['MU','Micron Technology','NASDAQ','USD',760.19,null,850,20,0.1,'Technology',41,'Sanjay Mehrotra','Mark Murphy','DRAM and high-bandwidth memory for AI servers.',.03],
+['AMD','Advanced Micro Devices','NASDAQ','USD',486.76,null,790,95,0,'Technology',42,'Lisa Su','Jean Hu','CPUs, Instinct GPUs and adaptive chips for data centers and PCs.',.03],
+['INTC','Intel Corp.','NASDAQ','USD',57.81,null,280,null,0,'Technology',43,'Lip-Bu Tan','David Zinsner','x86 processors and a US foundry business.',.025],
+['DELL','Dell Technologies','NYSE','USD',360.77,null,240,22,1,'Technology',44,'Michael Dell','Yvonne McGill','AI servers, PCs and enterprise storage.',.026],
+['SNDK','Sandisk Corp.','NASDAQ','USD',87.46,0.2,13,null,0,'Technology',45,'David Goeckeler','Luis Visoso','NAND flash storage. Spun out of Western Digital in 2025.',.04],
+['WDC','Western Digital','NASDAQ','USD',361,null,125,null,0.3,'Technology',46,'Irving Tan','Kris Sennesael','Hard disk drives for cloud and AI data storage.',.03],
+['STX','Seagate Technology','NASDAQ','USD',604,null,130,null,0.4,'Technology',47,'Dave Mosley','Gianluca Romano','Hard drives and mass-capacity storage.',.03],
+['PANW','Palo Alto Networks','NASDAQ','USD',494.5,1.1,400.2,null,0,'Technology',48,'Nikesh Arora','Dipak Golechha','Network, cloud and AI security platforms.',.022],
+['CRWD','CrowdStrike','NASDAQ','USD',259.6,null,267.58,null,0,'Technology',49,'George Kurtz','Burt Podbere','Cloud endpoint and AI security.',.024],
+['FTNT','Fortinet Inc.','NASDAQ','USD',194.8,null,139.49,61.6,0,'Technology',50,'Ken Xie','Christiane Ohlgart','Firewalls and secure networking.',.022],
+['OKTA','Okta Inc.','NASDAQ','USD',228.7,null,40,null,0,'Technology',51,'Todd McKinnon','Brett Tighe','Workforce and customer identity management.',.026],
 ['PLTR','Palantir Technologies','NASDAQ','USD',182.96,6.47,429,120,0,'Technology',29,'Alex Karp','David Glazer','Data analytics and AI software for government and enterprise.',.026],
 ];
 // as-of dates and data notes (real fields only)
 const META={
- NVDA:{asof:'Dec 17, 2026 close',note:'Market cap uses about 24.1B shares. P/E and yield approximate.',pe:'approx.'},
- MSFT:{asof:'Dec 17, 2026, approximate',note:'Price derived from market cap and dividend yield. Daily change not sourced.',pe:'approx.'},
+ NVDA:{asof:'Dec 17, 2026 close',note:'Market cap uses about 24.1B shares. P/E and yield approximate. Down about 24% in 2026.',pe:'approx.',ytd:-23.6},
  MCD:{asof:'Dec 9, 2026 close',note:'Quarterly dividend $1.93. 52-week range $229.20 to $341.75.',pe:'approx.'},
  KO:{asof:'Dec 9, 2026 close',note:'52-week range $67.27 to $100.56.',pe:'approx.'},
  JPM:{asof:'Dec 15, 2026, last trade seen',note:'52-week range $279.10 to $366.50. Daily change not sourced.',pe:'approx.'},
  ANT:{asof:'Dec 17, 2026 close',note:'IPO priced $83 on Nov 18. First-day close $97.17. Joined the Nasdaq-100 on Dec 21, 2026. Consensus targets from 18 analysts.',recent:{date:'Nov 19, 2026',px:83,hist:21},tgReal:true},
  SPCX:{asof:'Dec 16, 2026 close',note:'IPO priced $135 on Jun 12. 52-week range $104.83 to $225.64. Loss-making, no dividend. Consensus targets from 42 analysts.',recent:{date:'Jun 12, 2026',px:135,hist:130},tgReal:true},
+ MSFT:{asof:'Dec 24, 2026 close',note:'Price, change, market cap and P/E from the Dec 24 session.',pe:'approx.',ytd:-2.7},
+ AAPL:{asof:'Dec 24, 2026 close',note:'Best performer of the Magnificent Seven in 2026. Market cap and P/E approximate. Leadership: verify.',pe:'approx.',ytd:27.6},
+ GOOGL:{asof:'Dec 24, 2026 close',note:'Market cap $3.52T. P/E as reported by one source, approximate.',pe:'approx.'},
+ AMZN:{asof:'Dec 24, 2026 close',note:'Market cap approximate.',pe:'approx.'},
+ META:{asof:'Dec 24, 2026 close',note:'Up about 12% in 2026. Market cap approximate.',pe:'approx.',ytd:12},
+ AVGO:{asof:'Dec 24, 2026, approximate',note:'Daily change not sourced.',pe:'approx.'},
+ MRNA:{asof:'Dec 24, 2026 close',note:'Up about 751% in 2026 on a $29.49 start. Largest S&P 500 gainer. No dividend.',pe:'n/a',ytd:750.7},
+ LLY:{asof:'Dec 2026, approximate',note:'52-week high $1,475.25. Retatrutide beat Zepbound head-to-head on Dec 7. Dividend raised 15%.',pe:'approx.',ytd:24.9},
+ NVO:{asof:'Dec 2026, approximate',note:'Down about 24% in 2026. FDA approved Glemway in December. Price approximate.',pe:'approx.',ytd:-24.4},
+ INSM:{asof:'Dec 5, 2026 close',note:'Sanofi agreed to acquire Insmed at $175 a share, about $41B. Deal pending.',pe:'n/a'},
+ REGN:{asof:'Dec 7, 2026 close',note:'Near its 52-week high. P/E approximate.',pe:'approx.'},
+ MU:{asof:'Dec 24, 2026 close',note:'Up about 166% in 2026 on AI memory demand. Market cap and P/E approximate.',pe:'approx.',ytd:166.4},
+ AMD:{asof:'Dec 24, 2026 close',note:'Up about 125% in 2026. Market cap and P/E approximate.',pe:'approx.',ytd:124.6},
+ INTC:{asof:'Dec 24, 2026 close',note:'Market cap approximate.',pe:'n/a'},
+ DELL:{asof:'Dec 23, 2026 close',note:'Up about 194% in 2026 on AI server demand.',pe:'approx.',ytd:193.7},
+ SNDK:{asof:'Dec 24, 2026 close',note:'Up about 195% in 2026 but far below its June high of $291.88.',pe:'n/a',ytd:194.8},
+ WDC:{asof:'Dec 24, 2026, approximate',note:'Up about 112% in 2026 on the Nasdaq-100.',pe:'n/a',ytd:112},
+ STX:{asof:'Dec 24, 2026, approximate',note:'Up about 123% in 2026 on the Nasdaq-100.',pe:'n/a',ytd:123},
+ PANW:{asof:'Dec 23, 2026 intraday',note:'Record close $493.26 on Dec 21. Up about 172% in 2026. 52-week range $139.57 to $503.50.',pe:'n/a',ytd:172},
+ CRWD:{asof:'Dec 2026, approximate',note:'Up about 118% in 2026. Market cap $267.6B. Price derived from market cap.',pe:'n/a',ytd:118},
+ FTNT:{asof:'Dec 2026, approximate',note:'Up about 155% in 2026. Price derived from the Feb 24 low of $75.23 and the reported gain.',pe:'approx.',ytd:154.6},
+ OKTA:{asof:'Dec 8, 2026 close',note:'Up about 167% in 2026. Market cap approximate.',pe:'n/a',ytd:166.5},
  PLTR:{asof:'Dec 17, 2026 close',note:'52-week range $106.38 to $212.94.',pe:'approx.'},
 
 };
@@ -42,7 +84,7 @@ RAW.forEach(([sym,name,ex,ccy,price,chg,mcap,pe,div,sector,seed,ceo,cfo,blurb,vo
   // Demo lift: add 2 points to every sourced daily move (and the price with it) so the prototype shows more green
   if(chg!=null){price=+(price*(1+(chg+2)/100)/(1+chg/100)).toFixed(2);chg=+(chg+2).toFixed(2)}
   const m=META[sym]||{};
-  const c={sym,name,ex,ccy,price,chg,mcap,pe,div,sector,seed,ceo,cfo,blurb,ipo:false,recent:m.recent||null,asof:m.asof,note:m.note,peNote:m.pe,fx:FX[ccy],hue:ix};
+  const c={sym,name,ex,ccy,price,chg,mcap,pe,div,sector,seed,ceo,cfo,blurb,ipo:false,recent:m.recent||null,asof:m.asof,note:m.note,peNote:m.pe,ytd:m.ytd==null?null:m.ytd,fx:FX[ccy],hue:ix};
   const hist=m.recent?m.recent.hist:1300;c.hist=hist;
   if(m.recent){const r=m.recent;c.Y=bridge(seed*101,hist,r.px*1.18,price,vol*.5);c.Y[0]=r.px*1.18;c.Y[hist-1]=price;c.Y=Array(1300-hist).fill(c.Y[0]).concat(c.Y)}
   else c.Y=walk(seed*101,1300,vol*.55,.0004,price);
@@ -57,6 +99,56 @@ RAW.forEach(([sym,name,ex,ccy,price,chg,mcap,pe,div,sector,seed,ceo,cfo,blurb,vo
   COMP[sym]=c;
 });
 const SYMS=RAW.map(r=>r[0]);
+// Private companies: no ticker, no live price. Valuation is the last reported round (null = not disclosed). Most rows: valueaddvc, Dec 30, 2026. Biotech rows and leadership: company announcements to mid-2026, verify.
+// id,name,group,sector,hq,founded,valuation $B,last round,date,leader,blurb
+const PRIVATE_RAW=[
+['openai','OpenAI','AI','Artificial intelligence','San Francisco, CA',2015,1250,'Secondary / private round','Nov 6, 2026','Sam Altman','Maker of ChatGPT and frontier AI models.'],
+['databricks','Databricks','AI','Data and AI platform','San Francisco, CA',2013,236,'$4B round','Dec 16, 2026','Ali Ghodsi','Lakehouse data platform and AI agents for enterprises.'],
+['stripe','Stripe','Fintech','Payments','San Francisco, CA',2010,159,'Tender offer','2026','Patrick and John Collison','Payments and financial infrastructure for the internet.'],
+['blueorigin','Blue Origin','Defense and space','Space','Kent, WA',2000,140,'Private round','Dec 7, 2026','Dave Limp','Reusable New Glenn rockets and lunar landers.'],
+['waymo','Waymo','Robotics','Autonomous driving','Mountain View, CA',2009,126,'Private round','Feb 2, 2026','Tekedra Mawakana and Dmitri Dolgov','Fully driverless ride-hailing, owned by Alphabet.'],
+['revolut','Revolut','Fintech','Neobank','London, UK',2015,115,'Secondary sale','2026','Nik Storonsky','Digital bank and trading app with tens of millions of customers.'],
+['anduril','Anduril','Defense and space','Defense technology','Costa Mesa, CA',2017,90,'Private round','Oct 17, 2026','Palmer Luckey and Brian Schimpf','Autonomous systems and the Lattice defense software platform.'],
+['cognition','Cognition','AI','AI software agents','San Francisco, CA',2023,78,'$3B+ round','Dec 3, 2026','Scott Wu','Devin, an AI software engineer, and the Windsurf editor.'],
+['ramp','Ramp','Fintech','Corporate cards and spend','New York, NY',2019,78,'$3B round','Dec 16, 2026','Eric Glyman','Finance automation for corporate spend.'],
+['ripple','Ripple','Fintech','Crypto payments','San Francisco, CA',2012,50,'Private round','2026','Brad Garlinghouse','Cross-border payments and the XRP ledger.'],
+['canva','Canva','Other tech','Design software','Sydney, Australia',2013,42,'Secondary sale','2026','Melanie Perkins','Design and presentation tools for 200M+ people.'],
+['kalshi','Kalshi','Fintech','Prediction markets','New York, NY',2018,40,'$1B round','Oct 29, 2026','Tarek Mansour','US-regulated event contracts exchange.'],
+['figure','Figure AI','Robotics','Humanoid robots','San Jose, CA',2022,39,'Private round','2026','Brett Adcock','General-purpose humanoid robots for work and home.'],
+['perplexity','Perplexity','AI','AI search','San Francisco, CA',2022,35,'Private round','Dec 14, 2026','Aravind Srinivas','Answer engine with cited sources.'],
+['ssi','Safe Superintelligence','AI','Frontier AI research','Palo Alto, CA',2024,32,'Private round','2026','Ilya Sutskever','Research lab focused on safe superintelligence.'],
+['crusoe','Crusoe','AI','AI data centers','Denver, CO',2018,30.9,'Private round','2026','Chase Lochmiller','Energy-first AI cloud and data centers.'],
+['baseten','Baseten','AI','AI inference','San Francisco, CA',2019,30,'Private round','Dec 3, 2026','Tuhin Srivastava','Infrastructure for serving AI models in production.'],
+['sierra','Sierra','AI','Customer service agents','San Francisco, CA',2023,30,'Private round','2026','Bret Taylor and Clay Bavor','AI agents for customer support.'],
+['shieldai','Shield AI','Defense and space','Defense technology','San Diego, CA',2015,28.8,'Private round','2026','Ryan Tseng','Hivemind autonomy for aircraft and drones.'],
+['clickhouse','ClickHouse','Other tech','Analytics database','San Francisco, CA',2021,25,'Private round','2026','Aaron Katz','Fast open-source analytical database.'],
+['reflection','Reflection AI','AI','Open frontier models','New York, NY',2024,25,'Private round','2026','Misha Laskin','Open-weight frontier model lab.'],
+['boring','The Boring Company','Other tech','Tunneling','Austin, TX',2016,23,'Private round','2026','Steve Davis','Tunnels for urban transport.'],
+['zipline','Zipline','Robotics','Drone delivery','South San Francisco, CA',2014,21.5,'Private round','2026','Keller Rinaudo Cliffton','Autonomous drone delivery of medical supplies and goods.'],
+['etched','Etched','AI','AI chips','Cupertino, CA',2022,21,'Private round','2026','Gavin Uberti','Transformer-specific inference chips.'],
+['kraken','Kraken','Fintech','Crypto exchange','San Francisco, CA',2011,21,'Private round','2026','Arjun Sethi','Crypto trading and custody.'],
+['polymarket','Polymarket','Fintech','Prediction markets','New York, NY',2020,21,'Private round','2026','Shayne Coplan','Event prediction market.'],
+['physint','Physical Intelligence','Robotics','Robot foundation models','San Francisco, CA',2024,20.6,'Private round','2026','Karol Hausman','General-purpose AI models for robots.'],
+['cohere','Cohere','AI','Enterprise AI','Toronto, Canada',2019,20.5,'Private round','2026','Aidan Gomez','Language models for enterprises.'],
+['cyera','Cyera','Other tech','Data security','New York, NY',2021,20,'Private round','2026','Tamar Bar-Ilan','AI-native data security.'],
+['mercor','Mercor','AI','AI talent marketplace','San Francisco, CA',2023,20,'Private round','2026','Brendan Foody','Expert talent for AI training.'],
+['whatnot','Whatnot','Other tech','Live shopping','Los Angeles, CA',2019,20,'Private round','2026','Grant LaFontaine','Live-video marketplace for collectibles.'],
+['harvey','Harvey','AI','Legal AI','San Francisco, CA',2022,15.5,'Private round','2026','Winston Weinberg','AI assistant for law firms.'],
+['helion','Helion','Other tech','Fusion energy','Everett, WA',2013,15.5,'Private round','2026','David Kirtley','Pulsed fusion power plants.'],
+['skild','Skild AI','Robotics','Robot brains','Pittsburgh, PA',2023,14,'Private round','2026','Deepak Pathak','Foundation model for robots.'],
+['openevidence','OpenEvidence','Pharma and biotech','Medical AI','Miami, FL',2022,12,'Private round','2026','Daniel Nadler','AI search used by US doctors.'],
+['thinking','Thinking Machines Lab','AI','Frontier AI research','San Francisco, CA',2025,12,'Private round','2026','Mira Murati','AI research lab and products.'],
+['poolside','Poolside','AI','AI for code','Paris, France',2023,12,'Private round','2026','Jason Warner','Models for software development.'],
+['isomorphic','Isomorphic Labs','Pharma and biotech','AI drug discovery','London, UK',2021,null,'$600M round','2025','Demis Hassabis','Alphabet spin-out designing medicines with AI.'],
+['xaira','Xaira Therapeutics','Pharma and biotech','AI drug discovery','San Francisco, CA',2024,null,'$1B launch round','2024','Marc Tessier-Lavigne','AI-led drug discovery from a $1B launch.'],
+['formation','Formation Bio','Pharma and biotech','AI drug development','New York, NY',2016,null,'Private round','2025','Ben Liu','Buys and develops drug assets using AI.'],
+['insitro','insitro','Pharma and biotech','Machine learning drug discovery','South San Francisco, CA',2018,null,'Private round','2024','Daphne Koller','Machine learning and biology to find new medicines.'],
+['lila','Lila Sciences','Pharma and biotech','Autonomous science','Cambridge, MA',2023,null,'Private round','2025','Geoffrey von Maltzahn','Scientific superintelligence and autonomous labs.'],
+['chai','Chai Discovery','Pharma and biotech','AI drug discovery','San Francisco, CA',2024,null,'Private round','2025','Joshua Meier','Molecular design models for antibodies.'],
+];
+const BAY=/San Francisco|Palo Alto|Mountain View|San Jose|Cupertino|South San Francisco|Menlo Park/;
+const PRIVATE=PRIVATE_RAW.map(([id,name,grp,sector,hq,founded,val,round,date,leader,blurb],i)=>({id,name,grp,sector,hq,founded,val,round,date,leader,blurb,sv:BAY.test(hq),hue:i%12}));
+
 // Index levels: S&P 500 and Dow are Dec 18, 2026 closes; DAX and FTSE 100 are Dec 18 closes; Nikkei and Hang Seng are approximate Dec 18 levels.
 const INDICES=[['S&P 500',7301.33,1.46,31],['Dow Jones',49574.63,1.23,32],['DAX',25479,1.21,33],['Nikkei 225',60000,1.0,34],['FTSE 100',10684.83,.84,35],['Hang Seng',22006.64,.6,36]].map(([n,v,c,s])=>({n,v,c,d:bridge(s,40,v/(1+c/100),v,.003)}));
 const SESS=[['Tokyo','TSE · Nikkei 225',[[0,6]]],['Hong Kong','HKEX · Hang Seng',[[1.5,8]]],['Sydney','ASX 200',[[23,24],[0,5]]],['Frankfurt','XETRA · DAX',[[8,16.5]]],['London','LSE · FTSE 100',[[8,16.5]]],['New York','NYSE · NASDAQ',[[14.5,21]]]];
@@ -76,4 +168,4 @@ const POSTS=[
 {u:'dax_dan',t:'1h',x:'@SPCX is the only IPO on my list this month. Watching the New York open.',l:96,c:18},
 {u:'nikkei_nora',t:'3h',x:'Tokyo is the first major market to open. @NVDA is up in early trade while US futures drift.',l:143,c:22},
 {u:'divi_dave',t:'5h',x:'Dividend screen for 2027: @KO, @MCD and @JPM all pay above 2%. Compare yield and payout in the agent.',l:77,c:12}];
-export {AVC, COMP, FILES, FIRST, FX, HANDLES, INDICES, META, NEWS, POSTS, RAW, REPORTS, SESS, SYM, SYMS, TGREAL, TOP100, UMAP, USERS, bridge, gauss, mulberry, walk};
+export {AVC, BAY, COMP, FILES, FIRST, FX, HANDLES, INDICES, META, NEWS, POSTS, PRIVATE, PRIVATE_RAW, RAW, REPORTS, SESS, SYM, SYMS, TGREAL, TOP100, UMAP, USERS, bridge, gauss, mulberry, walk};

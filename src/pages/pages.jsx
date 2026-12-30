@@ -5,6 +5,7 @@ import {Ago, Avatar, CoLogo, Icon, P} from '../components/icons';
 import {Bars, Donut, LineChart, Spark, TargetRange} from '../components/charts';
 import {useS} from '../lib/context';
 import {Chip, Inline, ViewSwitch, WORKFLOWS, plan} from '../components/chat';
+import {Screens, Startups, TopPerformers} from '../components/discover';
 import {CoCell, Empty, PriceCell, Sec, Sponsored} from '../components/ui';
 import {Settings, up} from '../components/shell';
 import {AUTH} from '../lib/auth';
@@ -26,7 +27,8 @@ function MiniTable({syms}){const {go}=useS();if(!syms.length)return <Empty compa
 function Markets(){const S=useS();const {go,sub,setSub,openTrade,askAgent}=S;const [ex,setEx]=useState('All');const exs=['All','NASDAQ','NYSE','XETRA','TSE','LSE','Euronext','HKEX','ASX'];
   const list=SYMS.filter(s=>ex==='All'||COMP[s].ex===ex);
   return <div className="in-page"><div className="row wrap"><h1>Markets</h1><span className="sp"/><span className="tag pos"><span className="dot"/> 24h markets · quotes as of 5 mins ago</span></div>
-    <div className="tabs">{['Stocks','Research','Hub Network'].map(t=><button key={t} className={sub===t?'on':''} onClick={()=>setSub(t)}>{t}</button>)}</div>
+    <div className="tabs">{['Stocks','Top performers','Good buys','Startups','Research','Hub Network'].map(t=><button key={t} className={sub===t?'on':''} onClick={()=>setSub(t)}>{t}</button>)}</div>
+    {sub==='Top performers'&&<TopPerformers/>}{sub==='Good buys'&&<Screens/>}{sub==='Startups'&&<Startups/>}
     {sub==='Stocks'&&<><div className="row wrap">{exs.map(e=><button key={e} className={'chip'+(ex===e?' on':'')} onClick={()=>setEx(e)}>{e}</button>)}<button className={'chip'+(ex==='IPO'?' on':'')} onClick={()=>setEx('IPO')}>Recent IPOs</button></div>
       {ex!=='IPO'&&!list.length?<Empty icon="globe" title={'No tracked companies on '+ex+' yet'} text="This prototype follows a short list of companies. Show all exchanges or ask the agent to cover this one." action="Show all" onAction={()=>setEx('All')} sec="Ask the agent" onSec={()=>askAgent('Add coverage for '+ex)}/>:<div className="card scroll" style={{padding:0}}><table className="tbl"><thead><tr><th>Company</th><th>Exchange</th><th>Price</th><th>Mkt cap</th><th>P/E</th><th>1D</th><th></th></tr></thead><tbody>
       {(ex==='IPO'?['ANT','SPCX']:list).map(s=>{const c=COMP[s];return <tr key={s} className="k" onClick={()=>go('terminal',{sym:s})}><td><CoCell c={c}/></td><td>{c.ex}</td><td><PriceCell c={c}/></td><td className="num">{cap(c.mcap)}</td><td className="num">{c.pe?c.pe.toFixed(1):'n/a'}</td><td><Spark data={c.ipo?[1,1.02,1.01,1.04]:c.D1} w={72} h={26}/></td>
