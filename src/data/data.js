@@ -158,9 +158,14 @@ const FIRST=['Ren','Mina','Dan','Nora','Vik','Tess','Mei','Dave','Ivy','Ben','Ke
 const USERS=HANDLES.slice(0,100).concat([]).length?(()=>{const out=[];for(let i=0;i<100;i++){const r=mulberry(500+i);const h=HANDLES[i];out.push({rank:i+1,handle:h,name:FIRST[(i*7)%40]+' '+String.fromCharCode(65+(i*3)%26)+'.',sid:String(100000+Math.floor(r()*900000)),ret:+(186-i*1.45+r()*6).toFixed(1),win:Math.round(78-i*.22+r()*4),fol:Math.round(24000/(1+i*.35)+r()*400),cop:Math.round(5200/(1+i*.4)+r()*60),risk:2+Math.floor(r()*7),hue:i,founder:i<6||i%17===0,power:i<14||i%9===4,aum:Math.round((4200000/(1+i*.18)+r()*90000)/1000)*1000,tpm:Math.round(310/(1+i*.07)+r()*18),prem:i%3!==2,bio:['Global macro, 24h watcher.','Dividend growth and quality compounders.','Semis and AI supply chain.','Event-driven, earnings plays.','Long-only, concentrated.'][i%5]})}return out})():[];
 // Leaderboard returns follow the six league bands (pyramid: few Diamond, many Green). Named demo profiles are spread across every league.
 (()=>{const bands=[[6,230,155],[8,148,103],[16,98,53],[25,49,27],[30,24,3.5],[15,2,-4]];let i=0;bands.forEach(([n,hi,lo])=>{for(let k=0;k<n;k++,i++){const r=mulberry(900+i);USERS[i].ret=+(hi-(hi-lo)*(n>1?k/(n-1):0)+(k&&k<n-1?(r()-.5)*1.2:0)).toFixed(1)}});
- const NAMED=[[0,'Neos','neos_nx'],[2,'Tyler','tyler_ltd'],[5,'Ty','ty_theta'],[9,'Simon','simon_sigma'],[13,'Kelly','kelly_carry'],[19,'Molly','molly_margin'],[27,'Ken','ken_kappa'],[35,'Peter','peter_pivot'],[44,'Kim','kim_quant'],[52,'Snir','snir_swing'],[61,'Ali','ali_arb'],[70,'Saide','saide_spread'],[78,'Randal','randal_range'],[88,'Warren','warren_value'],[95,'Lucida','lucida_liquid']];
+ const NAMED=[[0,'Neos','neos_nx'],[2,'Tyler','tyler_ltd'],[5,'Ty','ty_theta'],[9,'Simon','simon_sigma'],[13,'Kelly','kelly_carry'],[19,'Molly','molly_margin'],[27,'Ken','ken_kappa'],[35,'Peter','peter_pivot'],[44,'Kim','kim_quant'],[52,'Snir','snir_swing'],[61,'Ali','ali_arb'],[70,'Saide','saide_spread'],[78,'Randal','randal_range'],[88,'Warren','warren_value'],[95,'Lucida','lucida_liquid'],
+  [3,'Nina','nina_nav'],[11,'Omar','omar_orbit'],[23,'Priya','priya_pips'],[48,'Leo','leo_ledger'],[66,'Zara','zara_zen']];   // 20 named demo profiles in total
  NAMED.forEach(([k,n,h],j)=>{USERS[k].handle=h;USERS[k].name=n+' '+String.fromCharCode(65+(j*5)%26)+'.';USERS[k].pub=true});
- USERS.sort((a,b)=>b.ret-a.ret).forEach((u,k)=>u.rank=k+1)})();
+ USERS.sort((a,b)=>b.ret-a.ret).forEach((u,k)=>u.rank=k+1);
+ // Demo socials: named profiles get all four, the rest a random subset (seeded, so stable)
+ const named=new Set(NAMED.map(x=>x[2]));
+ USERS.forEach(u=>{const r=mulberry(parseInt(u.sid,10)),all=named.has(u.handle),h=u.handle,sl=h.replace(/_/g,'-');
+  u.demo=true;u.socials={linkedin:all||r()<.45?'https://www.linkedin.com/in/'+sl:'',x:all||r()<.7?h.replace(/_/g,'').slice(0,15):'',telegram:all||r()<.35?(h.length>=5?h:h+'_tg').slice(0,32):'',discord:all||r()<.3?h.replace(/[^a-z0-9_]/g,'').slice(0,32):''}})})();
 const UMAP={};USERS.forEach(u=>UMAP[u.handle]=u);
 const AVC=['#000','#276ef1','#077f45','#7356bf','#e11900','#c26a00','#1f6a7a','#4b4b4b'];
 const NEWS=[

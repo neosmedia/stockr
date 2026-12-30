@@ -1,6 +1,6 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
-import {COMP, SYM} from '../data/data';
-import {Hub} from '../pages/pages';
+import {COMP, SYM, SYMS, mulberry} from '../data/data';
+import {Hub, streakFor} from '../pages/pages';
 import {up} from '../components/shell';
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const price=c=>SYM[c.ccy]+fmt(c.price,c.price>=1000?0:2);
@@ -17,6 +17,25 @@ const LEAGUES=[
  {k:'diamond',n:'Diamond',min:151,rng:'151% or more',ic:'lgDiamond',col:'#1b86f0',note:'The top of the ladder'}];
 const leagueOf=ret=>{let i=0;LEAGUES.forEach((l,j)=>{if((ret||0)>=l.min)i=j});return i};
 const rp=n=>(n>=0?'+':'−')+Math.abs(n).toFixed(1)+'%';
+// ---- History: one timeline of everything a trader did: buys, sells (with realized %) and rewards (streaks, league promotions, join bonus).
+// Fake traders get a deterministic, randomized history seeded by their Stockr ID, so it is stable between visits. Live users read their own fills.
+const TODAY=new Date(2026,11,30);
+const dayLabel=(ago,min)=>{const d=new Date(TODAY);d.setDate(d.getDate()-ago);return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+(min==null?'':' · '+String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0'))};
+const HIST={};
+function historyFor(u){
+  if(HIST[u.handle])return HIST[u.handle];
+  const r=mulberry(parseInt(u.sid,10)||7);const ev=[];let id=0;const w=(u.win||60)/100;
+  const add=(ago,min,o)=>ev.push({id:u.handle+(id++),ago,min,d:dayLabel(ago,min),...o});
+  const n=14+Math.floor(r()*16);
+  for(let k=0;k<n;k++){
+    const sym=SYMS[Math.floor(r()*SYMS.length)],c=COMP[sym];const px=+(c.price*(.85+r()*.3)).toFixed(2);
+    const qty=Math.max(1,Math.round((60+r()*320)/(px*c.fx)));const ago=1+Math.floor(r()*88),min=Math.floor(r()*1440);
+    add(ago,min,{t:'buy',sym,qty,px});
+    if(r()<.55){const pl=r()<w?+(1+r()*14).toFixed(1):-+(1+r()*8).toFixed(1);add(Math.max(0,ago-1-Math.floor(r()*18)),Math.floor(r()*1440),{t:'sell',sym,qty,px:+(px*(1+pl/100)).toFixed(2),plPct:pl})}}
+  const st=streakFor(u,false);[7,14,30,60].forEach(m=>{if(m<=st.best)add(Math.floor(r()*80),Math.floor(r()*1440),{t:'reward',title:m+'-day streak',detail:'Streak badge earned'})});
+  const lg=leagueOf(u.ret);for(let i=1;i<=lg;i++)add(Math.floor(r()*70),Math.floor(r()*1440),{t:'reward',title:'Promoted to '+LEAGUES[i].n,detail:'Return reached '+LEAGUES[i].rng.replace(' or more','+')});
+  add(95+Math.floor(r()*60),Math.floor(r()*1440),{t:'reward',title:'Joined Stockr',detail:'$1,000 simulated cash credited'});
+  ev.sort((a,b)=>a.ago-b.ago||a.min-b.min);return HIST[u.handle]=ev}
 // Socials: validate and normalise. Returns {v:value to store or '', err}.
 const SOCIALS=[
  {k:'linkedin',db:'linkedin',l:'LinkedIn URL',ph:'https://www.linkedin.com/in/yourname',ic:'link',url:v=>v},
@@ -44,4 +63,4 @@ function findSyms(t){const out=[];const add=s=>{if(COMP[s]&&!out.includes(s))out
   (t.match(/@[A-Za-z0-9]+/g)||[]).forEach(m=>add(m.slice(1).toUpperCase()));
   const names={nvidia:'NVDA',microsoft:'MSFT',mcdonald:'MCD',coca:'KO',jpmorgan:'JPM',anthropic:'ANT',spacex:'SPCX',palantir:'PLTR'};
   const l=t.toLowerCase();Object.keys(names).forEach(k=>{if(l.includes(k))add(names[k])});return out}
-export {DAYS, LEAGUES, MON, SIM_START, SOCIALS, cap, cleanSocial, dir, dv, findSyms, fmt, labelAt, leagueOf, pct, pe1, price, rangeData, ret1y, rp, usd};
+export {DAYS, HIST, LEAGUES, MON, SIM_START, SOCIALS, TODAY, cap, cleanSocial, dayLabel, dir, dv, findSyms, fmt, historyFor, labelAt, leagueOf, pct, pe1, price, rangeData, ret1y, rp, usd};
