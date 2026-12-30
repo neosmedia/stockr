@@ -4,8 +4,8 @@ import {cap, dir, fmt, pct, price, rp, usd} from '../lib/helpers';
 import {Avatar, CoLogo, Icon, P, Wordmark} from './icons';
 import {Bars} from './charts';
 import {useS} from '../lib/context';
-import {Block, Chat, plan} from './chat';
-import {Screens} from './discover';
+import {Block, Chat, desk, plan} from './chat';
+import {Screens, Startups} from './discover';
 import {AdvertiseForm} from './advertise';
 import {Empty} from './ui';
 import {CopyTradeForm, Hub, ImportTrades, Markets, OrderTicket, Portfolio, Premium, Profile, Terminal, Trending, Watchlist} from '../pages/pages';
@@ -180,6 +180,10 @@ const SET=[
   {k:'2fa',l:'Two-factor authentication',h:'Required for trading and withdrawals',c:'tog',d:true},
   {k:'passkey',l:'Passkeys',c:'btn',b:'Add passkey',m:'Prototype: passkeys not wired'},
   {k:'loginalert',l:'Alert me about new sign-ins',c:'tog',d:true}]},
+ {t:'Bot protection',r:[
+  {k:'human',l:'Human verification',h:'Checked at sign-up and re-checked on unusual activity',c:'btn',b:'Verified',m:'You are verified as a human'},
+  {k:'limits',l:'Rate limits',h:'Orders, chat and code requests are throttled to stop scripts',c:'text',d:'10 orders and 12 chats a minute'},
+  {k:'flags',l:'Spam and bot reports',h:'Reported accounts are hidden from the leaderboard while under review',c:'btn',b:'How it works',m:'Reports go to a moderator queue (prototype)'}]},
  {t:'Sessions',r:[
   {c:'list',rows:[['MacBook Pro · Vancouver','This device','Current'],['iPhone · Vancouver','Active 2 hours ago','Sign out'],['Chrome · Frankfurt','Active 3 days ago','Sign out']]},
   {k:'timeout',l:'Sign out after inactivity',c:'sel',o:['15 minutes','1 hour','8 hours','Never'],d:'1 hour'},
@@ -278,12 +282,12 @@ function Settings(){const S=useS();const {me,premium,openPremium,theme,toast,go}
    Each item mirrors a board in the Stockr design canvas.
    ===================================================================== */
 const JUMPS=[
- ['Onboarding',[['Log in',S=>S.jumpOnb('login')],['1 Sign up',S=>S.jumpOnb(0)],['1b One-time code',S=>S.jumpOnb('otp')],['1c One-time code: wrong code error',S=>S.jumpOnb('otp-err')],['2 Profile and Stockr ID',S=>S.jumpOnb(1)],['3 Interests',S=>S.jumpOnb(2)],['4 Plan',S=>S.jumpOnb(3)],['5 Choose agent workflows',S=>S.jumpOnb(4)]]],
- ['Home and agent',[['Home: Chat view',S=>{S.setMsgs([]);S.go('home')}],['Home: Dashboard view',S=>{S.go('home');S.setMode('panel')}],['Agent chat: compare two companies',S=>{S.setMsgs([]);S.go('home');setTimeout(()=>S.send('Compare NVDA and MCD on one chart'),60)}]]],
+ ['Onboarding',[['Log in',S=>S.jumpOnb('login')],['1 Sign up (with human check)',S=>S.jumpOnb(0)],['1b One-time code',S=>S.jumpOnb('otp')],['1c One-time code: wrong code error',S=>S.jumpOnb('otp-err')],['2 Profile and Stockr ID',S=>S.jumpOnb(1)],['3 Interests',S=>S.jumpOnb(2)],['4 Plan',S=>S.jumpOnb(3)],['5 Choose agent workflows',S=>S.jumpOnb(4)],['Legal: Terms of Use',S=>S.openLegal('terms')],['Legal: Privacy Policy',S=>S.openLegal('privacy')],['Advertise: add your company',S=>S.setModal({t:'advertise'})]]],
+ ['Home and agent',[['Home: Chat view',S=>{S.setMsgs([]);S.go('home')}],['Home: Dashboard view',S=>{S.go('home');S.setMode('panel')}],['Agent chat: compare two companies',S=>{S.setMsgs([]);S.go('home');setTimeout(()=>S.send('Compare NVDA and MCD on one chart'),60)}],['Agent: market wrap',S=>{S.setMsgs([]);S.go('home');setTimeout(()=>S.send('How is the market today?'),60)}],['Agent: desk read on a setup',S=>{S.setMsgs([]);S.go('home');setTimeout(()=>S.send('Should I buy AMD?'),60)}],['Agent: levels and trend',S=>{S.setMsgs([]);S.go('home');setTimeout(()=>S.send('Show me the levels on NVDA'),60)}],['Agent: size a trade',S=>{S.setMsgs([]);S.go('home');setTimeout(()=>S.send('How should I size a trade on MU?'),60)}],['Agent: valuation vs sector',S=>{S.setMsgs([]);S.go('home');setTimeout(()=>S.send('Is NVDA expensive against its sector?'),60)}]]],
  ['Terminal',[['Compare two companies and trade',S=>S.go('terminal',{sym:'MCD',cmp:'NVDA'})],['Marketplace: order book and orders',S=>S.go('terminal',{sym:'NVDA',tab:'Orders'})],['Recent IPO with price targets',S=>S.go('terminal',{sym:'ANT',tab:'Forecast'})]]],
- ['Markets and portfolio',[['Markets',S=>S.go('markets')],['Watchlist',S=>S.go('watchlist')],['Portfolio',S=>S.go('portfolio')],['Portfolio: import trades',S=>{S.go('portfolio');setTimeout(()=>S.setModal({t:'import'}),80)}],['Trending',S=>S.go('trending')],['Trade ticket',S=>{S.go('terminal',{sym:'NVDA'});S.openTrade('NVDA','buy')}]]],
- ['Community',[['Hub: Feed',S=>S.go('hub',{tab:'Feed'})],['Hub: Leaderboard and copy trades',S=>S.go('hub',{tab:'Leaderboard'})],['Profile',S=>S.openProfile('alpha_ren')],['Stockr Premium',S=>{S.go('markets');S.openPremium('Menu')}]]],
- ['Settings',[['Trading defaults',S=>S.go('settings',{sec:'trading'})],['Alerts and notifications',S=>S.go('settings',{sec:'alerts'})],['Charts and indicators',S=>S.go('settings',{sec:'charts'})],['Saved workspaces',S=>S.go('settings',{sec:'layout'})],['Command bar and shortcuts',S=>S.go('settings',{sec:'keys'})]]],
+ ['Markets and portfolio',[['Markets',S=>S.go('markets')],['Watchlist',S=>S.go('watchlist')],['Portfolio',S=>S.go('portfolio')],['Portfolio: import trades',S=>{S.go('portfolio');setTimeout(()=>S.setModal({t:'import'}),80)}],['Trending',S=>S.go('trending')],['Trade ticket (quick % and planned stop)',S=>{S.go('terminal',{sym:'NVDA'});S.openTrade('NVDA','buy')}],['Markets: sortable columns',S=>S.go('markets')],['Top performers',S=>S.go('markets',{sub:'Top performers'})],['Good buys (screens)',S=>S.go('markets',{sub:'Good buys'})],['Startups',S=>S.go('markets',{sub:'Startups'})]]],
+ ['Community',[['Hub: Feed',S=>S.go('hub',{tab:'Feed'})],['Hub: Leaderboard and copy trades',S=>S.go('hub',{tab:'Leaderboard'})],['Profile',S=>S.openProfile('alpha_ren')],['Profile: Tyler, Iridium (history and winning trades)',S=>S.openProfile('tyler_ltd')],['Stockr Premium',S=>{S.go('markets');S.openPremium('Menu')}]]],
+ ['Settings',[['Trading defaults',S=>S.go('settings',{sec:'trading'})],['Alerts and notifications',S=>S.go('settings',{sec:'alerts'})],['Charts and indicators',S=>S.go('settings',{sec:'charts'})],['Saved workspaces',S=>S.go('settings',{sec:'layout'})],['Command bar and shortcuts',S=>S.go('settings',{sec:'keys'})],['Security and bot protection',S=>S.go('settings',{sec:'security'})],['Billing and Premium',S=>S.go('settings',{sec:'billing'})]]],
  ['Look',[['Light mode',S=>S.setTheme('light')],['Dark mode',S=>S.setTheme('dark')]]]];
 function ScreensMenu(){const S=useS();const [open,setOpen]=useState(false);const [hidden,setHidden]=useState(false);
   useEffect(()=>{if(!open)return;const k=e=>{if(e.key==='Escape')setOpen(false)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[open]);

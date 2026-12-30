@@ -11,9 +11,9 @@ const rowToMe=(r,u)=>({...blankMe(),name:(r&&r.name)||(u&&u.user_metadata&&(u.us
 const AUTH={
   live:!!SB,
   // Email a 6-digit code. login=true only allows existing accounts.
-  async sendCode(email,login){
+  async sendCode(email,login,token){
     if(!SB)return {ok:true};
-    const {error}=await SB.auth.signInWithOtp({email,options:{shouldCreateUser:!login}});
+    const {error}=await SB.auth.signInWithOtp({email,options:{shouldCreateUser:!login,...(token&&!String(token).startsWith('demo-')?{captchaToken:token}:{})}});
     if(!error)return {ok:true};
     const m=error.message||'';
     return {ok:false,error:/not allowed|not found|signups/i.test(m)?'No account found for that email. Create an account instead.':/rate|seconds|too many|limit/i.test(m)?'Too many requests. Wait a minute and try again.':'We could not send the code. Check the email and try again.'}},

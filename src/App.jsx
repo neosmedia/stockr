@@ -4,12 +4,15 @@ import {SIM_START, cap, dv, fmt, pct, pe1, price, rp, usd} from './lib/helpers';
 import {Icon, P, Wordmark} from './components/icons';
 import {Ctx} from './lib/context';
 import {Chat, plan, planSmart} from './components/chat';
+import {LegalPage} from './components/legal';
+import {SHIELD} from './components/shield';
 import {Footer} from './components/advertise';
 import {HomePanel, Hub, Markets, Portfolio, Premium, Profile, Terminal, Trending, Watchlist, applyTrades} from './pages/pages';
 import {Modals, ScreensMenu, Settings, Sidebar, Tape, TopBar} from './components/shell';
 import {AUTH, blankMe, rowToMe} from './lib/auth';
 import {Onboarding} from './pages/onboarding';
 function App(){
+  const [legal,setLegal]=useState(null);   // 'terms' | 'privacy' | null: full-page legal view over everything
   const [stage,setStage]=useState('onb');const [onbStep,setOnbStep]=useState(0);const [booting,setBooting]=useState(AUTH.live);
   const [theme,setThemeS]=useState(()=>{try{return document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){return 'light'}});
   const setTheme=t=>{setThemeS(t);document.documentElement.dataset.theme=t};
@@ -42,7 +45,7 @@ function App(){
   const openProfile=h=>{setModal(null);go('profile',{user:h})};
   const toggleWatch=s=>{const had=watch.includes(s);setWatch(had?watch.filter(x=>x!==s):[...watch,s]);toast(had?'Removed '+s+' from watchlist':'Added '+s+' to watchlist')};
   const toggleFav=s=>setFav(fav.includes(s)?fav.filter(x=>x!==s):[...fav,s]);
-  const trade=(sym,qty,p,side,meta)=>{const c=COMP[sym];const val=qty*p*c.fx;const hh=holdings[sym];const pl=side==='sell'&&hh?(p-hh.avg)*qty*c.fx:null;const plPct=side==='sell'&&hh&&hh.avg?(p/hh.avg-1)*100:null;
+  const trade=(sym,qty,p,side,meta)=>{const lim=SHIELD.rate('order',10,60000);if(!lim.ok){toast('Slow down: too many orders. Try again in '+lim.wait+'s');return}const c=COMP[sym];const val=qty*p*c.fx;const hh=holdings[sym];const pl=side==='sell'&&hh?(p-hh.avg)*qty*c.fx:null;const plPct=side==='sell'&&hh&&hh.avg?(p/hh.avg-1)*100:null;
     setFills(f=>[{id:'f'+idc.current++,d:'Today',sym,side,qty,px:p,src:meta?meta.src:'order',from:meta&&meta.from,pl,plPct},...f]);if(pl!=null)setRealPL(x=>x+pl);
     if(side==='buy'){const h=holdings[sym]||{sh:0,avg:0};setHoldings({...holdings,[sym]:{sh:h.sh+qty,avg:(h.sh*h.avg+qty*p)/(h.sh+qty)}});setCash(cash-val);toast(`Bought ${qty} ${sym} at ${SYM[c.ccy]}${fmt(p)}`)}
     else{const h=holdings[sym];const left=h.sh-qty;const n={...holdings};if(left<=0)delete n[sym];else n[sym]={...h,sh:left};setHoldings(n);setCash(cash+val);toast(`Sold ${qty} ${sym} at ${SYM[c.ccy]}${fmt(p)}`)}};
@@ -60,7 +63,7 @@ function App(){
   const agentContext=(sy,a)=>(sy||[]).slice(0,3).map(q=>{const c=COMP[q];return `${q} ${c.name}: price ${price(c)}, day ${pct(c.chg)}${c.ytd!=null?', 2026 YTD '+pct(c.ytd):''}, market cap ${cap(c.mcap)}, P/E ${pe1(c)}, dividend yield ${dv(c)}, sector ${c.sector}, CEO ${c.ceo}. ${c.blurb}`}).join('\n')+`\nUser simulated account: cash ${usd(a.cash)}, realized return ${rp(a.simRet)}, positions: ${Object.keys(a.holdings).join(', ')||'none'}.`;
   // Agent turn: plan locally (grounded in Stockr data), animate the work steps, then stream the answer. In live mode a real LLM
   // writes the opening paragraph (AUTH.agent); if it is slow or fails we fall back to the local text, so the chat never hangs.
-  const send=text=>{const id=idc.current++;const lastAi=[...msgs].reverse().find(m=>m.role==='ai'&&m.syms&&m.syms.length);
+  const send=text=>{const lim=SHIELD.rate('chat',12,60000);if(!lim.ok){toast('You are sending messages very fast. Try again in '+lim.wait+'s');return}const id=idc.current++;const lastAi=[...msgs].reverse().find(m=>m.role==='ai'&&m.syms&&m.syms.length);
     const p=planSmart(text,{last:lastAi&&lastAi.syms,focus:route.page==='terminal'?(route.sym||'MCD'):null,holdings,cash,simRet,name:me.name});const t0=Date.now();
     const llm=AUTH.live?Promise.race([AUTH.agent({text,history:msgs.slice(-8).map(m=>({role:m.role==='u'?'user':'assistant',text:m.role==='u'?m.text:(m.blocks.find(b=>b.t==='p')||{}).x||''})),syms:p.syms,context:agentContext(p.syms,{cash,simRet,holdings})}),new Promise(r=>setTimeout(()=>r(null),9000))]).catch(()=>null):null;
     setMsgs(m=>[...m,{id:'u'+id,role:'u',text},{id:'a'+id,role:'ai',prompt:text,steps:p.steps,blocks:p.blocks,follow:p.follow,syms:p.syms,fresh:true,stepIdx:0,shown:0,phase:'think',secs:0}]);
@@ -75,13 +78,14 @@ function App(){
   const act=a=>{if(a.type==='term')go('terminal',{sym:a.sym,cmp:a.cmp,tab:a.tab});else if(a.type==='watch'){const add=a.syms.filter(s=>!watch.includes(s));setWatch([...watch,...add]);toast(add.length?'Added '+add.join(', ')+' to watchlist':'Already on your watchlist')}else if(a.type==='trade')openTrade(a.sym,a.side);else if(a.type==='page')go(a.page);else toast(a.m||'Done')};
   useEffect(()=>{const k=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();setModal({t:'search'})}if(e.key==='Escape')setModal(null)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[]);
   const S={me,setMe,logout,premium,setPremium,route,go,mode,setMode,dock,setDock,collapsed,setCollapsed,sub,setSub,hubTab,setHubTab,watch,fav,toggleWatch,toggleFav,holdings,cash,realPL,simRet,copyTrade,fastForward,acct,setAcct,copied,posts,modal,msgs,theme,setTheme,fills,orders,addOrder,cancelOrder,importTrades,
-    jumpOnb:null,toast,trade,openTrade,openPremium,startCopy,confirmCopy,addPost,send,askAgent,act,openProfile,closeModal:()=>setModal(null),openSearch:()=>setModal({t:'search'}),openGift:()=>setModal({t:'gift'})};
+    jumpOnb:null,toast,trade,openTrade,openPremium,startCopy,confirmCopy,addPost,send,askAgent,act,openProfile,closeModal:()=>setModal(null),openSearch:()=>setModal({t:'search'}),openGift:()=>setModal({t:'gift'}),openLegal:setLegal};
   /* Screen jumper helpers: restart onboarding at any step, or leave it with a demo profile filled in */
   const demo=m=>({...m,name:m.name||'Alex Morgan',handle:m.handle||'alex_morgan',bio:m.bio||'',hue:m.hue==null?2:m.hue});
   S.jumpOnb=n=>{setMe(demo);setModal(null);setOnbStep(n);setStage('onb')};S.setMsgs=setMsgs;S.setModal=setModal;
   const goApp=fn=>{if(stage==='onb'){setMe(demo);setStage('app')}setModal(null);fn()};
   const SJ={...S,go:(...a)=>goApp(()=>go(...a)),openPremium:(...a)=>goApp(()=>openPremium(...a)),openTrade:(...a)=>goApp(()=>openTrade(...a)),openProfile:(...a)=>goApp(()=>openProfile(...a)),send:(...a)=>goApp(()=>send(...a))};
   if(booting)return <div role="status" aria-label="Loading" style={{display:'grid',placeItems:'center',minHeight:'100vh'}}><Wordmark size={34}/></div>;
+  if(legal)return <Ctx.Provider value={S}><LegalPage doc={legal} setDoc={setLegal} signedIn={stage==='app'}/></Ctx.Provider>;
   if(stage==='onb')return <Ctx.Provider value={S}><Onboarding key={onbStep} setModal={setModal} start={onbStep} me={me} setMe={u=>setMe(u)} setPremium={setPremium} onAuthed={routeAuth} onDone={()=>{setMe(demo);setStage('app')}}/><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t:'none'}/>{toastMsg&&<div className="toast"><Icon n="check" s={16}/>{toastMsg}</div>}</Ctx.Provider>;
   const pg=route.page;const ctxSym=pg==='terminal'?(route.sym||'MCD'):null;
   const Page=pg==='home'?HomePanel:pg==='markets'?Markets:pg==='terminal'?Terminal:pg==='watchlist'?Watchlist:pg==='portfolio'?Portfolio:pg==='trending'?Trending:pg==='hub'?Hub:pg==='profile'?Profile:pg==='settings'?Settings:HomePanel;

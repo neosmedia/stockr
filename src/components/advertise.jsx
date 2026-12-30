@@ -2,17 +2,18 @@ import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createCon
 import {cleanSocial, price} from '../lib/helpers';
 import {Icon} from './icons';
 import {useS} from '../lib/context';
+import {HumanCheck, SHIELD, useShield} from './shield';
 import {PaymentForm} from './payment';
 import {Sponsored} from './ui';
 import {Trending} from '../pages/pages';
 import {up} from './shell';
 import {AUTH} from '../lib/auth';
-function Footer(){const {setModal,go}=useS();return <footer className="foot"><button className="btn xs out" onClick={()=>setModal({t:'advertise'})}><Icon n="spark" s={12}/>Advertise</button><span className="muted">Stockr · Illustrative data. Not investment advice.</span></footer>}
+function Footer(){const {setModal,go,openLegal}=useS();return <footer className="foot"><button className="btn xs out" onClick={()=>setModal({t:'advertise'})}><Icon n="spark" s={12}/>Advertise</button><span className="muted">Stockr · Illustrative data. Not investment advice.</span><span className="sp"/><span className="muted" style={{fontSize:12}}><button className="legal-link" onClick={()=>openLegal('terms')}>Terms</button> · <button className="legal-link" onClick={()=>openLegal('privacy')}>Privacy</button></span></footer>}
 const AD_PACKS=[['featured','Featured company showcase'],['promoted','Promoted profile'],['sponsored','Sponsored slot in Trending']];
 function AdvertiseForm({close}){const {toast,me}=useS();
   const [f,setF]=useState({company:'',symbol:'',price:'',target:'',website:'',linkedin:'',x:'',telegram:'',discord:'',email:me.email||'',pack:'featured',pitch:'',ok:false});
   const [er,setEr]=useState({});const [busy,setBusy]=useState(false);const [done,setDone]=useState(false);const [fail,setFail]=useState('');const [pay,setPay]=useState(false);const [clean,setClean]=useState(null);
-  const set=(k,v)=>setF(o=>({...o,[k]:v}));
+  const set=(k,v)=>setF(o=>({...o,[k]:v}));const sh=useShield();
   const num=v=>{const n=parseFloat(String(v).replace(/[$,\s]/g,''));return isFinite(n)&&n>0?n:null};
   const submit=async()=>{const e={};const v={...f};
     if(!v.company.trim())e.company='Enter your company name.';
@@ -23,7 +24,9 @@ function AdvertiseForm({close}){const {toast,me}=useS();
     ['linkedin','x','telegram','discord'].forEach(k=>{if(v[k].trim()){const r=cleanSocial(k,v[k]);if(r.err)e[k]=r.err;else v[k]=r.v}});
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email.trim()))e.email='Enter an email we can reply to.';
     if(v.target&&!v.ok)e.ok='Confirm this before you submit.';
+    if(SHIELD.links(v.pitch)>2)e.pitch='Use at most 2 links in the pitch. Add your website and socials in their own fields.';
     setEr(e);if(Object.keys(e).length)return;
+    const bad=sh.check();if(bad){setFail(bad);return}const lim=SHIELD.rate('ad',3,3600000);if(!lim.ok){setFail('You have sent several requests. Try again in '+Math.ceil(lim.wait/60)+' minutes.');return}
     if(AUTH.live&&!(await AUTH.session())){setFail('Create a free account or log in first, then add your company.');return}
     setFail('');setClean(v);setPay(true)};   // valid: go to the $19.95 payment screen. The request is only sent once payment succeeds (or at Stripe hand-off in live mode).
   const send=async()=>{const v=clean;
@@ -43,6 +46,7 @@ function AdvertiseForm({close}){const {toast,me}=useS();
     <div><label className="l" htmlFor="ad-pack">What do you want to run?</label><select id="ad-pack" className="in" value={f.pack} onChange={e=>set('pack',e.target.value)}>{AD_PACKS.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select></div>
     {fld('pitch','One line about your company',{opt:1,area:1,span:1,ph:'What you do and who it is for'})}</div>
    <div><label className="row" style={{gap:10,alignItems:'flex-start',cursor:'pointer'}}><input type="checkbox" checked={f.ok} onChange={e=>set('ok',e.target.checked)} style={{marginTop:3}}/><span style={{fontSize:13}}>The projected price is my own estimate, not Stockr advice. It will be shown as a sponsored estimate with this label.</span></label>{er.ok&&<div className="neg" role="alert" style={{fontSize:12,marginTop:4}}>{er.ok}</div>}</div>
+   {sh.Trap}<HumanCheck onChange={sh.setHuman} compact/>
    {fail&&<div className="neg" role="alert">{fail}</div>}
    <div className="row"><span className="muted sp" style={{fontSize:12}}>$19.95 one-time. Refunded if not approved.</span><button className="btn out" onClick={close}>Cancel</button><button className="btn pri" disabled={busy} onClick={submit}>Continue to payment</button></div></div>}
 export {AD_PACKS, AdvertiseForm, Footer};

@@ -2,7 +2,9 @@ import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createCon
 import {AVC, COMP, HANDLES, SYM, SYMS, TOP100} from '../data/data';
 import {fmt, pct, price} from '../lib/helpers';
 import {Avatar, Icon, Wordmark} from '../components/icons';
+import {useS} from '../lib/context';
 import {Inline, Progress, WORKFLOWS, plan} from '../components/chat';
+import {HumanCheck, SHIELD, useShield} from '../components/shield';
 import {PaymentForm} from '../components/payment';
 import {Hub, Markets, Premium, Profile, Terminal} from './pages';
 import {up} from '../components/shell';
@@ -21,10 +23,17 @@ function LiveQuotes({count=4}){
     return <div key={s} className="row" style={{padding:'12px 0',borderTop:'1px solid #2a2a2a'}}><b className="sp" title={c.name}>{s}</b><span className="mono" style={{color:'#8f8f8f'}}>{c.ex}</span>
       <span key={tick} className={'mono lq'+(mv[s]>0?' up':mv[s]<0?' dn':'')} style={{width:90,textAlign:'right'}}>{SYM[c.ccy]}{fmt(q[s])}</span>
       <span className="mono" style={{width:70,textAlign:'right',color:ch>=0?'#1ed760':'#ff6a5c'}}>{pct(ch)}</span></div>})}</div>}
-function TypedHead({lines}){const full=lines.join('\n');const reduce=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;const [n,setN]=useState(reduce?full.length:0);
-  useEffect(()=>{if(n>=full.length)return;const id=setTimeout(()=>setN(n+1),n===0?600:(full[n-1]==='.'?320:64));return()=>clearTimeout(id)},[n]);
+// Headline that types one set of lines, holds, fades out, then types the next set. The last set stays on screen.
+function TypedHead({sets}){const reduce=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const [k,setK]=useState(0);const full=sets[k].join('\n');const [n,setN]=useState(reduce?full.length:0);const [fade,setFade]=useState(false);
+  useEffect(()=>{
+    if(n<full.length){const id=setTimeout(()=>setN(n+1),n===0?(k?250:600):(full[n-1]==='.'?320:64));return()=>clearTimeout(id)}
+    if(reduce||k>=sets.length-1)return;
+    const hold=setTimeout(()=>setFade(true),2200);                                     // pause with the full sentence showing
+    const next=setTimeout(()=>{setK(k+1);setN(0);setFade(false)},2200+700);            // after the fade, start the next set
+    return()=>{clearTimeout(hold);clearTimeout(next)}},[n,k]);
   const [a,b]=full.slice(0,n).split('\n');
-  return <h1 aria-label={lines.join(' ')} style={{fontSize:44,lineHeight:1.05,minHeight:93}}><span aria-hidden="true">{a}{b!==undefined&&<><br/>{b}</>}<span className="caret"/></span></h1>}
+  return <h1 aria-label={sets[sets.length-1].join(' ')} style={{fontSize:44,lineHeight:1.05,minHeight:93,opacity:fade?0:1,transition:'opacity .7s ease'}}><span aria-hidden="true">{a}{b!==undefined&&<><br/>{b}</>}<span className="caret"/></span></h1>}
 function OtpEntry({email,onVerified,onBack,demoErr,login}){
   // One-time code screen. Prototype rule: 123456 works, anything else shows the error states (3 wrong tries locks the form until a new code is requested).
   const blank=['','','','','',''];
@@ -48,7 +57,7 @@ function OtpEntry({email,onVerified,onBack,demoErr,login}){
     const last=Math.min(i+v.length,5);if(refs.current[last])refs.current[last].focus();
     if(nd.every(Boolean))submit(nd)};
   const key=(i,e)=>{if(e.key==='Backspace'&&!d[i]&&i>0){refs.current[i-1].focus()}if(e.key==='ArrowLeft'&&i>0)refs.current[i-1].focus();if(e.key==='ArrowRight'&&i<5)refs.current[i+1].focus()};
-  const resend=async()=>{if(cool>0)return;const r=await AUTH.sendCode(email,login);if(!r.ok){setErr(r.error);return}setD(blank);setErr('');setTries(0);setCool(30);setSent(true);setShake(0);if(refs.current[0])refs.current[0].focus()};
+  const resend=async()=>{if(cool>0)return;const lim=SHIELD.rate('otp-send',5,3600000);if(!lim.ok){setErr('Too many codes requested. Try again in '+Math.ceil(lim.wait/60)+' minutes.');return}const r=await AUTH.sendCode(email,login);if(!r.ok){setErr(r.error);return}setD(blank);setErr('');setTries(0);setCool(30);setSent(true);setShake(0);if(refs.current[0])refs.current[0].focus()};
   return <div className="col" style={{gap:20}}>
     <button type="button" className="row muted" style={{alignSelf:'flex-start',fontWeight:600,gap:6}} onClick={onBack}><Icon n="left" s={16}/>Use a different email</button>
     <div className="col" style={{gap:6}}><h1>Enter your code</h1><p className="muted">We sent a 6-digit code to <b style={{color:'var(--fg)'}}>{email||'alex@example.com'}</b>. It expires in 10 minutes.</p></div>
@@ -58,18 +67,18 @@ function OtpEntry({email,onVerified,onBack,demoErr,login}){
       <button type="submit" className="btn lg block pri" disabled={locked}>{busy?'Checking…':'Verify and continue'}</button></form>
     <div className="row muted" style={{justifyContent:'center',gap:6,fontSize:14}}>Did not get it?<button type="button" style={{fontWeight:600,textDecoration:cool>0?'none':'underline',opacity:cool>0?.6:1,color:cool>0?'inherit':'var(--fg)'}} disabled={cool>0} onClick={resend}>{cool>0?'Resend code in '+cool+'s':'Resend code'}</button></div>
     {!AUTH.live&&<p className="muted" style={{fontSize:12,textAlign:'center'}}>Prototype: the code is 123456.</p>}</div>}
-function Onboarding({me,setMe,onDone,setPremium,setModal,start=0,onAuthed}){const [step,setStep]=useState(typeof start==='number'?start:0);const [otp,setOtp]=useState(typeof start==='string'&&start.indexOf('otp')===0);const [login,setLogin]=useState(start==='login');const [email,setEmail]=useState('');const [mk,setMk]=useState(['NASDAQ','XETRA']);const [lvl,setLvl]=useState('Intermediate');const [goal,setGoal]=useState('Grow');const [plan,setPlan]=useState('Free');const [wf,setWf]=useState(['research','div']);const [copied,setCopied]=useState(false);const [busy,setBusy]=useState(false);const [formErr,setFormErr]=useState('');const [hFree,setHFree]=useState(null);
+function Onboarding({me,setMe,onDone,setPremium,setModal,start=0,onAuthed}){const {openLegal}=useS();const [step,setStep]=useState(typeof start==='number'?start:0);const [otp,setOtp]=useState(typeof start==='string'&&start.indexOf('otp')===0);const [login,setLogin]=useState(start==='login');const [email,setEmail]=useState('');const [mk,setMk]=useState(['NASDAQ','XETRA']);const [lvl,setLvl]=useState('Intermediate');const [goal,setGoal]=useState('Grow');const [plan,setPlan]=useState('Free');const [wf,setWf]=useState(['research','div']);const [copied,setCopied]=useState(false);const [busy,setBusy]=useState(false);const [formErr,setFormErr]=useState('');const [hFree,setHFree]=useState(null);
   useEffect(()=>{const o=document.querySelector('.onb');o&&o.scrollTo&&o.scrollTo(0,0)},[step,login,otp]);
   // Toggle a value in a multi-select list
   const tog=(a,s,v)=>s(a.includes(v)?a.filter(x=>x!==v):[...a,v]);
   // Step labels shown next to the progress bar so people know where they are
   const STEPS=['Account','Profile','Interests','Plan','Agent'];
   // Inline validation: errors only appear after the field was touched (blur), never while typing the first time
-  const [touched,setTouched]=useState({});const touch=k=>setTouched(t=>({...t,[k]:true}));
+  const [touched,setTouched]=useState({});const touch=k=>setTouched(t=>({...t,[k]:true}));const sh=useShield();
   const emOk=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
   const hv=me.handle||'';
   // Usernames used by the sample community count as taken (stand-in for a server-side availability check)
-  const hErr=hv.length<3?'Use at least 3 letters, numbers or underscores':HANDLES.includes(hv)||hFree===false?'@'+hv+' is already taken':'';
+  const hErr=hv.length<3?'Use at least 3 letters, numbers or underscores':SHIELD.botHandle(hv)?'Pick a more personal username. Long number strings are blocked to keep bots out.':HANDLES.includes(hv)||hFree===false?'@'+hv+' is already taken':'';
   // Live mode: ask the database whether the username is free (debounced)
   useEffect(()=>{setHFree(null);if(!AUTH.live||step!==1||hv.length<3)return;let on=true;const t=setTimeout(()=>{AUTH.handleFree(hv).then(v=>{if(on)setHFree(v===null?true:v)})},350);return()=>{on=false;clearTimeout(t)}},[hv,step]);
   const bio=me.bio||'';
@@ -86,7 +95,7 @@ function Onboarding({me,setMe,onDone,setPremium,setModal,start=0,onAuthed}){cons
     step<4?setStep(step+1):finish()};
   const mkts=['NASDAQ','NYSE','XETRA','TSE','LSE','Euronext','HKEX','ASX'];
   return <div className={'onb'+(step>0?' deep':'')}><div className="brand"><div className="row"><Wordmark size={34} inv/></div>
-      <div className="col brandmid" style={{gap:20}}><TypedHead lines={['Every market.','Around the clock.']}/><p style={{color:'#9b9b9b',maxWidth:420,fontSize:16}}>AI trading terminal + agent that researches and compares company profiles from Tokyo to New York.</p>
+      <div className="col brandmid" style={{gap:20}}><TypedHead sets={[['Every market.','Around the clock.'],['Stalk stocks.','Agentic due diligence.']]}/><p style={{color:'#9b9b9b',maxWidth:420,fontSize:16}}>AI trading terminal + agent that researches and compares company profiles from Tokyo to New York.</p>
         <div className="col" style={{gap:0,maxWidth:420}}><LiveQuotes/></div></div>
       <span className="brandfoot" style={{color:'#888',fontSize:13}}>Stockr.ai · Quotes as of 5 mins ago · <button className="lnk" onClick={()=>setModal({t:'advertise'})}>Add your company</button></span></div>
     <div className={'r'+(login?' login':'')}><div className="show-sm onbwm" style={{paddingBottom:14}}><Wordmark size={30}/></div><div className="row" style={{gap:16}}>{/* Progress bar + "Step n of 5 · Name" label */}<div className="prog sp" style={{maxWidth:320}} role="progressbar" aria-valuemin={1} aria-valuemax={5} aria-valuenow={step+1} aria-label="Onboarding progress">{[0,1,2,3,4].map(i=><i key={i} className={i<=step?'on':''}/>)}</div><span className="stepname">Step {step+1} of 5 · {STEPS[step]}</span><span className="sp"/>{step>(AUTH.live?1:0)&&<button className="btn sm out" disabled={busy} onClick={finish}>Skip setup</button>}</div>
@@ -94,15 +103,16 @@ function Onboarding({me,setMe,onDone,setPremium,setModal,start=0,onAuthed}){cons
       {step===0&&otp&&<OtpEntry email={email} login={login} demoErr={start==='otp-err'} onBack={()=>setOtp(false)} onVerified={()=>{if(AUTH.live){onAuthed&&onAuthed();return}if(login){onDone();return}setMe({...me,name:me.name||'New Trader',handle:me.handle||(email||'new_trader@stockr.ai').split('@')[0].replace(/[^a-z0-9_]/gi,'_').toLowerCase()});setOtp(false);setStep(1)}}/>}
       {step===0&&!otp&&<><div className="col" style={{gap:6}}><h1>{login?'Log in to Stockr':'Create your account'}</h1><p className="muted">{login?'Welcome back. Pick up where you left off.':'Free to join. Upgrade to Premium when you want copy trading.'}</p></div>
         {/* Email sign-up is a real form so Enter submits; the error shows after the field is blurred */}
-        <form className="col" style={{gap:14}} noValidate onSubmit={async e=>{e.preventDefault();if(!emOk){touch('em');return}setFormErr('');if(AUTH.live){setBusy(true);const r=await AUTH.sendCode(email.trim(),login);setBusy(false);if(!r.ok){setFormErr(r.error);return}}setOtp(true)}}>
+        <form className="col" style={{gap:14}} noValidate onSubmit={async e=>{e.preventDefault();if(!emOk){touch('em');return}const bad=sh.check();if(bad){setFormErr(bad);return}const lim=SHIELD.rate('otp-send',5,3600000);if(!lim.ok){setFormErr('Too many codes requested. Try again in '+Math.ceil(lim.wait/60)+' minutes.');return}setFormErr('');if(AUTH.live){setBusy(true);const r=await AUTH.sendCode(email.trim(),login,sh.human);setBusy(false);if(!r.ok){setFormErr(r.error);return}}setOtp(true)}}>
           <div className="fld"><label className="l" htmlFor="em">Email</label>
             <input id="em" className={'in'+(touched.em?(emOk?' good':' bad'):'')} type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={e=>setEmail(e.target.value)} onBlur={()=>email&&touch('em')} aria-invalid={!!touched.em&&!emOk} aria-describedby="em-h"/>
             <div id="em-h" className={'hint'+(touched.em?(emOk?' good':' bad'):'')}>{touched.em?(emOk?<><Icon n="check" s={12} sw={3}/>Looks good</>:'Enter a valid email, like you@example.com'):'We will send a one-time code. No password to remember.'}</div></div>
+          {sh.Trap}<HumanCheck onChange={sh.setHuman}/>
           {formErr&&<div className="hint bad" role="alert">{formErr}</div>}<button type="submit" className="btn lg block pri" disabled={!email||busy}>{busy?'Sending code…':'Continue with email'}</button></form>
         <div className="row muted"><hr className="sp" style={{border:0,borderTop:'1px solid var(--line)'}}/>or<hr className="sp" style={{border:0,borderTop:'1px solid var(--line)'}}/></div>
         <button className="sso" onClick={()=>sso('Google')}>{/* official four-colour Google "G" on a white tile so it keeps its brand colours on the black button */}<span className="gtile" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.1c-.22-.66-.35-1.36-.35-2.1s.13-1.44.35-2.1V7.06H2.18A10.98 10.98 0 0 0 1 12c0 1.78.43 3.46 1.18 4.94l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/></svg></span>Continue with Google</button>
         <button className="sso" disabled aria-disabled="true" title="Apple sign-in is coming soon" onClick={()=>sso('Apple')}><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16.500 12.600c0-2.300 1.900-3.400 2-3.500-1.100-1.600-2.800-1.800-3.400-1.800-1.400-.1-2.800.9-3.500.9s-1.800-.8-3-.8c-1.500 0-3 .9-3.800 2.300-1.600 2.800-.4 7 1.200 9.300.8 1.100 1.700 2.400 2.900 2.300 1.200 0 1.600-.8 3-.8s1.800.8 3 .7c1.300 0 2-1.100 2.800-2.200.9-1.300 1.200-2.500 1.300-2.600-.1 0-2.500-1-2.500-3.800zM14.200 5.800c.6-.8 1.100-1.800.9-2.800-.9 0-2 .6-2.600 1.400-.6.700-1.100 1.700-.9 2.700 1 .1 2-.5 2.600-1.300z"/></svg>Continue with Apple</button>
-        {login?<p className="muted" style={{fontSize:14}}>New to Stockr? <button style={{textDecoration:'underline',fontWeight:600,color:'var(--fg)'}} onClick={()=>{setLogin(false);setTouched({})}}>Sign up</button></p>:<p className="muted" style={{fontSize:12}}>By continuing you agree to the Terms and Privacy Policy. Already have an account? <button style={{textDecoration:'underline',fontWeight:600}} onClick={()=>{setLogin(true);setTouched({})}}>Log in</button></p>}</>}
+        {login?<p className="muted" style={{fontSize:14}}>New to Stockr? <button style={{textDecoration:'underline',fontWeight:600,color:'var(--fg)'}} onClick={()=>{setLogin(false);setTouched({})}}>Sign up</button></p>:<p className="muted" style={{fontSize:12}}>By continuing you agree to the <button type="button" className="legal-link" onClick={()=>openLegal('terms')}>Terms</button> and <button type="button" className="legal-link" onClick={()=>openLegal('privacy')}>Privacy Policy</button>. Have an account? <button style={{textDecoration:'underline',fontWeight:600}} onClick={()=>{setLogin(true);setTouched({})}}>Log in</button></p>}</>}
       {step===1&&<><div className="col" style={{gap:6}}><h1>Set up your profile</h1><p className="muted">This is how the community sees you. Your Stockr ID is assigned once.</p></div>
         <div className="row" style={{gap:16}}><Avatar u={me} s={72}/><div className="row wrap">{AVC.slice(0,6).map((c,i)=><button key={c} aria-label={'Avatar color '+(i+1)} onClick={()=>setMe({...me,hue:i})} style={{width:28,height:28,borderRadius:'50%',background:c,boxShadow:(me.hue||0)===i?'0 0 0 2px var(--bg),0 0 0 4px var(--fg)':'none'}}/>)}</div></div>
         <div className="fld"><label className="l" htmlFor="dn">Display name</label><input id="dn" className="in" maxLength={40} autoComplete="name" value={me.name} onChange={e=>setMe({...me,name:e.target.value})}/></div>
