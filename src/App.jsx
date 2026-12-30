@@ -1,9 +1,9 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
 import {COMP, POSTS, SYM, SYMS, mulberry} from './data/data';
-import {SIM_START, fmt, price} from './lib/helpers';
-import {Icon, Wordmark} from './components/icons';
+import {SIM_START, cap, dv, fmt, pct, pe1, price, rp, usd} from './lib/helpers';
+import {Icon, P, Wordmark} from './components/icons';
 import {Ctx} from './lib/context';
-import {Chat, plan} from './components/chat';
+import {Chat, plan, planSmart} from './components/chat';
 import {Footer} from './components/advertise';
 import {HomePanel, Hub, Markets, Portfolio, Premium, Profile, Terminal, Trending, Watchlist, applyTrades} from './pages/pages';
 import {Modals, ScreensMenu, Settings, Sidebar, Tape, TopBar} from './components/shell';
@@ -56,12 +56,21 @@ function App(){
   const startCopy=h=>{if(!premium){openPremium('Copy trades');return}if(copied.some(c=>c.handle===h)){setCopied(copied.filter(c=>c.handle!==h));toast('Stopped copying @'+h);return}setModal({t:'copy',handle:h})};
   const confirmCopy=(h,amt)=>{setCopied([...copied,{handle:h,amt}]);setCash(cash-amt);toast('Now copying @'+h)};
   const addPost=x=>{setPosts([{u:me.handle,t:'now',x,l:0,c:0},...posts]);toast('Posted to Hub')};
-  const send=text=>{const id=idc.current++;const p=plan(text);const t0=Date.now();
-    setMsgs(m=>[...m,{id:'u'+id,role:'u',text},{id:'a'+id,role:'ai',prompt:text,steps:p.steps,blocks:p.blocks,follow:p.follow,stepIdx:0,shown:0,phase:'think',secs:0}]);
+  // Facts the model may use: quotes and basics for the matched companies, plus the user's simulated account.
+  const agentContext=(sy,a)=>(sy||[]).slice(0,3).map(q=>{const c=COMP[q];return `${q} ${c.name}: price ${price(c)}, day ${pct(c.chg)}${c.ytd!=null?', 2026 YTD '+pct(c.ytd):''}, market cap ${cap(c.mcap)}, P/E ${pe1(c)}, dividend yield ${dv(c)}, sector ${c.sector}, CEO ${c.ceo}. ${c.blurb}`}).join('\n')+`\nUser simulated account: cash ${usd(a.cash)}, realized return ${rp(a.simRet)}, positions: ${Object.keys(a.holdings).join(', ')||'none'}.`;
+  // Agent turn: plan locally (grounded in Stockr data), animate the work steps, then stream the answer. In live mode a real LLM
+  // writes the opening paragraph (AUTH.agent); if it is slow or fails we fall back to the local text, so the chat never hangs.
+  const send=text=>{const id=idc.current++;const lastAi=[...msgs].reverse().find(m=>m.role==='ai'&&m.syms&&m.syms.length);
+    const p=planSmart(text,{last:lastAi&&lastAi.syms,focus:route.page==='terminal'?(route.sym||'MCD'):null,holdings,cash,simRet,name:me.name});const t0=Date.now();
+    const llm=AUTH.live?Promise.race([AUTH.agent({text,history:msgs.slice(-8).map(m=>({role:m.role==='u'?'user':'assistant',text:m.role==='u'?m.text:(m.blocks.find(b=>b.t==='p')||{}).x||''})),syms:p.syms,context:agentContext(p.syms,{cash,simRet,holdings})}),new Promise(r=>setTimeout(()=>r(null),9000))]).catch(()=>null):null;
+    setMsgs(m=>[...m,{id:'u'+id,role:'u',text},{id:'a'+id,role:'ai',prompt:text,steps:p.steps,blocks:p.blocks,follow:p.follow,syms:p.syms,fresh:true,stepIdx:0,shown:0,phase:'think',secs:0}]);
     const upd=f=>setMsgs(m=>m.map(x=>x.id==='a'+id?f(x):x));
-    p.steps.forEach((_,i)=>{if(i>0)setTimeout(()=>upd(x=>({...x,stepIdx:i})),i*750)});
-    const tw=p.steps.length*750;setTimeout(()=>upd(x=>({...x,phase:'write',secs:Math.max(2,Math.round((Date.now()-t0)/1000)),shown:1})),tw);
-    p.blocks.forEach((_,i)=>{if(i>0)setTimeout(()=>upd(x=>({...x,shown:i+1})),tw+i*550)})};
+    p.steps.forEach((_,i)=>{if(i>0)setTimeout(()=>upd(x=>({...x,stepIdx:i})),i*650)});
+    const tw=Math.max(1,p.steps.length)*650;
+    setTimeout(async()=>{const r=llm?await llm:null;let blocks=p.blocks;if(r&&r.text)blocks=[{t:'p',x:r.text},...p.blocks.filter(b=>b.t!=='p')];
+      upd(x=>({...x,blocks,phase:'write',secs:Math.max(2,Math.round((Date.now()-t0)/1000)),shown:1}));
+      let at=0;blocks.forEach((b,i)=>{if(i===0)return;const prev=blocks[i-1];at+=(prev.t==='p'?Math.min(2400,(prev.x||'').split(/\s+/).length*34):300)+250;setTimeout(()=>upd(x=>({...x,shown:i+1})),at)});
+      setTimeout(()=>upd(x=>({...x,fresh:false})),at+4000)},tw)};
   const askAgent=text=>{setMode('agent');send(text)};
   const act=a=>{if(a.type==='term')go('terminal',{sym:a.sym,cmp:a.cmp,tab:a.tab});else if(a.type==='watch'){const add=a.syms.filter(s=>!watch.includes(s));setWatch([...watch,...add]);toast(add.length?'Added '+add.join(', ')+' to watchlist':'Already on your watchlist')}else if(a.type==='trade')openTrade(a.sym,a.side);else if(a.type==='page')go(a.page);else toast(a.m||'Done')};
   useEffect(()=>{const k=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();setModal({t:'search'})}if(e.key==='Escape')setModal(null)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[]);

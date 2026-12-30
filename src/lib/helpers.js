@@ -1,5 +1,5 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
-import {COMP, SYM, SYMS, mulberry} from '../data/data';
+import {COMP, META, SYM, SYMS, mulberry} from '../data/data';
 import {Hub, streakFor} from '../pages/pages';
 import {up} from '../components/shell';
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -26,12 +26,13 @@ function historyFor(u){
   if(HIST[u.handle])return HIST[u.handle];
   const r=mulberry(parseInt(u.sid,10)||7);const ev=[];let id=0;const w=(u.win||60)/100;
   const add=(ago,min,o)=>ev.push({id:u.handle+(id++),ago,min,d:dayLabel(ago,min),...o});
-  const n=14+Math.floor(r()*16);
+  const star=u.handle==='tyler_ltd';const pool=star?['MU','AMD','SNDK','DELL','PANW','CRWD','OKTA','FTNT','NVDA','AVGO','STX','WDC','PLTR','MRNA']:SYMS;   // Tyler trades the 2026 leaders
+  const n=star?48:14+Math.floor(r()*16);
   for(let k=0;k<n;k++){
-    const sym=SYMS[Math.floor(r()*SYMS.length)],c=COMP[sym];const px=+(c.price*(.85+r()*.3)).toFixed(2);
+    const sym=pool[Math.floor(r()*pool.length)],c=COMP[sym];const px=+(c.price*(.85+r()*.3)).toFixed(2);
     const qty=Math.max(1,Math.round((60+r()*320)/(px*c.fx)));const ago=1+Math.floor(r()*88),min=Math.floor(r()*1440);
     add(ago,min,{t:'buy',sym,qty,px});
-    if(r()<.55){const pl=r()<w?+(1+r()*14).toFixed(1):-+(1+r()*8).toFixed(1);add(Math.max(0,ago-1-Math.floor(r()*18)),Math.floor(r()*1440),{t:'sell',sym,qty,px:+(px*(1+pl/100)).toFixed(2),plPct:pl})}}
+    if(r()<(star?.85:.55)){const pl=r()<w?+((star?4:1)+r()*(star?36:14)).toFixed(1):-+(1+r()*(star?4:8)).toFixed(1);add(Math.max(0,ago-1-Math.floor(r()*18)),Math.floor(r()*1440),{t:'sell',sym,qty,px:+(px*(1+pl/100)).toFixed(2),plPct:pl})}}
   const st=streakFor(u,false);[7,14,30,60].forEach(m=>{if(m<=st.best)add(Math.floor(r()*80),Math.floor(r()*1440),{t:'reward',title:m+'-day streak',detail:'Streak badge earned'})});
   const lg=leagueOf(u.ret);for(let i=1;i<=lg;i++)add(Math.floor(r()*70),Math.floor(r()*1440),{t:'reward',title:'Promoted to '+LEAGUES[i].n,detail:'Return reached '+LEAGUES[i].rng.replace(' or more','+')});
   add(95+Math.floor(r()*60),Math.floor(r()*1440),{t:'reward',title:'Joined Stockr',detail:'$1,000 simulated cash credited'});
@@ -61,8 +62,12 @@ const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','De
 function labelAt(range,f){if(range==='1D'){const m=570+390*f;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.round(m%60)).padStart(2,'0')}
   const d=new Date(Date.now()-DAYS[range]*864e5*(1-f));return range==='5Y'?MON[d.getMonth()]+' '+String(d.getFullYear()).slice(2):MON[d.getMonth()]+' '+d.getDate()}
 function ret1y(c){const y=c.Y.slice(-Math.min(260,c.hist||1300));return (y[y.length-1]/y[0]-1)*100}
-function findSyms(t){const out=[];const add=s=>{if(COMP[s]&&!out.includes(s))out.push(s)};
+// Company lookup from free text: @mentions, tickers (NVDA, or lowercase nvda for 3+ letters) and company names.
+let _NI=null;const NAMEIDX=()=>_NI||(_NI=(()=>{const m={};SYMS.forEach(q=>{const n=COMP[q].name.toLowerCase().replace(/[.,'\u2019]/g,'');m[n]=q;m[n.split(' ')[0]]=q});
+  return Object.assign(m,{google:'GOOGL',alphabet:'GOOGL',novo:'NVO','novo nordisk':'NVO',lilly:'LLY','eli lilly':'LLY','palo alto':'PANW','western digital':'WDC',jpmorgan:'JPM','jp morgan':'JPM',mcdonalds:'MCD',mcdonald:'MCD',coke:'KO',cocacola:'KO','coca-cola':'KO','micro devices':'AMD',facebook:'META',tpu:'GOOGL'})})());
+function findSyms(t){const out=[];const add=q=>{if(COMP[q]&&!out.includes(q))out.push(q)};
   (t.match(/@[A-Za-z0-9]+/g)||[]).forEach(m=>add(m.slice(1).toUpperCase()));
-  const names={nvidia:'NVDA',microsoft:'MSFT',mcdonald:'MCD',coca:'KO',jpmorgan:'JPM',anthropic:'ANT',spacex:'SPCX',palantir:'PLTR'};
-  const l=t.toLowerCase();Object.keys(names).forEach(k=>{if(l.includes(k))add(names[k])});return out}
-export {DAYS, HIST, LEAGUES, MON, SIM_START, SOCIALS, TODAY, cap, cleanSocial, dayLabel, dir, dv, findSyms, fmt, historyFor, labelAt, leagueOf, pct, pe1, price, rangeData, ret1y, rp, usd, winningTrades};
+  (t.match(/\b[A-Za-z]{2,5}\b/g)||[]).forEach(w=>{const u=w.toUpperCase();if(COMP[u]&&(w===u||w.length>=3)&&!['IT','AI','ANT'].includes(u)||(u==='ANT'&&w==='ANT'))add(u)});
+  const l=t.toLowerCase().replace(/[.,'\u2019]/g,'');const NI=NAMEIDX();Object.keys(NI).forEach(k=>{if(k.length>=4&&new RegExp('\\b'+k.replace(/[-\/\\^$*+?.()|[\]{}]/g,'\\$&')+'\\b').test(l))add(NI[k])});
+  if(/\banthropic\b/i.test(t))add('ANT');return out}
+export {DAYS, HIST, LEAGUES, MON, NAMEIDX, SIM_START, SOCIALS, TODAY, _NI, cap, cleanSocial, dayLabel, dir, dv, findSyms, fmt, historyFor, labelAt, leagueOf, pct, pe1, price, rangeData, ret1y, rp, usd, winningTrades};

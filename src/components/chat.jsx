@@ -1,11 +1,12 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
-import {COMP, FILES, HANDLES, INDICES, REPORTS, SYM, SYMS, UMAP, USERS} from '../data/data';
-import {cap, dv, findSyms, fmt, pct, pe1, price, ret1y} from '../lib/helpers';
+import {COMP, FACTS, FILES, HANDLES, INDICES, NEWS, REPORTS, SYM, SYMS, TOP100, UMAP, USERS} from '../data/data';
+import {LEAGUES, cap, dv, findSyms, fmt, leagueOf, pct, pe1, price, ret1y, rp, usd, winningTrades} from '../lib/helpers';
 import {Avatar, CoLogo, Dots, Icon, P} from './icons';
 import {useS} from '../lib/context';
 import {ChartCard} from './ui';
-import {Markets, Terminal} from '../pages/pages';
+import {Hub, Markets, Portfolio, Premium, Terminal} from '../pages/pages';
 import {up} from './shell';
+import {AUTH} from '../lib/auth';
 function Chip({tok}){const {go,openProfile}=useS();const u=UMAP[tok];const c=COMP[tok.toUpperCase()];
   if(c)return <button className="mchip" onClick={()=>go('terminal',{sym:c.sym})}><CoLogo c={c} cls="sm"/>{c.sym}</button>;
   if(u)return <button className="mchip" onClick={()=>openProfile(u.handle)}><Avatar u={u} s={16}/>{u.handle}</button>;
@@ -16,8 +17,12 @@ function Cell({v}){const s=String(v);const cl=/^\+\d/.test(s)?'pos':/^[−-]\d/.
 function Progress({b}){const [p,setP]=useState(0);useEffect(()=>{const t=setInterval(()=>setP(x=>{if(x>=100){clearInterval(t);return 100}return x+10}),180);return()=>clearInterval(t)},[]);
   return <div className="card flat" style={{padding:16}}><div className="row" style={{marginBottom:10}}><b>{b.label}</b><span className="sp"/><span className="mono muted">{p}%</span></div><div className="bar"><i style={{width:p+'%'}}/></div>
     <div className="col" style={{gap:6,marginTop:12,fontSize:13}}>{b.steps.map((s,i)=>{const done=p>=(i+1)*(100/b.steps.length);return <div key={i} className="row" style={{color:done?'var(--fg)':'var(--fg3)'}}>{done?<Icon n="check" s={14}/>:<span className="dot off" style={{margin:'0 3px'}}/>}{s}</div>})}</div></div>}
-function Block({b}){const S=useS();
-  if(b.t==='p')return <p style={{lineHeight:1.6}}><Inline text={b.x}/></p>;
+// Reveals text word by word like a model streaming tokens. Only used for the newest reply; older messages render whole.
+function Typed({text,on}){const words=useMemo(()=>text.split(/(\s+)/),[text]);const [n,setN]=useState(on?0:words.length);const ref=useRef(null);
+  useEffect(()=>{if(!on||n>=words.length)return;const t=setTimeout(()=>{setN(x=>Math.min(words.length,x+2));ref.current&&ref.current.scrollIntoView({block:'nearest'})},22+Math.random()*30);return()=>clearTimeout(t)},[n,on,words.length]);
+  return <span ref={ref}><Inline text={words.slice(0,n).join('')}/>{on&&n<words.length&&<span className="caret" aria-hidden="true"/>}</span>}
+function Block({b,fresh}){const S=useS();
+  if(b.t==='p')return <p style={{lineHeight:1.6}}><Typed text={b.x} on={!!fresh}/></p>;
   if(b.t==='list')return <ul style={{margin:0,paddingLeft:20,display:'flex',flexDirection:'column',gap:6}}>{b.items.map((x,i)=><li key={i}><Inline text={x}/></li>)}</ul>;
   if(b.t==='progress')return <Progress b={b}/>;
   if(b.t==='table')return <div><div className="scroll card" style={{padding:0}}><table className="tbl"><thead><tr>{b.cols.map((c,i)=><th key={i}>{c}</th>)}</tr></thead><tbody>{b.rows.map((r,i)=><tr key={i}>{r.map((v,j)=>j===0?<td key={j}><Inline text={String(v)}/></td>:<Cell key={j} v={v}/>)}</tr>)}</tbody></table></div>{b.cap&&<div className="muted" style={{fontSize:12,marginTop:6}}>{b.cap}</div>}</div>;
@@ -32,9 +37,9 @@ function AiMsg({m,onFollow}){const [open,setOpen]=useState(true);const think=m.p
   const done=m.shown>=m.blocks.length&&m.phase==='write';
   return <div className="msg"><div className="ai">
     <div className="aihd"><span className="logo sm"><Icon n="spark" s={12}/></span>Stockr Agent</div>
-    <div className="think"><button onClick={()=>setOpen(!open)}>{think?<span className="orch"><Icon n={m.stepIdx>0?'orch':'spark'} s={15}/></span>:<Icon n="check" s={15}/>}{think?<span className="thk" role="status">{m.stepIdx>0?'Orchestrating agents':'Thinking'}<Dots/></span>:`Worked for ${m.secs}s · ${m.steps.length} steps`}<span className="sp"/><Icon n="down" s={15}/></button>
+    <div className="think"><button onClick={()=>setOpen(!open)}>{think?<span className="orch"><Icon n={m.stepIdx>0?'orch':'spark'} s={15}/></span>:<Icon n="check" s={15}/>}{think?<span className="thk" role="status">{m.stepIdx>0?'Orchestrating agents':'Thinking'}<Dots/></span>:`Worked for ${m.secs}s · ${m.steps.length} step${m.steps.length===1?'':'s'}`}<span className="sp"/><Icon n="down" s={15}/></button>
       {open&&<div className="st">{m.steps.slice(0,m.stepIdx+1).map((s,i)=><div key={i}>{i<m.stepIdx||!think?<Icon n="check" s={14}/>:<span className="spin" style={{marginTop:2}}/>}<span><Inline text={s}/></span></div>)}</div>}</div>
-    {m.blocks.slice(0,m.shown).map((b,i)=><div key={i} className="blk"><Block b={b}/></div>)}
+    {m.blocks.slice(0,m.shown).map((b,i)=><div key={i} className="blk"><Block b={b} fresh={m.fresh}/></div>)}
     {done&&<div className="row blk" style={{gap:2,color:'var(--fg3)'}}><button className="ib sm" title="Copy"><Icon n="copy" s={15}/></button><button className="ib sm" title="Helpful"><Icon n="heart" s={15}/></button><button className="ib sm" title="Regenerate" onClick={()=>onFollow(m.prompt)}><Icon n="refresh" s={15}/></button></div>}
     {done&&m.follow&&<div className="follow blk">{m.follow.map((f,i)=><button key={i} onClick={()=>onFollow(f)}><Icon n="right" s={16}/><span><Inline text={f}/></span></button>)}</div>}
   </div></div>}
@@ -130,4 +135,74 @@ function plan(text){const t=text.toLowerCase();let syms=findSyms(text);const has
         {t:'file',name:`${c.sym}-${dd?'due-diligence':'research'}-Dec26.pdf`,meta:'12 pages · generated just now'},{t:'sources',items:[c.sym+' annual report','Earnings call transcript','Stockr consensus']},
         {t:'actions',items:[act('Open in Terminal','term',{sym:c.sym}),act('Add to watchlist','watch',{syms:[c.sym]}),act('Buy '+c.sym,'trade',{sym:c.sym,side:'buy'})]}],
       follow:[`Show dividends for @${c.sym}`,`Compare @${c.sym} and @${c.sym==='NVDA'?'MCD':'NVDA'} on one chart`,`Summarize last earnings for @${c.sym}`]}}}
-export {AiMsg, Block, Cell, Chat, Chip, Composer, Inline, Progress, SUGG, ViewSwitch, WORKFLOWS, plan};
+
+/* ---- agent: smarter local engine ----------------------------------------------------------------------------
+   planSmart(text, ctx) reads the question like a person would: it resolves company names and pronouns from the
+   conversation ("what about its dividends?"), recognizes intent (quote, why did it move, should I buy, who runs it,
+   my portfolio, top traders, order requests, small talk), answers from the data on screen, says plainly when it lacks
+   something, and asks a clarifying question instead of guessing. Heavy reports (compare, earnings, dividends, balance
+   sheet, due diligence) are delegated to plan(). In live mode the wording of the first paragraph comes from a real LLM
+   (AUTH.agent); the tables and charts always come from here so numbers are grounded in Stockr's own data. */
+const dayTxt=c=>c.chg==null?'with no daily change on record':pct(c.chg)+' today';
+function planSmart(text,ctx){
+  const t=text.toLowerCase().replace(/[\u2019']/g,'').trim();const has=(...k)=>k.some(x=>t.includes(x));const rx=r=>r.test(t);
+  let syms=findSyms(text);const carried=!syms.length&&ctx.last&&ctx.last.length&&(rx(/\b(it|its|that|this|them|those|these|both|same|again)\b/)||rx(/^(and|so|why|how about|what about|ok|then)\b/));
+  if(carried)syms=ctx.last.slice(0,2);
+  // In the Terminal the open company is the default subject: "what about dividends?" means the one on screen.
+  if(!syms.length&&ctx.focus&&rx(/\b(dividend|earnings|balance|ceo|cfo|price|valuation|risk|why|should|compare|diligence|research|employees|founded|buy|sell|worth|doing|outlook|bull|bear)\b/))syms=[ctx.focus];
+  const A=(l,type,extra)=>Object.assign({l,type},extra||{});const tag=s=>s.map(x=>'@'+x).join(' ');
+  const out=(steps,blocks,follow,s)=>({steps,blocks,follow:follow||[],syms:s||syms});
+  const unknownNames=(text.match(/\b(tesla|netflix|oracle|nike|disney|boeing|visa|walmart|costco|berkshire|exxon|chevron|pfizer|uber|airbnb|coinbase|salesforce|adobe|intuit|qualcomm|cisco|ibm|arm|tsmc|asml|sap|shopify)\b/i)||[])[0];
+  // --- small talk
+  if(rx(/^(hi|hello|hey|yo|hiya|good (morning|afternoon|evening))\b/))return out(['Read your message'],[{t:'p',x:`Hi${ctx.name?' '+ctx.name.split(' ')[0]:''}. I can research a company, compare two on one chart, check dividends or earnings, look at your portfolio, or show who is winning on the leaderboard. What would you like to look at?`}],['Which of 2026\u2019s best performers should I look at?','How is my portfolio doing?','Compare @NVDA and @AMD on one chart'],[]);
+  if(rx(/^(thanks|thank you|thx|ty|cheers)\b/))return out(['Read your message'],[{t:'p',x:'You are welcome. Tell me if you want me to dig into anything else, or set up a watchlist from what we covered.'}],ctx.last&&ctx.last.length?[`Run due diligence on @${ctx.last[0]}`]:[],ctx.last||[]);
+  if(has('what can you do','what do you do','help me','how do you work','who are you','what are you')||rx(/^help\b/))return out(['Read your message'],[{t:'p',x:'I am Stockr\u2019s agent. I answer from the market data in this app, and I show my work: the tables and charts come straight from it. I can:'},{t:'list',items:['Research a company: valuation, margins, risks, leadership and company facts','Compare two companies on one chart, or check dividends, earnings and balance sheets','Look at your simulated portfolio, league and rank','Show the leaderboard and each trader\u2019s best trades','Set up an order ticket for you. I never place orders myself.']},{t:'p',x:'I do not give personal investment advice, and my data is illustrative in this prototype.'}],['Run due diligence on @NVDA','Show the leaderboard','How is my portfolio doing?'],[]);
+  // --- unknown listings (be honest instead of guessing)
+  if(unknownNames&&!syms.length){const tp=TOP100.find(x=>x.name.toLowerCase().includes(unknownNames.toLowerCase()));return out(['Look for '+unknownNames+' in covered companies'],[{t:'p',x:`I do not have detailed data on ${unknownNames[0].toUpperCase()+unknownNames.slice(1)} in this prototype yet.${tp?` The Top 100 list shows ${tp.name} (${tp.sym}) around $${tp.price} on ${tp.ex}, but that is all I have.`:''} It is not one of the ${SYMS.length} companies I cover in depth. You can still find it in Markets, and I can run the same workflows on a covered company.`},{t:'actions',items:[A('Open Markets','page',{page:'markets'}),A('See top performers','page',{page:'markets'})]}],['Which of 2026\u2019s best performers should I look at?','Compare @NVDA and @AMD on one chart'],[]);}
+  // --- portfolio
+  if(rx(/\b(my (portfolio|positions|holdings|return|league|rank|account|cash|balance)|how am i doing|how (is|are) my)\b/)){
+    const rows=Object.keys(ctx.holdings||{}).map(s=>{const c=COMP[s],h=ctx.holdings[s];const val=h.sh*c.price*c.fx,cost=h.sh*h.avg*c.fx;return {c,h,val,pl:val-cost,pp:(val/cost-1)*100}});
+    const inv=rows.reduce((a,r)=>a+r.val,0),L=LEAGUES[leagueOf(ctx.simRet)],nx=LEAGUES[leagueOf(ctx.simRet)+1];
+    const blocks=[{t:'p',x:rows.length?`Your simulated account is worth ${usd(inv+ctx.cash)}: ${usd(ctx.cash)} in cash and ${usd(inv)} across ${rows.length} position${rows.length>1?'s':''}. Realized return so far is ${rp(ctx.simRet)}, which puts you in ${L.n} league${nx?`, ${Math.max(0,nx.min-ctx.simRet).toFixed(1)}% short of ${nx.n}`:''}.`:`You have ${usd(ctx.cash)} of simulated cash and no open positions yet, so your return is ${rp(ctx.simRet)} and you are in ${L.n} league. Everyone starts there. Closing a trade at a profit is what moves you up.`}];
+    if(rows.length)blocks.push({t:'table',cap:'Simulated account. Open P/L is marked to the latest quote and does not count toward your league until you sell.',cols:['Position','Shares','Value','Open P/L'],rows:rows.map(r=>['@'+r.c.sym,String(r.h.sh),usd(r.val),pct(r.pp)])});
+    blocks.push({t:'actions',items:[A('Open Portfolio','page',{page:'portfolio'}),A('Browse top performers','page',{page:'markets'})]});
+    return out(['Read your simulated account','Mark positions to the latest quotes','Check your league band'],blocks,['Which of 2026\u2019s best performers should I look at?','Show the leaderboard'],rows.map(r=>r.c.sym));}
+  // --- leaderboard / copy
+  if(has('leaderboard','top trader','best trader','who should i copy','who to copy','copy trade','power trader')){
+    const top=USERS.slice(0,6);return out(['Rank public traders by simulated return','Find each trader\u2019s best closed trade'],[{t:'p',x:`The top of the leaderboard is led by @${top[0].handle} at ${rp(top[0].ret)}, then @${top[1].handle} and @${top[2].handle}. Returns come from a $1,000 simulated account, so they are comparable across traders. You can copy a whole portfolio or just one winning trade from a trader\u2019s profile. Copying needs Premium.`},
+      {t:'table',cap:'Simulated returns. Past results do not predict future results.',cols:['Trader','League','Return','Best trade'],rows:top.map(u=>{const b=winningTrades(u)[0];return ['@'+u.handle,LEAGUES[leagueOf(u.ret)].n,rp(u.ret),b?rp(b.plPct)+' '+b.sym:'N/A']})},{t:'actions',items:[A('Open leaderboard','page',{page:'hub'}),A('See Premium','toast',{m:'Open Hub, Copy trades, to see Premium'})]}],['How is my portfolio doing?'],[]);}
+  // --- best performers / ideas
+  if(has('best perform','top perform','winners','biggest gain','hot stock','momentum','what should i look at','ideas','what to buy','good buys')||rx(/which of .*(best|top)/)){
+    const l=SYMS.filter(s=>COMP[s].ytd!=null).sort((a,b)=>COMP[b].ytd-COMP[a].ytd).slice(0,6);return out(['Rank covered companies by 2026 price change','Check size and valuation of the leaders'],[{t:'p',x:`The strongest names in 2026 so far are @${l[0]} (${pct(COMP[l[0]].ytd)}), @${l[1]} (${pct(COMP[l[1]].ytd)}) and @${l[2]} (${pct(COMP[l[2]].ytd)}). Big moves cut both ways: fast gainers are often volatile and can already price in a lot. This is a ranking, not a recommendation.`},{t:'table',cap:'2026 year-to-date price change. Price only, dividends excluded.',cols:['Company','Price','2026 YTD','Market cap','P/E'],rows:l.map(s=>{const c=COMP[s];return ['@'+s,price(c),pct(c.ytd),cap(c.mcap),pe1(c)]})},{t:'actions',items:[A('Open top performers','page',{page:'markets'}),A('Add to watchlist','watch',{syms:l.slice(0,3)})]}],[`Run due diligence on @${l[0]}`,`Compare @${l[0]} and @${l[1]} on one chart`],l.slice(0,3));}
+  // --- order request: propose, never execute
+  if(rx(/\b(buy|sell|purchase|short)\b/)&&syms.length&&!rx(/\b(should i|worth|good time|is it)\b/)){
+    const side=rx(/\b(sell|short)\b/)?'sell':'buy',c=COMP[syms[0]],q=(t.match(/\b(\d{1,5})\b/)||[])[1],held=(ctx.holdings[syms[0]]||{}).sh||0;
+    const note=side==='sell'&&!held?` You do not hold any @${c.sym} right now, so there is nothing to sell.`:side==='buy'&&q&&q*c.price*c.fx>ctx.cash?` ${q} shares would cost about ${usd(q*c.price*c.fx)}, which is more than your ${usd(ctx.cash)} of buying power, so I would size it down.`:'';
+    return out(['Resolve '+c.sym,'Check price and your buying power'],[{t:'p',x:`@${c.sym} last traded at ${price(c)} (${dayTxt(c)}). I do not place orders on my own. I can open the ticket${q?` with ${q} shares in mind`:''} and you review and confirm it.${note}`},{t:'actions',items:[A((side==='buy'?'Buy ':'Sell ')+c.sym,'trade',{sym:c.sym,side}),A('Open in Terminal','term',{sym:c.sym})]}],[`Run due diligence on @${c.sym}`],[c.sym]);}
+  // --- should I buy: balanced view, no directive
+  if(syms.length&&rx(/\b(should i|worth (buying|it)|good (buy|time|investment)|is it a good|safe to)\b/)){
+    const c=COMP[syms[0]],r=ret1y(c);const pros=[],cons=[];
+    if(c.ytd>50)cons.push(`It is already up ${c.ytd.toFixed(0)}% in 2026, so expectations are high.`);else if(c.ytd<0)pros.push(`It is down ${Math.abs(c.ytd).toFixed(0)}% in 2026, which some investors read as a lower starting point.`);
+    if(c.pe&&c.pe<25)pros.push(`Valuation is moderate at ${c.pe.toFixed(1)}x earnings.`);else if(c.pe&&c.pe>45)cons.push(`Valuation is rich at ${c.pe.toFixed(1)}x earnings.`);else if(!c.pe)cons.push('It is not profitable on a trailing basis, so P/E is not meaningful.');
+    if(c.div>=2)pros.push(`It pays a ${c.div.toFixed(2)}% dividend yield.`);
+    pros.push(`Revenue grew about ${((c.rev[4]/c.rev[3]-1)*100).toFixed(0)}% last year with a ${(c.ni[4]/c.rev[4]*100).toFixed(0)}% net margin.`);cons.push(`Over the past year the price moved ${pct(r)}, so expect swings.`);
+    return out(['Pull valuation, growth and momentum','Weigh what supports and what challenges the case'],[{t:'p',x:`I cannot tell you whether to buy @${c.sym}, because that depends on your goals, time horizon and the rest of your portfolio. Here is how the case looks from the data:`},{t:'p',x:'What supports it'},{t:'list',items:pros},{t:'p',x:'What to weigh against it'},{t:'list',items:cons},{t:'p',x:'If you want to go further, a due diligence brief covers risks and peers. Not investment advice.'},{t:'actions',items:[A('Run due diligence','toast',{m:'Ask: run due diligence on '+c.sym}),A('Open in Terminal','term',{sym:c.sym}),A('Add to watchlist','watch',{syms:[c.sym]})]}],[`Run due diligence on @${c.sym}`,`Compare @${c.sym} and @${c.sym==='NVDA'?'AMD':'NVDA'} on one chart`],[c.sym]);}
+  // --- why did it move
+  if(syms.length&&rx(/\b(why|whats driving|what is driving|what happened|whats going on)\b/)&&rx(/\b(up|down|move|moving|drop|dropped|rally|rallied|rall|jump|jumped|fall|fell|surge|slump|green|red)\b/)){
+    const c=COMP[syms[0]],news=NEWS.filter(n=>n.c.includes(c.sym));const peers=SYMS.filter(s=>s!==c.sym&&COMP[s].sector===c.sector).slice(0,3);const pm=peers.length?peers.reduce((a,s)=>a+(COMP[s].chg||0),0)/peers.length:null;
+    return out(['Read '+c.sym+' price action','Compare with sector peers','Check headlines in the feed'],[{t:'p',x:`@${c.sym} ${c.chg==null?'is at '+price(c)+', with no daily change on record,':'is '+pct(c.chg)+' today at '+price(c)}${c.ytd!=null?` and ${pct(c.ytd)} for 2026`:''}.${pm!=null&&c.chg!=null?` Its ${c.sector} peers averaged ${pct(pm)}, so ${Math.abs((c.chg||0)-pm)<1?'most of the move looks sector-wide':(c.chg||0)>pm?'part of the gain looks specific to the company':'part of the drop looks specific to the company'}.`:''} I only see end-of-day style data and the headlines in Stockr\u2019s feed, so I cannot see what moved it minute to minute.`},
+      news.length?{t:'list',items:news.map(n=>`${n.h} (${n.s}, ${n.t} ago)`)}:{t:'p',x:'There are no headlines about it in the feed right now, so I would not guess at a cause.'},{t:'actions',items:[A('Open in Terminal','term',{sym:c.sym}),A('Add to watchlist','watch',{syms:[c.sym]})]}],[`Run due diligence on @${c.sym}`,`Summarize last earnings for @${c.sym}`],[c.sym]);}
+  // --- leadership and company facts
+  if(syms.length&&rx(/\b(ceo|cfo|who runs|who leads|leadership|management|founded|founder|headquarter|based|employees|how many people|website)\b/)){
+    const c=COMP[syms[0]],f=FACTS[c.sym]||[];const na='N/A';
+    return out(['Look up leadership','Look up company facts'],[{t:'p',x:`@${c.sym} (${c.name}) is led by ${c.ceo||na} as CEO${c.cfo?` and ${c.cfo} as CFO`:''}. It was founded in ${f[1]||na}, is based in ${f[2]||na}${f[3]?` and has roughly ${f[3].toLocaleString()} employees`:''}. Website: ${f[0]?f[0].replace('https://',''):na}.`},{t:'actions',items:[A('Open in Terminal','term',{sym:c.sym,tab:'Leadership'})]}],[`Run due diligence on @${c.sym}`],[c.sym]);}
+  // --- quick quote
+  if(syms.length&&rx(/\b(price|quote|trading at|how is|hows|how are|doing|worth|cost|today)\b/)&&!rx(/\b(compare|earnings|dividend|balance|diligence|research)\b/)){
+    const l=syms.map(s=>COMP[s]).filter(c=>!c.ipo);if(l.length)return out(['Fetch latest quotes for '+tag(syms)],[{t:'p',x:l.map(c=>`@${c.sym} is ${price(c)}, ${dayTxt(c)}${c.ytd!=null?` and ${pct(c.ytd)} for 2026`:''}, with a ${cap(c.mcap)} market cap.`).join(' ')+' Quotes are as of 5 minutes ago.'},{t:'chart',syms:l.slice(0,2).map(c=>c.sym)},{t:'actions',items:[A('Open in Terminal','term',{sym:l[0].sym}),A('Buy '+l[0].sym,'trade',{sym:l[0].sym,side:'buy'})]}],[`Run due diligence on @${l[0].sym}`,`Show dividends for @${l[0].sym}`],l.map(c=>c.sym));}
+  // --- heavy workflows handled by plan()
+  const heavy=rx(/\b(compare|versus|vs|earnings|dividend|balance|market cap|mcap|largest|diligence|research|brief|moving|overnight|tokyo|frankfurt|nikkei)\b/);
+  if(heavy||syms.length){const p=plan(syms.length&&!/@/.test(text)?text+' '+tag(syms):text);return {...p,syms:syms.length?syms:findSyms(p.blocks.map(b=>b.x||'').join(' '))};}
+  // --- nothing matched: ask, do not default to a random company
+  return out(['Read your message'],[{t:'p',x:'I am not sure which company or question you mean. Name a company or ticker (for example @NVDA or Apple) and what you want to know, like valuation, dividends, earnings, or how it compares with another. I can also look at your portfolio or the leaderboard.'}],['Which of 2026\u2019s best performers should I look at?','How is my portfolio doing?','Show the leaderboard'],[]);
+}
+export {AiMsg, Block, Cell, Chat, Chip, Composer, Inline, Progress, SUGG, Typed, ViewSwitch, WORKFLOWS, dayTxt, plan, planSmart};

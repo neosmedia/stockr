@@ -529,3 +529,4 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 @media (max-width:640px){.adgrid{grid-template-columns:1fr}.foot{padding:8px 16px;margin-bottom:0}}
 .sso:disabled{opacity:.45;cursor:not-allowed;background:var(--bg2);color:var(--fg3);box-shadow:inset 0 0 0 1px var(--line)}.sso:disabled:hover{background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line);opacity:.45}
 .brandfoot .lnk{color:inherit;text-decoration:underline;text-underline-offset:2px;font:inherit}.brandfoot .lnk:hover{color:#fff}
+.caret{display:inline-block;width:7px;height:14px;margin-left:2px;vertical-align:-2px;background:var(--fg);animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:0}}@media (prefers-reduced-motion:reduce){.caret{animation:none}}
