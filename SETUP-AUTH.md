@@ -38,3 +38,8 @@ Vercel: Project Settings, Environment Variables, add `VITE_SUPABASE_URL` and `VI
 The app sends `emailRedirectTo` (your site's address), so a link in the email brings the person back signed in. To offer both, put the code and the link in the same template:
 `<h2>Your Stockr code</h2><p>{{ .Token }}</p><p>Or <a href="{{ .ConfirmationURL }}">sign in with one tap</a>.</p>`
 In Supabase, Authentication, URL Configuration: set Site URL to your Vercel address and add it (and `http://localhost:5173`) to Redirect URLs. Without that, the link is refused.
+
+## MVP: link-only sign-in (current behavior with keys set)
+With Supabase keys present the app shows "Check your email" and no code box. Use this in Magic Link and Confirm signup templates:
+`<h2>Sign in to Stockr</h2><p><a href="{{ .ConfirmationURL }}">Tap here to sign in</a></p><p>If you did not ask for this, ignore this email.</p>`
+The link must go to your Vercel address, so Site URL and Redirect URLs (above) must be set. When the link is opened in the same browser, the waiting page continues on its own. Without keys (the prototype), the code screen with 123456 still works, and "Screens > 1d Check your email" shows the link screen.
