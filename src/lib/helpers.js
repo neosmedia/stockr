@@ -5,15 +5,18 @@ import {up} from '../components/shell';
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const price=c=>SYM[c.ccy]+fmt(c.price,c.price>=1000?0:2);
 const pct=n=>n==null?'—':(n>=0?'+':'−')+Math.abs(n).toFixed(2)+'%';
-// Leagues, lowest to highest. Everyone starts in Green. Points are awarded by the server (never editable by the user).
+// Leagues, lowest to highest. Everyone starts in Green with a $1,000 simulated account. The league is set by realized return on it
+// (profit and loss from closed trades, as a % of the $1,000). Returns are calculated by the server, never editable by the user.
+const SIM_START=1000;
 const LEAGUES=[
- {k:'green',n:'Green',min:0,ic:'lgGreen',col:'#1f9d55',note:'Where every trader starts'},
- {k:'bronze',n:'Bronze',min:500,ic:'lgBronze',col:'#b5651d',note:'Learning the ropes'},
- {k:'silver',n:'Silver',min:1500,ic:'lgSilver',col:'#8a94a0',note:'Steady and consistent'},
- {k:'gold',n:'Gold',min:4000,ic:'lgGold',col:'#d99a00',note:'A trusted voice in the Hub'},
- {k:'iridium',n:'Iridium',min:10000,ic:'lgIridium',col:'#6c4fe0',note:'Rare, hard-earned form'},
- {k:'diamond',n:'Diamond',min:25000,ic:'lgDiamond',col:'#1b86f0',note:'The top of the ladder'}];
-const leagueOf=pts=>{let i=0;LEAGUES.forEach((l,j)=>{if((pts||0)>=l.min)i=j});return i};
+ {k:'green',n:'Green',min:-Infinity,rng:'2% or less',ic:'lgGreen',col:'#1f9d55',note:'Where every trader starts'},
+ {k:'bronze',n:'Bronze',min:3,rng:'3% to 25%',ic:'lgBronze',col:'#b5651d',note:'Learning the ropes'},
+ {k:'silver',n:'Silver',min:26,rng:'26% to 50%',ic:'lgSilver',col:'#8a94a0',note:'Steady and consistent'},
+ {k:'gold',n:'Gold',min:51,rng:'51% to 100%',ic:'lgGold',col:'#d99a00',note:'A trusted voice in the Hub'},
+ {k:'iridium',n:'Iridium',min:101,rng:'101% to 150%',ic:'lgIridium',col:'#6c4fe0',note:'Rare, hard-earned form'},
+ {k:'diamond',n:'Diamond',min:151,rng:'151% or more',ic:'lgDiamond',col:'#1b86f0',note:'The top of the ladder'}];
+const leagueOf=ret=>{let i=0;LEAGUES.forEach((l,j)=>{if((ret||0)>=l.min)i=j});return i};
+const rp=n=>(n>=0?'+':'−')+Math.abs(n).toFixed(1)+'%';
 // Socials: validate and normalise. Returns {v:value to store or '', err}.
 const SOCIALS=[
  {k:'linkedin',db:'linkedin',l:'LinkedIn URL',ph:'https://www.linkedin.com/in/yourname',ic:'link',url:v=>v},
@@ -41,4 +44,4 @@ function findSyms(t){const out=[];const add=s=>{if(COMP[s]&&!out.includes(s))out
   (t.match(/@[A-Za-z0-9]+/g)||[]).forEach(m=>add(m.slice(1).toUpperCase()));
   const names={nvidia:'NVDA',microsoft:'MSFT',mcdonald:'MCD',coca:'KO',jpmorgan:'JPM',anthropic:'ANT',spacex:'SPCX',palantir:'PLTR'};
   const l=t.toLowerCase();Object.keys(names).forEach(k=>{if(l.includes(k))add(names[k])});return out}
-export {DAYS, LEAGUES, MON, SOCIALS, cap, cleanSocial, dir, dv, findSyms, fmt, labelAt, leagueOf, pct, pe1, price, rangeData, ret1y, usd};
+export {DAYS, LEAGUES, MON, SIM_START, SOCIALS, cap, cleanSocial, dir, dv, findSyms, fmt, labelAt, leagueOf, pct, pe1, price, rangeData, ret1y, rp, usd};

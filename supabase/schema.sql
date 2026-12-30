@@ -133,3 +133,69 @@ create policy "insert own ad request" on public.ad_requests for insert to authen
   with check (user_id = (select auth.uid()) and status = 'new');
 revoke all on public.ad_requests from anon, authenticated;
 grant insert (user_id, company, symbol, price, target_price, website, linkedin, x_handle, telegram, discord, email, package, pitch) on public.ad_requests to authenticated;
+
+-- ============================================================
+-- Simulated money account ($1,000 play money) and leagues
+-- League = realized return on the sim account:
+--   Green <3% (2% or less) | Bronze 3-25 | Silver 26-50 | Gold 51-100 | Iridium 101-150 | Diamond 151+
+-- Clients can never write balances. All changes go through sim_trade().
+-- ============================================================
+alter table public.profiles
+  add column if not exists sim_cash numeric(14,2) not null default 1000,
+  add column if not exists sim_realized numeric(14,2) not null default 0;
+
+create or replace function public.sim_league(ret numeric) returns text language sql immutable as $$
+  select case when ret >= 151 then 'diamond' when ret >= 101 then 'iridium' when ret >= 51 then 'gold'
+              when ret >= 26 then 'silver' when ret >= 3 then 'bronze' else 'green' end $$;
+
+create table if not exists public.sim_positions (
+  user_id uuid not null references auth.users on delete cascade,
+  sym text not null, shares numeric(14,4) not null check (shares > 0), avg_cost numeric(14,4) not null,
+  primary key (user_id, sym));
+create table if not exists public.sim_fills (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users on delete cascade,
+  sym text not null, side text not null check (side in ('buy','sell')),
+  qty numeric(14,4) not null check (qty > 0), px numeric(14,4) not null check (px > 0),
+  pl numeric(14,2), pl_pct numeric(8,2), created_at timestamptz not null default now());
+alter table public.sim_positions enable row level security;
+alter table public.sim_fills enable row level security;
+create policy "own positions read" on public.sim_positions for select to authenticated using (user_id = auth.uid());
+create policy "own fills read" on public.sim_fills for select to authenticated using (user_id = auth.uid());
+-- no insert/update/delete policies: writes only through the security definer function below
+
+-- Atomic sim trade. NOTE: p_price comes from the client in this prototype; before launch, read it from a server-side quote table instead.
+create or replace function public.sim_trade(p_sym text, p_side text, p_qty numeric, p_price numeric)
+returns json language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); pos public.sim_positions; v_pl numeric; v_pct numeric; v_cash numeric;
+begin
+  if uid is null then raise exception 'not signed in'; end if;
+  if p_qty <= 0 or p_price <= 0 then raise exception 'bad order'; end if;
+  select sim_cash into v_cash from public.profiles where id = uid for update;
+  select * into pos from public.sim_positions where user_id = uid and sym = p_sym for update;
+  if p_side = 'buy' then
+    if p_qty * p_price > v_cash then raise exception 'not enough buying power'; end if;
+    insert into public.sim_positions(user_id, sym, shares, avg_cost) values (uid, p_sym, p_qty, p_price)
+      on conflict (user_id, sym) do update set
+        avg_cost = (public.sim_positions.shares * public.sim_positions.avg_cost + p_qty * p_price) / (public.sim_positions.shares + p_qty),
+        shares = public.sim_positions.shares + p_qty;
+    update public.profiles set sim_cash = sim_cash - p_qty * p_price where id = uid;
+  elsif p_side = 'sell' then
+    if pos.shares is null or pos.shares < p_qty then raise exception 'not enough shares'; end if;
+    v_pl := (p_price - pos.avg_cost) * p_qty; v_pct := (p_price / pos.avg_cost - 1) * 100;
+    if pos.shares = p_qty then delete from public.sim_positions where user_id = uid and sym = p_sym;
+    else update public.sim_positions set shares = shares - p_qty where user_id = uid and sym = p_sym; end if;
+    update public.profiles set sim_cash = sim_cash + p_qty * p_price, sim_realized = sim_realized + v_pl where id = uid;
+  else raise exception 'bad side'; end if;
+  insert into public.sim_fills(user_id, sym, side, qty, px, pl, pl_pct) values (uid, p_sym, p_side, p_qty, p_price, v_pl, v_pct);
+  return json_build_object('cash', (select sim_cash from public.profiles where id = uid),
+                           'realized', (select sim_realized from public.profiles where id = uid));
+end $$;
+revoke all on function public.sim_trade(text,text,numeric,numeric) from public, anon;
+grant execute on function public.sim_trade(text,text,numeric,numeric) to authenticated;
+-- sim_cash and sim_realized are not in the profiles update grant, so users cannot edit them.
+-- Leaderboard view: public profiles ranked by return (sim_realized / 1000).
+create or replace view public.leaderboard as
+  select handle, name, hue, round(sim_realized / 10, 2) as ret_pct, public.sim_league(sim_realized / 10) as league
+  from public.profiles where pub and handle is not null order by sim_realized desc limit 100;
+grant select on public.leaderboard to authenticated;

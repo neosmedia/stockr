@@ -1,6 +1,6 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
-import {COMP, POSTS, SYM} from './data/data';
-import {fmt} from './lib/helpers';
+import {COMP, POSTS, SYM, SYMS, mulberry} from './data/data';
+import {SIM_START, fmt, price} from './lib/helpers';
 import {Icon, Wordmark} from './components/icons';
 import {Ctx} from './lib/context';
 import {Chat, plan} from './components/chat';
@@ -25,10 +25,13 @@ function App(){
   const [route,setRoute]=useState({page:'home'});const [mode,setMode]=useState('agent');const [dock,setDock]=useState(false);const [collapsed,setCollapsed]=useState(false);
   const [sub,setSub]=useState('Stocks');const [hubTab,setHubTab]=useState('Feed');
   const [watch,setWatch]=useState(['NVDA','MCD','ANT','SPCX']);const [fav,setFav]=useState(['MCD','NVDA','ANT','SPCX']);
-  const [holdings,setHoldings]=useState({NVDA:{sh:120,avg:118.4},ANT:{sh:25,avg:96.5},MCD:{sh:30,avg:301.4},KO:{sh:60,avg:78.1}});const [cash,setCash]=useState(12480.5);
+  const [holdings,setHoldings]=useState({});const [cash,setCash]=useState(SIM_START);const [realPL,setRealPL]=useState(0);const [acct,setAcct]=useState('sim');  // $1,000 simulated account; realPL = profit and loss from closed trades, in USD
+  const simRet=+(realPL/SIM_START*100).toFixed(2);const [tick,setTick]=useState(0);
+  // Prototype only: quotes are static, so this moves every price so a demo trader can book a profit or loss. Replaced by a live feed in the MVP.
+  const fastForward=()=>{SYMS.forEach(q=>{const c=COMP[q];const r=mulberry(tick*97+q.charCodeAt(0)*13+q.length)();const m=1+(r-.35)*.7;c.price=+(c.price*m).toFixed(2);c.chg=+((m-1)*100).toFixed(2)});setTick(t=>t+1);toast('Prototype: market moved forward one month')};
   const [copied,setCopied]=useState([]);const [posts,setPosts]=useState(POSTS);
-  const [fills,setFills]=useState([{id:'s1',d:'Dec 10, 2026',sym:'NVDA',side:'buy',qty:20,px:129.4,src:'order'},{id:'s2',d:'Dec 3, 2026',sym:'MCD',side:'buy',qty:10,px:291.1,src:'order'},{id:'s3',d:'Nov 21, 2026',sym:'KO',side:'sell',qty:15,px:97.2,src:'order'}]);
-  const [orders,setOrders]=useState([{id:'so1',sym:'NVDA',side:'buy',qty:30,px:131.5,ts:'Today'}]);
+  const [fills,setFills]=useState([]);
+  const [orders,setOrders]=useState([]);
   const [modal,setModal]=useState(null);const [toastMsg,setToastMsg]=useState(null);const [msgs,setMsgs]=useState([]);
   const idc=useRef(1);const tt=useRef(null);
   const toast=m=>{setToastMsg(m);clearTimeout(tt.current);tt.current=setTimeout(()=>setToastMsg(null),2600)};
@@ -36,7 +39,8 @@ function App(){
   const openProfile=h=>{setModal(null);go('profile',{user:h})};
   const toggleWatch=s=>{const had=watch.includes(s);setWatch(had?watch.filter(x=>x!==s):[...watch,s]);toast(had?'Removed '+s+' from watchlist':'Added '+s+' to watchlist')};
   const toggleFav=s=>setFav(fav.includes(s)?fav.filter(x=>x!==s):[...fav,s]);
-  const trade=(sym,qty,p,side)=>{const c=COMP[sym];const val=qty*p*c.fx;setFills(f=>[{id:'f'+idc.current++,d:'Today',sym,side,qty,px:p,src:'order'},...f]);
+  const trade=(sym,qty,p,side)=>{const c=COMP[sym];const val=qty*p*c.fx;const hh=holdings[sym];const pl=side==='sell'&&hh?(p-hh.avg)*qty*c.fx:null;const plPct=side==='sell'&&hh&&hh.avg?(p/hh.avg-1)*100:null;
+    setFills(f=>[{id:'f'+idc.current++,d:'Today',sym,side,qty,px:p,src:'order',pl,plPct},...f]);if(pl!=null)setRealPL(x=>x+pl);
     if(side==='buy'){const h=holdings[sym]||{sh:0,avg:0};setHoldings({...holdings,[sym]:{sh:h.sh+qty,avg:(h.sh*h.avg+qty*p)/(h.sh+qty)}});setCash(cash-val);toast(`Bought ${qty} ${sym} at ${SYM[c.ccy]}${fmt(p)}`)}
     else{const h=holdings[sym];const left=h.sh-qty;const n={...holdings};if(left<=0)delete n[sym];else n[sym]={...h,sh:left};setHoldings(n);setCash(cash+val);toast(`Sold ${qty} ${sym} at ${SYM[c.ccy]}${fmt(p)}`)}};
   const addOrder=o=>{setOrders(x=>[{...o,id:'o'+idc.current++,ts:'Today'},...x]);toast(`Limit ${o.side} placed: ${o.qty} ${o.sym} at ${SYM[COMP[o.sym].ccy]}${fmt(o.px)}`)};
@@ -56,7 +60,7 @@ function App(){
   const askAgent=text=>{setMode('agent');send(text)};
   const act=a=>{if(a.type==='term')go('terminal',{sym:a.sym,cmp:a.cmp,tab:a.tab});else if(a.type==='watch'){const add=a.syms.filter(s=>!watch.includes(s));setWatch([...watch,...add]);toast(add.length?'Added '+add.join(', ')+' to watchlist':'Already on your watchlist')}else if(a.type==='trade')openTrade(a.sym,a.side);else if(a.type==='page')go(a.page);else toast(a.m||'Done')};
   useEffect(()=>{const k=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();setModal({t:'search'})}if(e.key==='Escape')setModal(null)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[]);
-  const S={me,setMe,logout,premium,setPremium,route,go,mode,setMode,dock,setDock,collapsed,setCollapsed,sub,setSub,hubTab,setHubTab,watch,fav,toggleWatch,toggleFav,holdings,cash,copied,posts,modal,msgs,theme,setTheme,fills,orders,addOrder,cancelOrder,importTrades,
+  const S={me,setMe,logout,premium,setPremium,route,go,mode,setMode,dock,setDock,collapsed,setCollapsed,sub,setSub,hubTab,setHubTab,watch,fav,toggleWatch,toggleFav,holdings,cash,realPL,simRet,fastForward,acct,setAcct,copied,posts,modal,msgs,theme,setTheme,fills,orders,addOrder,cancelOrder,importTrades,
     jumpOnb:null,toast,trade,openTrade,openPremium,startCopy,confirmCopy,addPost,send,askAgent,act,openProfile,closeModal:()=>setModal(null),openSearch:()=>setModal({t:'search'}),openGift:()=>setModal({t:'gift'})};
   /* Screen jumper helpers: restart onboarding at any step, or leave it with a demo profile filled in */
   const demo=m=>({...m,name:m.name||'Alex Morgan',handle:m.handle||'alex_morgan',bio:m.bio||'',hue:m.hue==null?2:m.hue});
