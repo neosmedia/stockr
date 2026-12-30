@@ -26,6 +26,9 @@ import {Onboarding} from '../pages/onboarding';
    TradingView chart settings and typical broker order defaults.
    ===================================================================== */
 const PREFS={};
+// Section groups for the settings nav, and a one-line description for each section header.
+const SGROUPS=[['Account',['general','privacy','security','billing']],['Trading',['trading','risk','markets','charts']],['Workspace',['layout','alerts','agents','keys']],['More',['data','access']]];
+const SDESC={general:'Appearance and everyday preferences for your account.',markets:'Choose the exchanges, currencies and data you see.',trading:'Defaults for the order ticket and how orders are confirmed.',risk:'Limits that protect you from oversized or accidental orders.',charts:'Chart types, indicators and how price history is drawn.',layout:'Saved workspaces, watchlists and what opens at start.',alerts:'Choose what Stockr tells you about, and where.',agents:'How the SI agent works for you.',keys:'Keyboard shortcuts and the command bar.',privacy:'What other members can see about you.',security:'Sign-in methods, bot protection and active sessions.',billing:'Your plan, payment method and receipts.',data:'Export your data and manage API access.',access:'Text size, contrast and motion preferences.'};
 const SET=[
 {id:'general',l:'General',i:'gear',g:[
  {t:'Appearance',r:[
@@ -77,7 +80,7 @@ const SET=[
   {k:'oneclick',l:'One-click trading',h:'Skips the ticket from charts and watchlists. Use with risk limits.',c:'tog',d:false,p:1},
   {k:'ordsound',l:'Sound on fill or reject',c:'tog',d:true}]}]},
 
-{id:'risk',l:'Risk controls',i:'lock',g:[
+{id:'risk',l:'Risk controls',i:'shield',g:[
  {t:'Pre-trade guards',r:[
   {k:'maxord',l:'Maximum order value',h:'Orders above this are blocked',c:'num',u:'USD',d:25000},
   {k:'fat',l:'Fat-finger price check',h:'Warn when a limit price is far from the last price',c:'num',u:'% away',d:5},
@@ -89,7 +92,7 @@ const SET=[
   {k:'copycap',l:'Copy-trade allocation cap',h:'Most you can put into copied traders in total',c:'num',u:'USD',d:5000,p:1},
   {k:'kill',l:'Kill switch',h:'Cancel all open orders and pause copy trades now',c:'btn',b:'Cancel all orders',m:'Prototype: no live orders to cancel'}]}]},
 
-{id:'charts',l:'Charts',i:'trend',g:[
+{id:'charts',l:'Charts',i:'pie',g:[
  {t:'Defaults',r:[
   {k:'range',l:'Default range',c:'seg',o:['1D','1M','3M','1Y','5Y'],d:'1Y'},
   {k:'ctype',l:'Chart type',c:'sel',o:['Line','Area','Candles','Bars','Heikin Ashi','Renko'],d:'Line'},
@@ -148,7 +151,7 @@ const SET=[
   {k:'weekly',l:'Weekly portfolio review',c:'sel',o:['Off','Friday after close','Sunday evening'],d:'Friday after close'},
   {k:'earnwatch',l:'Auto due diligence before earnings',h:'Runs 24 hours before a company you hold reports',c:'tog',d:false,p:1}]}]},
 
-{id:'keys',l:'Shortcuts and command bar',i:'terminal',g:[
+{id:'keys',l:'Shortcuts and command bar',i:'keyboard',g:[
  {t:'Command bar',r:[
   {k:'cmdbar',l:'Function codes',h:'In search, type a company then a code, as on Bloomberg. Try NVDA GP, MCD COMP NVDA or PORT.',c:'tog',d:true},
   {k:'cmdkey',l:'Open command bar with',c:'sel',o:['⌘ K','/','Ctrl K'],d:'⌘ K'},
@@ -174,11 +177,8 @@ const SET=[
 
 {id:'security',l:'Security and account',i:'lock',g:[
  {t:'Sign in',r:[
-  {k:'email',l:'Email',c:'text',d:'tyler@example.com'},
-  {k:'google',l:'Google',h:'Sign in with Google',c:'btn',b:'Connected',m:'Google is connected'},
-  {k:'apple',l:'Apple',h:'Sign in with Apple',c:'btn',b:'Connect',m:'Prototype: Apple sign-in not wired'},
+  {c:'prov',rows:[['mail','Email','One-time code to tyler@example.com','Enabled','Email sign-in is on'],['G','Google','Sign in with your Google account','Enabled','Google is connected'],['A','Apple','Coming soon','Disabled','Prototype: Apple sign-in not wired'],['key','Passkeys','Use Face ID, Touch ID or a security key','Beta','Prototype: passkeys not wired']]},
   {k:'2fa',l:'Two-factor authentication',h:'Required for trading and withdrawals',c:'tog',d:true},
-  {k:'passkey',l:'Passkeys',c:'btn',b:'Add passkey',m:'Prototype: passkeys not wired'},
   {k:'loginalert',l:'Alert me about new sign-ins',c:'tog',d:true}]},
  {t:'Bot protection',r:[
   {k:'human',l:'Human verification',h:'Checked at sign-up and re-checked on unusual activity',c:'btn',b:'Verified',m:'You are verified as a human'},
@@ -189,7 +189,7 @@ const SET=[
   {k:'timeout',l:'Sign out after inactivity',c:'sel',o:['15 minutes','1 hour','8 hours','Never'],d:'1 hour'},
   {k:'ipallow',l:'Restrict sign-in to trusted IPs',c:'tog',d:false,p:1}]}]},
 
-{id:'billing',l:'Billing and Premium',i:'gem',g:[
+{id:'billing',l:'Billing and Premium',i:'card',g:[
  {t:'Plan',r:[{c:'plan'}]},
  {t:'Payment',r:[
   {k:'card',l:'Payment method',h:'No card on file',c:'btn',b:'Add card',m:'Prototype: payments not wired'},
@@ -260,20 +260,21 @@ function Settings(){const S=useS();const {me,premium,openPremium,theme,toast,go}
     if(it.c==='ref')return <table className="tbl ref"><thead><tr>{it.cols.map(c=><th key={c} style={{textAlign:'left'}}>{c}</th>)}</tr></thead><tbody>{it.rows.map(([a,b])=><tr key={a}><td style={{textAlign:'left'}}><span className="kbd">{a}</span></td><td style={{textAlign:'left'}}>{b}</td></tr>)}</tbody></table>;
     if(it.c==='keys')return <table className="tbl ref"><tbody>{it.rows.map(([a,k])=><tr key={a}><td style={{textAlign:'left',fontWeight:600}}>{a}</td><td><KeyCap id={'hk.'+a} def={k}/></td></tr>)}<tr><td colSpan={2} style={{textAlign:'right',borderBottom:0}}><button className="btn sm out" onClick={()=>{Object.keys(PREFS).filter(x=>x.startsWith('hk.')).forEach(x=>delete PREFS[x]);bump(n=>n+1);toast('Shortcuts reset')}}>Reset to defaults</button></td></tr></tbody></table>;
     if(it.c==='list')return <div>{it.rows.map(([a,b,c])=><div key={a} className="srow"><div className="sp"><b>{a}</b><div className="hint">{b}</div></div>{c==='Current'?<span className="tag pos">{c}</span>:<button className="btn sm out" onClick={()=>toast(c==='Sign out'?'Signed out of '+a:'Prototype: not wired')}>{c}</button>}</div>)}</div>;
+    if(it.c==='prov')return <div className="prov">{it.rows.map(([ic,n,d,st,m])=><button key={n} className="prow" onClick={()=>toast(m)}><span className="ptile" aria-hidden="true">{P[ic]?<Icon n={ic} s={18}/>:ic}</span><span className="sp"><b>{n}</b><span className="hint">{d}</span></span><span className={'spill '+st.toLowerCase()}>{st}</span><Icon n="right" s={16}/></button>)}</div>;
     if(it.c==='ws')return <Workspaces/>;
     if(it.c==='plan')return <div className="row wrap" style={{gap:16,padding:'6px 0'}}><div className="sp"><b style={{fontSize:16}}>{premium?'Stockr Premium':'Stockr Free'}</b><div className="hint">{premium?'Founders, connected partners, copy trades and VIP. Trial ends Jan 4, 2027.':'Upgrade for real-time data, copy trades, connected partners and VIP events.'}</div></div>{premium?<button className="btn out sm" onClick={()=>toast('Prototype: plan changes not wired')}>Manage plan</button>:<button className="btn pri sm" onClick={()=>openPremium('settings')}>Try Premium free</button>}</div>;
     return null};
   const ql=q.trim().toLowerCase();
   const match=it=>!ql||[it.l,it.h,it.b,...(it.o||[]),...(it.rows||[]).flat(2).filter(x=>typeof x==='string')].some(x=>x&&String(x).toLowerCase().includes(ql));
   const secs=(ql?SET:SET.filter(s=>s.id===sec)).map(s=>({...s,g:s.g.map(g=>({...g,r:g.r.filter(match)})).filter(g=>g.r.length)})).filter(s=>s.g.length);
-  return <div className="in-page"><div className="row wrap"><h1>Settings</h1><span className={'savedtag'+(saved?' on':'')} role="status" aria-live="polite"><Icon n="check" s={13}/>Saved</span><span className="sp"/>
+  return <div className="in-page"><div className="row wrap"><div className="col" style={{gap:2}}><h1>Settings</h1><p className="muted" style={{fontSize:14}}>Your account, trading defaults and workspace.</p></div><span className={'savedtag'+(saved?' on':'')} role="status" aria-live="polite"><Icon n="check" s={13}/>Saved</span><span className="sp"/>
       <div className="searchbox"><Icon n="search" s={16}/><input aria-label="Search settings" placeholder="Search settings" value={q} onChange={e=>setQ(e.target.value)}/>{q&&<button className="ib sm" aria-label="Clear" onClick={()=>setQ('')}><Icon n="x" s={14}/></button>}</div></div>
     <div className="set">
-      <nav className="setnav" aria-label="Settings sections">{SET.map(s=><button key={s.id} className={!ql&&sec===s.id?'on':''} onClick={()=>{setSec(s.id);setQ('')}}><Icon n={s.i} s={17}/><span>{s.l}</span></button>)}</nav>
+      <nav className="setnav" aria-label="Settings sections">{SGROUPS.map(([gl,ids])=><div key={gl} className="ngrp"><div className="nlbl">{gl}</div>{ids.map(id=>{const s=SET.find(x=>x.id===id);return <button key={id} className={!ql&&sec===id?'on':''} aria-current={!ql&&sec===id?'page':undefined} onClick={()=>{setSec(id);setQ('')}}><Icon n={s.i} s={17}/><span>{s.l}</span></button>})}</div>)}</nav>
       <div className="col" style={{gap:24,minWidth:0}}>
         {!secs.length&&<Empty icon="search" title={'No settings match "'+q+'"'} text="Try a broader word like order, alert, chart or privacy." action="Clear search" onAction={()=>setQ('')}/>}
-        {secs.map(s=><div key={s.id} className="col" style={{gap:16}}>{ql&&<h2 className="muted" style={{fontSize:13,textTransform:'uppercase',letterSpacing:'.06em'}}>{s.l}</h2>}{!ql&&<h2>{s.l}</h2>}
-          {s.g.map(g=><section key={g.t} className="card setgrp"><h3>{g.t}</h3>{g.r.map((it,i)=>it.k||it.c==='btn'?<div key={it.k||i} className="srow"><div className="sp"><div className="row" style={{gap:8}}><b>{it.l}</b>{lock(it)}</div>{it.h&&<div className="hint">{it.h}</div>}</div>{ctl(it)}</div>:<div key={i}>{block(it)}</div>)}</section>)}</div>)}
+        {secs.map(s=><div key={s.id} className="col" style={{gap:16}}>{ql&&<h2 className="muted" style={{fontSize:13,textTransform:'uppercase',letterSpacing:'.06em'}}>{s.l}</h2>}{!ql&&<div className="shead"><h2>{s.l}</h2><p className="muted">{SDESC[s.id]}</p></div>}
+          {s.g.map(g=><section key={g.t} className="sgroup"><h3>{g.t}</h3><div className="card setcard">{g.r.map((it,i)=>it.k||it.c==='btn'?<div key={it.k||i} className="srow"><div className="sp"><div className="row" style={{gap:8}}><b>{it.l}</b>{lock(it)}</div>{it.h&&<div className="hint">{it.h}</div>}</div>{ctl(it)}</div>:<div key={i}>{block(it)}</div>)}</div></section>)}</div>)}
       </div></div></div>}
 
 /* =====================================================================
@@ -345,7 +346,7 @@ function TopBar(){const S=useS();const {mode,setMode,theme,setTheme,dock,setDock
   const [n,setN]=useState(0);useEffect(()=>{const h=new Date().getUTCHours()+new Date().getUTCMinutes()/60;setN(SESS.filter(([,,w])=>w.some(([a,b])=>h>=a&&h<b)).length)},[]);
   return <header className="top">
     <button className="wmbtn show-sm" onClick={()=>S.go('home')} aria-label="Stockr home"><Wordmark size={22}/></button>
-    <span className="tag pos hide-sm"><span className="dot"/>{n} of 6 markets open</span><span className="sp"/>
+    <span className={'tag hide-sm'+(n?' pos':'')}><span className={'dot'+(n?'':' off')}/>{n} of 6 markets open</span><span className="sp"/>
     {mode==='panel'&&<button className={'btn sm'+(dock?' pri':' out si')} onClick={()=>setDock(!dock)}><Icon n="spark" s={14}/><span className="asktxt">Ask SI</span></button>}
     <button className="ib" onClick={openSearch} aria-label="Search"><Icon n="search" s={21}/></button><button className="ib" onClick={()=>openPremium()} aria-label="Premium"><Icon n="gem" s={19}/></button><button className="ib hide-sm" onClick={openGift} aria-label="Invite friends"><Icon n="gift" s={19}/></button>
     <button className="ib show-sm" onClick={()=>S.go('settings')} aria-label="Settings"><Icon n="gear" s={20}/></button><button className="ib" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label="Toggle theme" title="Light or dark"><Icon n={theme==='dark'?'sun':'moon'} s={21}/></button></header>}
@@ -393,4 +394,4 @@ function Modals(){const S=useS();const m=S.modal;
     const lone=cmdOn&&/^\S+\s$/.test(q)?SYMS.find(s=>s.toUpperCase()===q.trim().toUpperCase()):null;   // "NVDA " shows the codes you can add
     body=<><div className="row"><Icon n="search"/><input id="gs" className="in" autoFocus placeholder={cmdOn?'Search, or type a function: NVDA GP':'Search companies, traders or a Stockr ID'} value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&cmd&&cmd.code!=='HELP')run(cmd);else if(e.key==='Enter'&&!cmd&&q.trim().length>2&&(q.trim().split(/\s+/).length>=3||/\?$/.test(q.trim()))){close();S.askAgent(q.trim())}}} style={{background:'transparent'}}/><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div>{!cmd&&q.trim().split(/\s+/).length>=3&&<button className="row" style={{padding:'12px 4px',marginTop:8,textAlign:'left',gap:10,width:'100%'}} onClick={()=>{close();S.askAgent(q.trim())}}><span className="logo sm"><Icon n="spark" s={12}/></span><span className="sp"><b>Ask SI</b> <span className="muted">{q.trim()}</span></span><span className="kbd">Enter</span></button>}{cmd&&<><div className="muted gh" style={{fontSize:11,fontWeight:700,margin:'14px 0 4px',textTransform:'uppercase'}}>Function</div>{cmd.code==='HELP'?<table className="tbl ref"><tbody>{Object.entries(CMDS).map(([k,v])=><tr key={k}><td style={{textAlign:'left'}}><span className="kbd">{k}</span></td><td style={{textAlign:'left'}}>{v[0]}</td><td className="muted" style={{textAlign:'left',fontSize:12}}>{v[1]?'NVDA '+k:k}</td></tr>)}</tbody></table>:<button className="row cmdrow" style={{width:'100%',padding:'10px 8px',textAlign:'left'}} onClick={()=>run(cmd)}><span className="logo alt sm"><Icon n="bolt" s={15}/></span><b className="mono">{cmd.a?cmd.a+' ':''}{cmd.code}{cmd.b?' '+cmd.b:''}</b><span className="muted sp">{CMDS[cmd.code][0]}{cmd.a?' for '+COMP[cmd.a].name:''}{cmd.b?' vs '+COMP[cmd.b].name:''}</span><span className="kbd">⏎</span></button>}</>}{lone&&<div className="row wrap" style={{margin:'12px 0 0'}}>{['GP','DES','FA','ERN','DVD','ANR','N','COMP'].map(k=><button key={k} className="chip line" onClick={()=>setQ(lone+' '+k)}><span className="mono">{k}</span><span className="muted">{CMDS[k][0]}</span></button>)}</div>}{!cmd&&!cs.length&&!us.length&&<Empty compact icon="search" title={'No matches for "'+q+'"'} text="Try a ticker like NVDA, a company name, a username or a Stockr ID."/>}{!!cs.length&&<div className="gh muted" style={{fontSize:11,fontWeight:700,margin:'14px 0 4px',textTransform:'uppercase'}}>Companies</div>}{cs.map(s=><button key={s} className="row" style={{width:'100%',padding:'8px 4px',textAlign:'left'}} onClick={()=>{close();S.go('terminal',{sym:s})}}><CoLogo c={COMP[s]} cls="sm"/><b>{s}</b><span className="muted sp">{COMP[s].name}</span><span className="muted" style={{fontSize:12}}>{COMP[s].ex}</span></button>)}{!!us.length&&<div className="muted" style={{fontSize:11,fontWeight:700,margin:'14px 0 4px',textTransform:'uppercase'}}>Traders</div>}{us.map(u=><button key={u.handle} className="row" style={{width:'100%',padding:'8px 4px',textAlign:'left'}} onClick={()=>{close();S.openProfile(u.handle)}}><Avatar u={u} s={22}/><b>@{u.handle}</b><span className="muted sp mono" style={{fontSize:12}}>{u.sid}</span></button>)}</>}
   return <div className="scrim" onMouseDown={e=>{if(e.target===e.currentTarget)close()}}><div className={'modal'+(wide?' wide':'')} role="dialog" aria-modal="true" style={m.t==='premium'?{maxWidth:720}:{}}>{body}</div></div>}
-export {CMDS, JUMPS, KeyCap, Modals, PREFS, SET, ScreensMenu, Settings, Sidebar, Tape, TopBar, WS0, Workspaces, applyPref, parseCmd, up};
+export {CMDS, JUMPS, KeyCap, Modals, PREFS, SDESC, SET, SGROUPS, ScreensMenu, Settings, Sidebar, Tape, TopBar, WS0, Workspaces, applyPref, parseCmd, up};
