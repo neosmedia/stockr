@@ -42,10 +42,12 @@ function App(){
   const openProfile=h=>{setModal(null);go('profile',{user:h})};
   const toggleWatch=s=>{const had=watch.includes(s);setWatch(had?watch.filter(x=>x!==s):[...watch,s]);toast(had?'Removed '+s+' from watchlist':'Added '+s+' to watchlist')};
   const toggleFav=s=>setFav(fav.includes(s)?fav.filter(x=>x!==s):[...fav,s]);
-  const trade=(sym,qty,p,side)=>{const c=COMP[sym];const val=qty*p*c.fx;const hh=holdings[sym];const pl=side==='sell'&&hh?(p-hh.avg)*qty*c.fx:null;const plPct=side==='sell'&&hh&&hh.avg?(p/hh.avg-1)*100:null;
-    setFills(f=>[{id:'f'+idc.current++,d:'Today',sym,side,qty,px:p,src:'order',pl,plPct},...f]);if(pl!=null)setRealPL(x=>x+pl);
+  const trade=(sym,qty,p,side,meta)=>{const c=COMP[sym];const val=qty*p*c.fx;const hh=holdings[sym];const pl=side==='sell'&&hh?(p-hh.avg)*qty*c.fx:null;const plPct=side==='sell'&&hh&&hh.avg?(p/hh.avg-1)*100:null;
+    setFills(f=>[{id:'f'+idc.current++,d:'Today',sym,side,qty,px:p,src:meta?meta.src:'order',from:meta&&meta.from,pl,plPct},...f]);if(pl!=null)setRealPL(x=>x+pl);
     if(side==='buy'){const h=holdings[sym]||{sh:0,avg:0};setHoldings({...holdings,[sym]:{sh:h.sh+qty,avg:(h.sh*h.avg+qty*p)/(h.sh+qty)}});setCash(cash-val);toast(`Bought ${qty} ${sym} at ${SYM[c.ccy]}${fmt(p)}`)}
     else{const h=holdings[sym];const left=h.sh-qty;const n={...holdings};if(left<=0)delete n[sym];else n[sym]={...h,sh:left};setHoldings(n);setCash(cash+val);toast(`Sold ${qty} ${sym} at ${SYM[c.ccy]}${fmt(p)}`)}};
+  // Copy one winning trade from a trader: a market buy at today's price in the simulated account, tagged with who it was copied from.
+  const copyTrade=(h,sym,qty)=>trade(sym,qty,COMP[sym].price,'buy',{src:'copy',from:h});
   const addOrder=o=>{setOrders(x=>[{...o,id:'o'+idc.current++,ts:'Today'},...x]);toast(`Limit ${o.side} placed: ${o.qty} ${o.sym} at ${SYM[COMP[o.sym].ccy]}${fmt(o.px)}`)};
   const cancelOrder=id=>{setOrders(x=>x.filter(o=>o.id!==id));toast('Order cancelled')};
   const importTrades=rows=>{const r=applyTrades(holdings,rows);setHoldings(r.h);const nf=r.rows.filter(x=>x.ok).map(x=>({id:'i'+idc.current++,d:x.date||'Imported',sym:x.sym,side:x.side,qty:x.qty,px:x.px,src:'import'}));setFills(f=>[...nf.reverse(),...f]);toast(`Imported ${nf.length} trades · ${new Set(nf.map(x=>x.sym)).size} positions updated`)};
@@ -63,7 +65,7 @@ function App(){
   const askAgent=text=>{setMode('agent');send(text)};
   const act=a=>{if(a.type==='term')go('terminal',{sym:a.sym,cmp:a.cmp,tab:a.tab});else if(a.type==='watch'){const add=a.syms.filter(s=>!watch.includes(s));setWatch([...watch,...add]);toast(add.length?'Added '+add.join(', ')+' to watchlist':'Already on your watchlist')}else if(a.type==='trade')openTrade(a.sym,a.side);else if(a.type==='page')go(a.page);else toast(a.m||'Done')};
   useEffect(()=>{const k=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();setModal({t:'search'})}if(e.key==='Escape')setModal(null)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[]);
-  const S={me,setMe,logout,premium,setPremium,route,go,mode,setMode,dock,setDock,collapsed,setCollapsed,sub,setSub,hubTab,setHubTab,watch,fav,toggleWatch,toggleFav,holdings,cash,realPL,simRet,fastForward,acct,setAcct,copied,posts,modal,msgs,theme,setTheme,fills,orders,addOrder,cancelOrder,importTrades,
+  const S={me,setMe,logout,premium,setPremium,route,go,mode,setMode,dock,setDock,collapsed,setCollapsed,sub,setSub,hubTab,setHubTab,watch,fav,toggleWatch,toggleFav,holdings,cash,realPL,simRet,copyTrade,fastForward,acct,setAcct,copied,posts,modal,msgs,theme,setTheme,fills,orders,addOrder,cancelOrder,importTrades,
     jumpOnb:null,toast,trade,openTrade,openPremium,startCopy,confirmCopy,addPost,send,askAgent,act,openProfile,closeModal:()=>setModal(null),openSearch:()=>setModal({t:'search'}),openGift:()=>setModal({t:'gift'})};
   /* Screen jumper helpers: restart onboarding at any step, or leave it with a demo profile filled in */
   const demo=m=>({...m,name:m.name||'Alex Morgan',handle:m.handle||'alex_morgan',bio:m.bio||'',hue:m.hue==null?2:m.hue});

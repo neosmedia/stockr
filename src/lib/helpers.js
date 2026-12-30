@@ -36,6 +36,8 @@ function historyFor(u){
   const lg=leagueOf(u.ret);for(let i=1;i<=lg;i++)add(Math.floor(r()*70),Math.floor(r()*1440),{t:'reward',title:'Promoted to '+LEAGUES[i].n,detail:'Return reached '+LEAGUES[i].rng.replace(' or more','+')});
   add(95+Math.floor(r()*60),Math.floor(r()*1440),{t:'reward',title:'Joined Stockr',detail:'$1,000 simulated cash credited'});
   ev.sort((a,b)=>a.ago-b.ago||a.min-b.min);return HIST[u.handle]=ev}
+// Winning trades: a trader's closed trades with a gain, best first. Each has an entry and exit price so it can be copied at today's price.
+function winningTrades(u){return historyFor(u).filter(e=>e.t==='sell'&&e.plPct>0).sort((a,b)=>b.plPct-a.plPct).slice(0,5).map(e=>({...e,entry:+(e.px/(1+e.plPct/100)).toFixed(2)}))}
 // Socials: validate and normalise. Returns {v:value to store or '', err}.
 const SOCIALS=[
  {k:'linkedin',db:'linkedin',l:'LinkedIn URL',ph:'https://www.linkedin.com/in/yourname',ic:'link',url:v=>v},
@@ -63,4 +65,4 @@ function findSyms(t){const out=[];const add=s=>{if(COMP[s]&&!out.includes(s))out
   (t.match(/@[A-Za-z0-9]+/g)||[]).forEach(m=>add(m.slice(1).toUpperCase()));
   const names={nvidia:'NVDA',microsoft:'MSFT',mcdonald:'MCD',coca:'KO',jpmorgan:'JPM',anthropic:'ANT',spacex:'SPCX',palantir:'PLTR'};
   const l=t.toLowerCase();Object.keys(names).forEach(k=>{if(l.includes(k))add(names[k])});return out}
-export {DAYS, HIST, LEAGUES, MON, SIM_START, SOCIALS, TODAY, cap, cleanSocial, dayLabel, dir, dv, findSyms, fmt, historyFor, labelAt, leagueOf, pct, pe1, price, rangeData, ret1y, rp, usd};
+export {DAYS, HIST, LEAGUES, MON, SIM_START, SOCIALS, TODAY, cap, cleanSocial, dayLabel, dir, dv, findSyms, fmt, historyFor, labelAt, leagueOf, pct, pe1, price, rangeData, ret1y, rp, usd, winningTrades};

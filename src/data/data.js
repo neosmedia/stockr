@@ -98,6 +98,40 @@ RAW.forEach(([sym,name,ex,ccy,price,chg,mcap,pe,div,sector,seed,ceo,cfo,blurb,vo
   c.tg=TGREAL[sym]?{...TGREAL[sym],real:true}:{low:price*.82,avg:price*1.12,high:price*1.38,n:18+seed%14,rating:seed%3?'Buy':'Hold',real:false};
   COMP[sym]=c;
 });
+// Company facts shown on each profile: [website, founded, headquarters, employees, industry, annual dividend per share (USD), payout frequency].
+// Compiled from public company profiles and filings (Yahoo Finance, Google Finance and CNN Business list the same fields) and rounded.
+// Employee counts are the latest annual figure; dividends are the current regular rate. Approximate: verify against a licensed data feed before launch.
+// null = not available, shown as "N/A". A company that pays no dividend also shows N/A.
+const FACTS={
+ NVDA:['https://www.nvidia.com',1993,'Santa Clara, CA',36000,'Semiconductors',0.04,'Quarterly'],
+ MSFT:['https://www.microsoft.com',1975,'Redmond, WA',228000,'Software, infrastructure',3.32,'Quarterly'],
+ MCD:['https://www.mcdonalds.com',1955,'Chicago, IL',150000,'Restaurants',7.08,'Quarterly'],
+ KO:['https://www.coca-colacompany.com',1892,'Atlanta, GA',69700,'Beverages, non-alcoholic',2.04,'Quarterly'],
+ JPM:['https://www.jpmorganchase.com',1799,'New York, NY',317000,'Banks, diversified',6.00,'Quarterly'],
+ ANT:['https://www.anthropic.com',2021,'San Francisco, CA',null,'Software, AI',null,null],
+ SPCX:['https://www.spacex.com',2002,'Starbase, TX',null,'Aerospace and defense',null,null],
+ PLTR:['https://www.palantir.com',2003,'Denver, CO',4000,'Software, infrastructure',null,null],
+ AAPL:['https://www.apple.com',1976,'Cupertino, CA',150000,'Consumer electronics',1.04,'Quarterly'],
+ GOOGL:['https://abc.xyz',1998,'Mountain View, CA',190000,'Internet content and information',0.84,'Quarterly'],
+ AMZN:['https://www.aboutamazon.com',1994,'Seattle, WA',1556000,'Internet retail',null,null],
+ META:['https://about.meta.com',2004,'Menlo Park, CA',74000,'Internet content and information',2.10,'Quarterly'],
+ AVGO:['https://www.broadcom.com',1961,'Palo Alto, CA',37000,'Semiconductors',2.36,'Quarterly'],
+ MRNA:['https://www.modernatx.com',2010,'Cambridge, MA',5800,'Biotechnology',null,null],
+ LLY:['https://www.lilly.com',1876,'Indianapolis, IN',47000,'Drug manufacturers, general',6.00,'Quarterly'],
+ NVO:['https://www.novonordisk.com',1923,'Bagsvaerd, Denmark',77000,'Drug manufacturers, general',null,'Semi-annual'],
+ INSM:['https://www.insmed.com',1988,'Bridgewater, NJ',1000,'Biotechnology',null,null],
+ REGN:['https://www.regeneron.com',1988,'Tarrytown, NY',15000,'Biotechnology',3.52,'Quarterly'],
+ MU:['https://www.micron.com',1978,'Boise, ID',48000,'Semiconductors',0.46,'Quarterly'],
+ AMD:['https://www.amd.com',1969,'Santa Clara, CA',28000,'Semiconductors',null,null],
+ INTC:['https://www.intel.com',1968,'Santa Clara, CA',109000,'Semiconductors',null,null],
+ DELL:['https://www.delltechnologies.com',1984,'Round Rock, TX',108000,'Computer hardware',1.78,'Quarterly'],
+ SNDK:['https://www.sandisk.com',1988,'Milpitas, CA',11000,'Computer hardware',null,null],
+ WDC:['https://www.westerndigital.com',1970,'San Jose, CA',null,'Computer hardware',0.40,'Quarterly'],
+ STX:['https://www.seagate.com',1979,'Fremont, CA',33000,'Computer hardware',2.88,'Quarterly'],
+ PANW:['https://www.paloaltonetworks.com',2005,'Santa Clara, CA',15000,'Software, infrastructure',null,null],
+ CRWD:['https://www.crowdstrike.com',2011,'Austin, TX',10000,'Software, infrastructure',null,null],
+ FTNT:['https://www.fortinet.com',2000,'Sunnyvale, CA',13500,'Software, infrastructure',null,null],
+ OKTA:['https://www.okta.com',2009,'San Francisco, CA',6000,'Software, infrastructure',null,null]};
 const SYMS=RAW.map(r=>r[0]);
 // Private companies: no ticker, no live price. Valuation is the last reported round (null = not disclosed). Most rows: valueaddvc, Dec 30, 2026. Biotech rows and leadership: company announcements to mid-2026, verify.
 // id,name,group,sector,hq,founded,valuation $B,last round,date,leader,blurb
@@ -178,4 +212,4 @@ const POSTS=[
 {u:'dax_dan',t:'1h',x:'@SPCX is the only IPO on my list this month. Watching the New York open.',l:96,c:18},
 {u:'nikkei_nora',t:'3h',x:'Tokyo is the first major market to open. @NVDA is up in early trade while US futures drift.',l:143,c:22},
 {u:'divi_dave',t:'5h',x:'Dividend screen for 2027: @KO, @MCD and @JPM all pay above 2%. Compare yield and payout in the agent.',l:77,c:12}];
-export {AVC, BAY, COMP, FILES, FIRST, FX, HANDLES, INDICES, META, NEWS, POSTS, PRIVATE, PRIVATE_RAW, RAW, REPORTS, SESS, SYM, SYMS, TGREAL, TOP100, UMAP, USERS, bridge, gauss, mulberry, walk};
+export {AVC, BAY, COMP, FACTS, FILES, FIRST, FX, HANDLES, INDICES, META, NEWS, POSTS, PRIVATE, PRIVATE_RAW, RAW, REPORTS, SESS, SYM, SYMS, TGREAL, TOP100, UMAP, USERS, bridge, gauss, mulberry, walk};
