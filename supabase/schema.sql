@@ -66,6 +66,33 @@ $$;
 revoke all on function public.handle_available(text) from public, anon;
 grant execute on function public.handle_available(text) to authenticated;
 
+-- Profile extras: optional socials (set by the user) and rewards (set only by the server).
+alter table public.profiles
+  add column if not exists linkedin    text check (linkedin ~* '^https://([a-z0-9-]+\.)?linkedin\.com/[A-Za-z0-9_%./?=&-]{1,200}$'),
+  add column if not exists x_handle    text check (x_handle ~ '^[A-Za-z0-9_]{1,15}$'),
+  add column if not exists telegram    text check (telegram ~ '^[A-Za-z0-9_]{5,32}$'),
+  add column if not exists discord     text check (discord ~ '^[a-z0-9_.]{2,32}$'),
+  add column if not exists streak      int  not null default 0 check (streak >= 0),
+  add column if not exists best_streak int  not null default 0 check (best_streak >= 0),
+  add column if not exists last_active date,
+  add column if not exists points      int  not null default 0 check (points >= 0);
+
+-- Daily streak: call once per app open. Same day = no change, next day = +1, a gap resets to 1. Uses UTC dates.
+create or replace function public.touch_streak() returns table (streak int, best_streak int)
+language plpgsql security definer set search_path = public as $$
+declare t date := (now() at time zone 'utc')::date; r public.profiles;
+begin
+  select * into r from public.profiles where id = auth.uid() for update;
+  if not found then return; end if;
+  if r.last_active is distinct from t then
+    r.streak := case when r.last_active = t - 1 then r.streak + 1 else 1 end;
+    update public.profiles p set streak = r.streak, best_streak = greatest(p.best_streak, r.streak), last_active = t where p.id = r.id;
+  end if;
+  return query select p.streak, p.best_streak from public.profiles p where p.id = r.id;
+end $$;
+revoke all on function public.touch_streak() from public, anon;
+grant execute on function public.touch_streak() to authenticated;
+
 -- Row level security: signed-in users read public profiles and their own; they edit only their own row.
 alter table public.profiles enable row level security;
 drop policy if exists "read public or own" on public.profiles;
@@ -78,4 +105,5 @@ create policy "update own" on public.profiles for update to authenticated
 -- Column level grants: people can never change their Stockr ID, id or timestamps.
 revoke all on public.profiles from anon, authenticated;
 grant select on public.profiles to authenticated;
-grant update (handle, name, bio, hue, pub, markets, level, goal, workflows, onboarded) on public.profiles to authenticated;
+-- streak, best_streak, last_active and points are not listed: only the server can change them.
+grant update (handle, name, bio, hue, pub, markets, level, goal, workflows, onboarded, linkedin, x_handle, telegram, discord) on public.profiles to authenticated;

@@ -2,8 +2,8 @@ import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createCon
 // Real accounts (Supabase) when STOCKR_CONFIG has a URL and anon key; otherwise the demo (code 123456, nothing stored).
 const CFG=(typeof window!=='undefined'&&window.STOCKR_CONFIG)||{};
 const SB=(/^https?:/.test(CFG.supabaseUrl||'')&&/^[\w.-]{20,}$/.test(CFG.supabaseAnonKey||'')&&typeof window!=='undefined'&&window.supabase)?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
-const blankMe=()=>({name:'',handle:'',hue:2,pub:true,bio:'',sid:String(100000+Math.floor(Math.random()*900000)),rank:0});
-const rowToMe=(r,u)=>({...blankMe(),name:(r&&r.name)||(u&&u.user_metadata&&(u.user_metadata.full_name||u.user_metadata.name))||'',handle:(r&&r.handle)||'',bio:(r&&r.bio)||'',hue:r&&r.hue!=null?r.hue:2,pub:r?r.pub!==false:true,sid:(r&&r.sid)||blankMe().sid,email:(u&&u.email)||''});
+const blankMe=()=>({socials:{},streak:0,best:0,points:0,name:'',handle:'',hue:2,pub:true,bio:'',sid:String(100000+Math.floor(Math.random()*900000)),rank:0});
+const rowToMe=(r,u)=>({...blankMe(),name:(r&&r.name)||(u&&u.user_metadata&&(u.user_metadata.full_name||u.user_metadata.name))||'',handle:(r&&r.handle)||'',bio:(r&&r.bio)||'',hue:r&&r.hue!=null?r.hue:2,pub:r?r.pub!==false:true,sid:(r&&r.sid)||blankMe().sid,email:(u&&u.email)||'',socials:{linkedin:(r&&r.linkedin)||'',x:(r&&r.x_handle)||'',telegram:(r&&r.telegram)||'',discord:(r&&r.discord)||''},streak:(r&&r.streak)||0,best:(r&&r.best_streak)||0,points:(r&&r.points)||0});
 const AUTH={
   live:!!SB,
   // Email a 6-digit code. login=true only allows existing accounts.
@@ -29,6 +29,7 @@ const AUTH={
     const {error}=await SB.from('profiles').update(row).eq('id',ss.user.id);
     if(!error)return {ok:true};
     return {ok:false,error:error.code==='23505'?'That username was just taken. Pick another.':'We could not save your profile. Try again.'}},
+  async touchStreak(){if(!SB)return null;const {data,error}=await SB.rpc('touch_streak');if(error||!data||!data[0])return null;return {streak:data[0].streak,best:data[0].best_streak}},
   async handleFree(h){if(!SB)return null;const {data,error}=await SB.rpc('handle_available',{h});return error?null:!!data},
   async signOut(){if(SB)await SB.auth.signOut()},
   onSignedOut(cb){if(!SB)return ()=>{};const {data}=SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')cb()});return ()=>data.subscription.unsubscribe()}

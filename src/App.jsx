@@ -17,7 +17,7 @@ function App(){
   const [premium,setPremium]=useState(false);
   // Live mode: restore the session on load, route returning users to the app and new users to the profile step
   const routeAuth=async()=>{const ss=await AUTH.session();if(!ss){setBooting(false);return}const p=await AUTH.profile();
-    if(p&&p.onboarded){setMe(rowToMe(p,ss.user));setStage('app');setRoute({page:'home'})}else{setMe(rowToMe(p,ss.user));setOnbStep(1);setStage('onb')}
+    if(p&&p.onboarded){const m0=rowToMe(p,ss.user);setMe(m0);AUTH.touchStreak().then(t=>t&&setMe(m=>({...m,streak:t.streak,best:t.best})));setStage('app');setRoute({page:'home'})}else{setMe(rowToMe(p,ss.user));setOnbStep(1);setStage('onb')}
     setBooting(false)};
   useEffect(()=>{if(!AUTH.live)return;routeAuth();return AUTH.onSignedOut(()=>{setMe(blankMe());setPremium(false);setOnbStep(0);setStage('onb')})},[]);
   const logout=async()=>{await AUTH.signOut();setMe(blankMe());setPremium(false);setOnbStep(0);setStage('onb')};
