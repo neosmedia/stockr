@@ -42,7 +42,7 @@ function App(){
   const [route,setRoute]=useState({page:'home'});const [mode,setMode]=useState('agent');const [dock,setDock]=useState(false);const [collapsed,setCollapsed]=useState(false);
   const [sub,setSub]=useState('Stocks');const [hubTab,setHubTab]=useState('Feed');
   const [watch,setWatch]=useState(['NVDA','MCD','ANT','SPCX']);const [fav,setFav]=useState(['MCD','NVDA','ANT','SPCX']);const [following,setFollowing]=useState(['tyler_ltd']);
-  const [holdings,setHoldings]=useState({});const [cash,setCash]=useState(SIM_START);const [realPL,setRealPL]=useState(0);const [acct,setAcct]=useState('sim');  // $1,000 simulated account; realPL = profit and loss from closed trades, in USD
+  const [holdings,setHoldings]=useState({});const [cash,setCash]=useState(SIM_START);const [realPL,setRealPL]=useState(0);const [acct,setAcct]=useState('sim');  // $5,000 simulated account; realPL = profit and loss from closed trades, in USD
   const simRet=+(realPL/SIM_START*100).toFixed(2);const [tick,setTick]=useState(0);
   // Prototype only: quotes are static, so this moves every price so a demo trader can book a profit or loss. Replaced by a live feed in the MVP.
   const fastForward=()=>{SYMS.forEach(q=>{const c=COMP[q];const r=mulberry(tick*97+q.charCodeAt(0)*13+q.length)();const m=1+(r-.35)*.7;c.price=+(c.price*m).toFixed(2);c.chg=+((m-1)*100).toFixed(2)});setTick(t=>t+1);toast('Prototype: market moved forward one month')};
@@ -94,7 +94,7 @@ function App(){
     jumpOnb:null,toast,trade,openTrade,openPremium,startCopy,confirmCopy,addPost,send,askAgent,act,openProfile,closeModal:()=>setModal(null),openSearch:()=>setModal({t:'search'}),openGift:()=>setModal({t:'gift'}),openLegal:setLegal};
   /* Screen jumper helpers: restart onboarding at any step, or leave it with a demo profile filled in */
   const demo=m=>({...m,credits:m.credits==null?3:m.credits,name:m.name||'Alex Morgan',handle:m.handle||'alex_morgan',bio:m.bio||'',hue:m.hue==null?2:m.hue});
-  // Guest mode: the full app with a local $1,000 play-money account and no sign-up. Nothing is saved until the person signs up.
+  // Guest mode: the full app with a local $5,000 play-money account and no sign-up. Nothing is saved until the person signs up.
   const enterGuest=(pg)=>{setLegalRaw(null);setPub(null);pushPath('/');setGuest(true);setMe({...demo(blankMe()),name:'Guest',handle:'guest'});setModal(null);setStage('app');
     if(pg==='advertise'||pg==='premium'){go('home');return}const m={home:['home',{}],leaderboard:['hub',{tab:'Leaderboard'}],copy:['hub',{tab:'Leaderboard'}],hub:['hub',{tab:'Feed'}],terminal:['terminal',{sym:'NVDA'}]}[pg]||[pg,{}];go(m[0],m[1])};
   S.guest=guest;S.guestSignup=()=>{setGuest(false);setMe(blankMe());setModal(null);setOnbStep(0);setStage('onb');nav('/')};S.jumpOnb=n=>{setMe(demo);setModal(null);setOnbStep(n);setStage('onb')};S.setMsgs=setMsgs;S.setModal=setModal;

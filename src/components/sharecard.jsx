@@ -38,7 +38,7 @@ function drawCard(cv,o){const T=SC_THEMES[o.theme]||SC_THEMES.dark,Z=SC_SIZES[o.
     scText(c,(t.side==='buy'?'Bought':'Sold')+' '+t.sym,pad,top+50,scFont(34,600),T.fg2);const rr=rp(t.plPct);const fs=sq?220:170;scText(c,rr,pad-6,top+50+fs*.85,scFont(fs,700),upc(t.plPct));
     const sy=top+50+fs*.85+64;const st=[['Entry','$'+t.entry.toFixed(2)],['Exit','$'+t.px.toFixed(2)],['Shares',String(t.qty)],['Profit',(t.pl>=0?'+$':'−$')+Math.abs(Math.round(t.pl)).toLocaleString()]];const gap=cw/4;st.forEach((s,i)=>scStat(c,pad+gap*i,sy,s[0],s[1],T,i===3?upc(t.pl):null));
     if(sq){const ch=bot-sy-110;if(ch>120){const s=cardSeries((t.qty||3)*17+t.sym.length,t.plPct,36);scLine(c,s,pad,sy+90,cw,ch,Math.min(...s),Math.max(...s),upc(t.plPct),5)}}}
-  else if(o.kind==='challenge'){scHeader(c,W,T,pad,'Paper Trading Challenge No. '+CHALLENGE.no,u);scText(c,'Week '+o.week+' · $1,000 AI vs Human',pad,top+40,scFont(26,500),T.fg2);const fs=sq?200:130;scText(c,rp(o.ret),pad-6,top+40+fs*.85+20,scFont(fs,700),upc(o.ret));
+  else if(o.kind==='challenge'){scHeader(c,W,T,pad,'Paper Trading Challenge No. '+CHALLENGE.no,u);scText(c,'Week '+o.week+' · $5,000 AI vs Human',pad,top+40,scFont(26,500),T.fg2);const fs=sq?200:130;scText(c,rp(o.ret),pad-6,top+40+fs*.85+20,scFont(fs,700),upc(o.ret));
     const sy=top+40+fs*.85+(sq?90:70);[['Rank','#'+o.rank+' of '+o.of],['Best human',rp(o.h)],['Best AI',rp(o.a)]].forEach((s,i)=>scStat(c,pad+cw/3*i,sy,s[0],s[1],T));
     scText(c,o.beat?'Beat the best AI agent this week':'Chasing the AI agents',pad,sy+(sq?100:80),scFont(24,600),o.beat?T.up:T.fg2)}
   else{ // head to head

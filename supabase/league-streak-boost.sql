@@ -6,8 +6,8 @@ create or replace function public.sim_league_boosted(ret numeric, streak int, la
            (case when last_active >= (now() at time zone 'utc')::date - 1 then (case when streak >= 30 then 2 when streak >= 7 then 1 else 0 end) else 0 end) as bonus)
   select (array['green','bronze','silver','gold','iridium','diamond'])[least(5, base + bonus) + 1] from t $$;
 create or replace view public.leaderboard as
-  select handle, name, hue, round(sim_realized / 10, 2) as ret_pct,
-         public.sim_league_boosted(sim_realized / 10, streak, last_active) as league,
-         public.sim_league(sim_realized / 10) as base_league
+  select handle, name, hue, round(sim_realized / 50, 2) as ret_pct,
+         public.sim_league_boosted(sim_realized / 50, streak, last_active) as league,
+         public.sim_league(sim_realized / 50) as base_league
   from public.profiles where pub and handle is not null order by sim_realized desc limit 100;
 grant select on public.leaderboard to authenticated;
