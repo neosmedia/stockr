@@ -15,7 +15,7 @@ const parsePath=path=>{const p=((path||location.pathname).replace(/\/+$/,'')||'/
   const rm=p.match(/^\/r\/([A-Za-z0-9]{4,12})$/);if(rm)return {t:'ref',code:rm[1].toLowerCase()};
   if(p==='/challenge')return {t:'challenge'};
   const um=p.match(/^\/u\/([A-Za-z0-9_]{3,20})$/);if(um)return {t:'user',handle:um[1].toLowerCase()};
-  const m=p.match(/^\/company\/([A-Za-z0-9.-]+)$/);if(m){const sy=m[1].toUpperCase();return COMP[sy]?{t:'company',sym:sy}:{t:'missing'}}return null};
+  const m=p.match(/^\/company\/([A-Za-z0-9.-]+)$/);if(m){const sy=m[1].toUpperCase();return COMP[sy]?{t:'company',sym:sy}:{t:'missing',sym:sy}}return null};
 const pushPath=p=>{if(!ROUTES)return;try{if(location.pathname!==p)history.pushState(null,'',p)}catch(e){}};
 const HOME_META=typeof document!=='undefined'?{title:document.title,desc:(document.querySelector('meta[name="description"]')||{}).content||''}:{title:'',desc:''};
 const setPageMeta=(title,desc)=>{if(!ROUTES)return;const set=(q,a,v)=>{const el=document.querySelector(q);if(el)el.setAttribute(a,v)};const u=location.origin+(location.pathname==='/'?'/':location.pathname);

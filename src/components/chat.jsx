@@ -8,6 +8,7 @@ import {CHALLENGE, challengeWeek, fmtLeft} from './challenge';
 import {Hub, Markets, PlayMoney, Portfolio, Premium, Terminal, leagueFor} from '../pages/pages';
 import {Tape, up} from './shell';
 import {AUTH} from '../lib/auth';
+import {REMOTE, ensureCompany, searchSecurities} from '../lib/quotes';
 function Chip({tok}){const {go,openProfile}=useS();const u=UMAP[tok];const c=COMP[tok.toUpperCase()];
   if(c)return <button className="mchip" onClick={()=>go('terminal',{sym:c.sym})}><CoLogo c={c} cls="sm"/>{c.sym}</button>;
   if(u)return <button className="mchip" onClick={()=>openProfile(u.handle)}><Avatar u={u} s={16}/>{u.handle}</button>;
@@ -46,14 +47,18 @@ function AiMsg({m,onFollow}){const [open,setOpen]=useState(true);const think=m.p
   </div></div>}
 function Composer({onSend,ctxSym,placeholder='Ask SI to research, compare or trade…',autoFocus,live}){
   const [text,setText]=useState('');const [att,setAtt]=useState([]);const [menu,setMenu]=useState(false);const ref=useRef(null);
-  const q=(text.match(/@([\w\-.]*)$/)||[])[1];
+  const q=(text.match(/@([\w\-.]*)$/)||[])[1];const [remM,setRemM]=useState([]);
+  useEffect(()=>{if(!REMOTE||!q){setRemM([]);return}let dead=false;const t=setTimeout(async()=>{const r=await searchSecurities(q);if(!dead)setRemM(r)},200);return()=>{dead=true;clearTimeout(t)}},[q]);
   const items=useMemo(()=>{if(q===undefined)return[];const l=q.toLowerCase();const o=[];
     SYMS.filter(s=>s.toLowerCase().startsWith(l)||COMP[s].name.toLowerCase().startsWith(l)).slice(0,4).forEach(s=>o.push({g:'Companies',tok:s,l:s,sub:COMP[s].name,c:COMP[s]}));
+    remM.slice(0,4).forEach(x=>o.push({g:'More companies',tok:x.sym,l:x.sym,sub:x.name,rem:true}));
     USERS.filter(u=>u.handle.startsWith(l)).slice(0,2).forEach(u=>o.push({g:'Users',tok:u.handle,l:'@'+u.handle,sub:u.sid,u}));
     FILES.concat(REPORTS).filter(f=>f.toLowerCase().startsWith(l)).slice(0,2).forEach(f=>o.push({g:FILES.includes(f)?'Files':'Reports',tok:f,l:f,sub:'Attached source'}));
-    return o},[q]);
-  const pick=it=>{setText(text.replace(/@[\w\-.]*$/,'@'+it.tok+' '));ref.current&&ref.current.focus()};
-  const submit=()=>{let t=text.trim();if(!t&&!att.length)return;if(ctxSym&&!/@/.test(t))t+=' @'+ctxSym;t=t+(att.length?' '+att.map(a=>'@'+a).join(' '):'');onSend(t);setText('');setAtt([])};
+    return o},[q,remM]);
+  const pick=it=>{if(it.rem)ensureCompany(it.tok);setText(text.replace(/@[\w\-.]*$/,'@'+it.tok+' '));ref.current&&ref.current.focus()};
+  const submit=async()=>{let t=text.trim();if(!t&&!att.length)return;if(ctxSym&&!/@/.test(t))t+=' @'+ctxSym;t=t+(att.length?' '+att.map(a=>'@'+a).join(' '):'');
+    const miss=REMOTE?[...new Set((t.match(/@[A-Za-z]{1,6}(?:\.[A-Za-z])?\b/g)||[]).map(x=>x.slice(1).toUpperCase()).filter(x=>!COMP[x]&&!UMAP[x.toLowerCase()]))].slice(0,3):[];
+    if(miss.length)await Promise.all(miss.map(ensureCompany));onSend(t);setText('');setAtt([])};
   useEffect(()=>{if(ref.current){ref.current.style.height='auto';ref.current.style.height=Math.min(ref.current.scrollHeight,160)+'px'}},[text]);
   useEffect(()=>{if(autoFocus&&ref.current)ref.current.focus()},[]);
   return <div className={'composer edge'+(live?' work':'')}>
@@ -68,7 +73,7 @@ function Composer({onSend,ctxSym,placeholder='Ask SI to research, compare or tra
           <button onClick={()=>{setText(text+'@'+HANDLES[0]+' ');setMenu(false);ref.current&&ref.current.focus()}}><Icon n="users" s={16}/>Mention a trader</button></div>}</div>
       <span className="sp"/><span className="muted hide-sm" style={{fontSize:12}}>Type @ to mention companies, users, files</span>
       <button className="send" disabled={!text.trim()&&!att.length} onClick={submit} aria-label="Send"><Icon n="up" s={18} sw={2.2}/></button></div>
-    {items.length>0&&<div className="pop" style={{left:12,bottom:'calc(100% + 6px)'}}>{items.map((it,i)=>{const prev=items[i-1];return <React.Fragment key={it.tok+i}>{(!prev||prev.g!==it.g)&&<div className="gh">{it.g}</div>}<button className={i===0?'hl':''} onClick={()=>pick(it)}>{it.c?<CoLogo c={it.c} cls="sm"/>:it.u?<Avatar u={it.u} s={22}/>:<Icon n="file" s={16}/>}<span><b>{it.l}</b> <span className="muted">{it.sub}</span></span></button></React.Fragment>})}</div>}
+    {items.length>0&&<div className="pop" style={{left:12,bottom:'calc(100% + 6px)'}}>{items.map((it,i)=>{const prev=items[i-1];return <React.Fragment key={it.tok+i}>{(!prev||prev.g!==it.g)&&<div className="gh">{it.g}</div>}<button className={i===0?'hl':''} onClick={()=>pick(it)}>{it.c?<CoLogo c={it.c} cls="sm"/>:it.rem?<span className="logo alt sm">{it.tok.slice(0,2)}</span>:it.u?<Avatar u={it.u} s={22}/>:<Icon n="file" s={16}/>}<span><b>{it.l}</b> <span className="muted">{it.sub}</span></span></button></React.Fragment>})}</div>}
   </div>}
 const WORKFLOWS=[
  {id:'research',l:'Research',i:'search',p:'Run a research brief on @NVDA'},
@@ -110,7 +115,7 @@ function plan(text){const t=text.toLowerCase();let syms=findSyms(text);const has
         {t:'table',cap:'Prices and market caps as of 5 mins ago. 1Y return is illustrative.',cols:['Company','Price','1Y return','Market cap','P/E','Yield'],rows:[a,b].map(c=>['@'+c.sym,price(c),pct(ret1y(c)),cap(c.mcap),pe1(c),dv(c)])},
         {t:'actions',items:[act('Open in Terminal','term',{sym:a.sym,cmp:b.sym}),act('Add both to watchlist','watch',{syms:[a.sym,b.sym]}),act('Export chart','toast',{m:'Chart exported to Reports'})]}],
       follow:[`Run due diligence on @${win.sym}`,`Show dividends for @${a.sym} @${b.sym}`,`Summarize last earnings for @${a.sym} @${b.sym}`]}}
-  if(has('earning')){const l=cs.filter(c=>!c.ipo&&!c.etf);return {steps:[`Find the latest report for ${tag}`,'Read press release and call transcript','Compare actual EPS and revenue with consensus'],
+  if(has('earning')){const l=cs.filter(c=>!c.ipo&&!c.lite);return {steps:[`Find the latest report for ${tag}`,'Read press release and call transcript','Compare actual EPS and revenue with consensus'],
     blocks:[{t:'p',x:`Here is the most recent quarter for ${tag}. ${l.map(c=>`@${c.sym} ${c.earn.eps>=c.earn.est?'beat':'missed'} EPS by ${Math.abs((c.earn.eps/c.earn.est-1)*100).toFixed(1)}%`).join(' and ')}.`},
       {t:'table',cap:'Per share in local currency, revenue in $B',cols:['Company','Reported','EPS','Est.','Surprise','Revenue'],rows:l.map(c=>['@'+c.sym,c.earn.date,fmt(c.earn.eps),fmt(c.earn.est),pct((c.earn.eps/c.earn.est-1)*100),'$'+c.earn.rev.toFixed(1)+'B'])},
       {t:'sources',items:l.map(c=>c.sym+' Q results filing').concat(['Stockr consensus'])},{t:'actions',items:[act('Add to watchlist','watch',{syms:l.map(c=>c.sym)}),act('Open in Terminal','term',{sym:l[0].sym})]}],
@@ -119,11 +124,11 @@ function plan(text){const t=text.toLowerCase();let syms=findSyms(text);const has
     blocks:[{t:'p',x:top.div?`${l.length>1?'Highest yield is':'Yield is'} @${top.sym} at ${top.div.toFixed(2)}%. Payout ratio is trailing dividends divided by earnings.`:`@${top.sym} does not pay a dividend.`},
       {t:'table',cap:'Yields real as of the quote date where sourced. Payout and ex-dates are illustrative.',cols:['Company','Yield','Annual / share','Payout','Next ex-date'],rows:l.map(c=>['@'+c.sym,dv(c),c.div?SYM[c.ccy]+fmt(c.price*c.div/100):'n/a',c.div&&c.pe?Math.min(99,c.div*c.pe).toFixed(0)+'%':'n/a',c.div?['Jan 9','Feb 12','Jan 23'][c.seed%3]+', 2027':'n/a'])},
       {t:'actions',items:[act('Add to watchlist','watch',{syms:l.map(c=>c.sym)}),act('Export table','toast',{m:'Table exported to Reports'})]}],follow:['Compare '+tag,`Run research on @${l[0].sym}`]}}
-  if(has('balance','bal sheet')){const l=cs.filter(c=>!c.ipo&&!c.etf);return {steps:[`Open latest balance sheet for ${tag}`,'Normalize to US$ billions','Compute leverage ratios'],
+  if(has('balance','bal sheet')){const l=cs.filter(c=>!c.ipo&&!c.lite);return {steps:[`Open latest balance sheet for ${tag}`,'Normalize to US$ billions','Compute leverage ratios'],
     blocks:[{t:'p',x:`Balance sheet snapshot for ${tag}. Net cash is cash minus total debt, so a negative value means net debt.`},
       {t:'table',cap:'US$ billions, illustrative',cols:['Company','Cash','Debt','Equity','Net cash','Debt / equity'],rows:l.map(c=>['@'+c.sym,c.bs.cash.toFixed(1),c.bs.debt.toFixed(1),c.bs.equity.toFixed(1),(c.bs.cash>=c.bs.debt?'+':'−')+Math.abs(c.bs.cash-c.bs.debt).toFixed(1),(c.bs.debt/c.bs.equity).toFixed(2)])},
       {t:'actions',items:[act('Open in Terminal','term',{sym:l[0].sym,tab:'Financials'}),act('Export','toast',{m:'Exported to Reports'})]}],follow:[`Run due diligence on @${l[0].sym}`]}}
-  if(has('market cap','mcap','largest')){const l=[...SYMS].filter(s=>!COMP[s].ipo&&!COMP[s].etf).sort((a,b)=>COMP[b].mcap-COMP[a].mcap).slice(0,6);const mx=COMP[l[0]].mcap;
+  if(has('market cap','mcap','largest')){const l=[...SYMS].filter(s=>!COMP[s].ipo&&!COMP[s].lite).sort((a,b)=>COMP[b].mcap-COMP[a].mcap).slice(0,6);const mx=COMP[l[0]].mcap;
     return {steps:['Collect market capitalization across 6 exchanges','Convert to US$ at spot','Rank'],blocks:[{t:'p',x:`@${l[0]} is the largest company in this universe at ${cap(COMP[l[0]].mcap)}, followed by @${l[1]} and @${l[2]}.`},{t:'bars',rows:l.map(s=>({l:'@'+s,w:COMP[s].mcap/mx*100,v:cap(COMP[s].mcap)}))},{t:'actions',items:[act('Open Markets','page',{page:'markets'}),act('Export','toast',{m:'Exported to Reports'})]}],follow:['Compare @NVDA and @MCD on one chart']}}
   if(global)return {steps:['Check which sessions are open right now','Pull index moves for Asia and Europe','Match with top company movers'],blocks:[{t:'p',x:'Tokyo and Frankfurt both closed higher on Friday, Dec 18, and Wall Street finished higher too. The Bank of Japan raised rates by 25 basis points. New York reopens in a few hours.'},
     {t:'table',cap:'Dec 18, 2026 closes. Nikkei and Hang Seng levels are approximate.',cols:['Index','Level','Change'],rows:INDICES.map(i=>[i.n,fmt(i.v),pct(i.c)])},{t:'p',x:'Latest movers: @NVDA '+pct(COMP.NVDA.chg)+', @PLTR '+pct(COMP.PLTR.chg)+', @MCD '+pct(COMP.MCD.chg)+'.'},{t:'actions',items:[act('Open Markets','page',{page:'markets'})]}],follow:['Compare @NVDA and @MCD on one chart']};
@@ -165,7 +170,7 @@ function planSmart(text,ctx){
   if(!syms.length&&ctx.focus&&rx(/\b(dividend|earnings|balance|ceo|cfo|price|valuation|risk|why|should|compare|diligence|research|employees|founded|buy|sell|worth|doing|outlook|bull|bear)\b/))syms=[ctx.focus];
   const A=(l,type,extra)=>Object.assign({l,type},extra||{});const tag=s=>s.map(x=>'@'+x).join(' ');
   const out=(steps,blocks,follow,s)=>({steps,blocks,follow:follow||[],syms:s||syms});
-  if(syms.length&&syms.every(q=>COMP[q]&&COMP[q].etf)&&has('earning','balance','diligence','research','ceo','cfo','leader','employees')){const f=COMP[syms[0]];return out(['Check what @'+f.sym+' is'],[{t:'p',x:`@${f.sym} (${f.name}) is an ETF, so it has no earnings, balance sheet or management team to review. It tracks ${f.idx}, charges ${f.er.toFixed(2)}% a year and is run by ${f.iss}. Its biggest holdings are ${f.hold}.`}],[`Compare @${f.sym} with another fund`,`Show the price of @${f.sym}`]);}
+  if(syms.length&&syms.every(q=>COMP[q]&&COMP[q].lite)&&has('earning','balance','diligence','research','ceo','cfo','leader','employees')){const f=COMP[syms[0]];return out(['Check what @'+f.sym+' is'],[{t:'p',x:f.etf?`@${f.sym} (${f.name}) is an ETF, so it has no earnings, balance sheet or management team to review. It tracks ${f.idx}, charges ${f.er==null?'an unreported fee':f.er.toFixed(2)+'% a year'} and is run by ${f.iss}. Its biggest holdings are ${f.hold}.`:`I have the quote, market cap and valuation for @${f.sym} (${f.name}), but not its financial statements, earnings history or leadership yet. It trades on ${f.ex} at ${price(f)}${f.pe?` and ${f.pe.toFixed(1)}x earnings`:''}.`}],[`Show the price of @${f.sym}`]);}
   const unknownNames=(text.match(/\b(tesla|netflix|oracle|nike|disney|boeing|visa|walmart|costco|berkshire|exxon|chevron|pfizer|uber|airbnb|coinbase|salesforce|adobe|intuit|qualcomm|cisco|ibm|arm|tsmc|asml|sap|shopify)\b/i)||[])[0];
   // --- weekly paper trading challenge
   if(has('challenge','ai vs human','beat the ai','weekly sprint','paper trading challenge','bragging')){

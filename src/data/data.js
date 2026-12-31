@@ -250,11 +250,11 @@ const ETFX={
  'VUG':{er:0.04,iss:'Vanguard',hold:'NVDA, MSFT, AAPL, AMZN, META',idx:'CRSP US Large Cap Growth',since:2004}
 };
 const COMP={};
-RAW.forEach(([sym,name,ex,ccy,price,chg,mcap,pe,div,sector,seed,ceo,cfo,blurb,vol],ix)=>{
+function mkComp([sym,name,ex,ccy,price,chg,mcap,pe,div,sector,seed,ceo,cfo,blurb,vol],ix,dyn){
   // Demo lift: add 2 points to every sourced daily move (and the price with it) so the prototype shows more green
-  if(chg!=null){price=+(price*(1+(chg+2)/100)/(1+chg/100)).toFixed(2);chg=+(chg+2).toFixed(2)}
+  if(chg!=null&&!dyn){price=+(price*(1+(chg+2)/100)/(1+chg/100)).toFixed(2);chg=+(chg+2).toFixed(2)}
   const m=META[sym]||{};
-  const c={sym,name,ex,ccy,price,chg,mcap,pe,div,sector,seed,ceo,cfo,blurb,ipo:false,recent:m.recent||null,asof:m.asof,note:m.note,peNote:m.pe,ytd:m.ytd==null?null:m.ytd,fx:FX[ccy],hue:ix,etf:!!ETFX[sym]};
+  const c={sym,name,ex,ccy,price,chg,mcap,pe,div,sector,seed,ceo,cfo,blurb,ipo:false,recent:m.recent||null,asof:m.asof,note:m.note,peNote:m.pe,ytd:m.ytd==null?null:m.ytd,fx:FX[ccy],hue:ix,etf:!!ETFX[sym],dyn:!!dyn,lite:!!ETFX[sym]||!!dyn};
   if(c.etf)Object.assign(c,{er:ETFX[sym].er,iss:ETFX[sym].iss,hold:ETFX[sym].hold,idx:ETFX[sym].idx});
   const hist=m.recent?m.recent.hist:1300;c.hist=hist;
   if(m.recent){const r=m.recent;c.Y=bridge(seed*101,hist,r.px*1.18,price,vol*.5);c.Y[0]=r.px*1.18;c.Y[hist-1]=price;c.Y=Array(1300-hist).fill(c.Y[0]).concat(c.Y)}
@@ -267,8 +267,8 @@ RAW.forEach(([sym,name,ex,ccy,price,chg,mcap,pe,div,sector,seed,ceo,cfo,blurb,vo
   c.bs={cash:rev*.22,debt:rev*.3,assets:rev*1.7,equity:rev*.75};
   const eps=price/(pe||60);c.earn={date:['Oct 30','Nov 6','Nov 19','Oct 28','Nov 4'][seed%5]+', 2026',eps:eps/4,est:eps/4*(1-((seed%5)-1.5)*.02),rev:rev/4,revEst:rev/4*(1-((seed%4)-1)*.012)};
   c.tg=TGREAL[sym]?{...TGREAL[sym],real:true}:{low:price*.82,avg:price*1.12,high:price*1.38,n:18+seed%14,rating:seed%3?'Buy':'Hold',real:false};
-  COMP[sym]=c;
-});
+  COMP[sym]=c;return c}
+RAW.forEach((r,ix)=>mkComp(r,ix,false));
 // Company facts shown on each profile: [website, founded, headquarters, employees, industry, annual dividend per share (USD), payout frequency].
 // Compiled from public company profiles and filings (Yahoo Finance, Google Finance and CNN Business list the same fields) and rounded.
 // Employee counts are the latest annual figure; dividends are the current regular rate. Approximate: verify against a licensed data feed before launch.
@@ -486,4 +486,4 @@ const POSTS=[
 {u:'dax_dan',t:'1h',x:'@SPCX is the only IPO on my list this month. Watching the New York open.',l:96,c:18},
 {u:'nikkei_nora',t:'3h',x:'Tokyo is the first major market to open. @NVDA is up in early trade while US futures drift.',l:143,c:22},
 {u:'divi_dave',t:'5h',x:'Dividend screen for 2027: @KO, @MCD and @JPM all pay above 2%. Compare yield and payout in the agent.',l:77,c:12}];
-export {AVC, BAY, COMP, ETFX, FACTS, FILES, FIRST, FX, HANDLES, INDICES, META, NEWS, POSTS, PRIVATE, PRIVATE_RAW, RAW, REPORTS, SESS, SYM, SYMS, TGREAL, TOP100, UMAP, USERS, bridge, gauss, mulberry, walk};
+export {AVC, BAY, COMP, ETFX, FACTS, FILES, FIRST, FX, HANDLES, INDICES, META, NEWS, POSTS, PRIVATE, PRIVATE_RAW, RAW, REPORTS, SESS, SYM, SYMS, TGREAL, TOP100, UMAP, USERS, bridge, gauss, mkComp, mulberry, walk};

@@ -13,13 +13,14 @@ import {GuestBar, HomePanel, Hub, Markets, Portfolio, Premium, Profile, Terminal
 import {Modals, ScreensMenu, Settings, Sidebar, Tape, TopBar, up} from './components/shell';
 import {AUTH, blankMe, rowToMe} from './lib/auth';
 import {Onboarding} from './pages/onboarding';
-import {useQuoteFeed} from './lib/quotes';
+import {REMOTE, ensureCompany, useQuoteFeed} from './lib/quotes';
 function App(){
   useEffect(()=>{installMono()},[]);
   const first=useRef(undefined);if(first.current===undefined)first.current=(ROUTES&&parsePath())||null;
   if(first.current&&first.current.t==='ref'){try{localStorage.setItem('stockr.ref',first.current.code)}catch(e){}try{history.replaceState(null,'','/')}catch(e){}first.current=null}   // a referral link: remember who sent them, then show the normal sign-up page   // the page the address asked for
   const [legal,setLegalRaw]=useState(first.current&&first.current.t==='legal'?first.current.doc:null);   // 'terms' | 'privacy' | null: full-page legal view over everything
   const [pub,setPub]=useState(first.current&&(first.current.t==='company'||first.current.t==='missing'||first.current.t==='user'||first.current.t==='challenge')?first.current:null);   // public company page for visitors who are not signed in
+  useEffect(()=>{if(pub&&pub.t==='missing'&&pub.sym&&REMOTE){let dead=false;ensureCompany(pub.sym).then(c=>{if(!dead&&c)setPub({t:'company',sym:pub.sym})});return()=>{dead=true}}},[pub&&pub.t,pub&&pub.sym]);
   const applyRoute=rt=>{setLegalRaw(rt&&rt.t==='legal'?rt.doc:null);setPub(rt&&(rt.t==='company'||rt.t==='missing'||rt.t==='user'||rt.t==='challenge')?rt:null)};
   const nav=p=>{pushPath(p);applyRoute(parsePath(p))};
   const setLegal=d=>nav(d?'/'+d:'/');

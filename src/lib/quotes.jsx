@@ -1,5 +1,5 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
-import {COMP, SYMS} from '../data/data';
+import {COMP, ETFX, FACTS, SYMS, mkComp} from '../data/data';
 // Three sources, best first: live (Supabase edge function "quotes", which calls Finnhub with a server-side key), snapshot (public/quotes-snapshot.json, refreshed by scripts/quotes-snapshot.mjs) and sample data.
 const QSTAT={mode:'sample',at:null,asof:null,n:0};
 function applyQuotes(map,mode){
@@ -40,8 +40,40 @@ function useQuoteFeed(first,onChange,ms=20000){
     return()=>{dead=true;clearTimeout(t)};
   },[key]);
 }
+
+// ---- Universe: search every US ticker and load any company on demand (needs the Supabase setup in SETUP-UNIVERSE.md) ----
+const REMOTE=(()=>{const c=(typeof window!=='undefined'&&window.STOCKR_CONFIG)||{};return /^https?:/.test(c.supabaseUrl||'')&&c.supabaseAnonKey?{url:c.supabaseUrl.replace(/\/+$/,''),key:c.supabaseAnonKey}:null})();
+const remoteHeaders=()=>({apikey:REMOTE.key,Authorization:'Bearer '+REMOTE.key});
+async function searchSecurities(q){
+  const t=String(q||'').replace(/[^A-Za-z0-9 .&'-]/g,'').trim();if(!REMOTE||!t)return[];
+  try{const r=await fetch(REMOTE.url+'/rest/v1/rpc/search_securities',{method:'POST',headers:{...remoteHeaders(),'Content-Type':'application/json'},body:JSON.stringify({q:t,lim:8})});if(!r.ok)return[];const j=await r.json();return Array.isArray(j)?j.filter(x=>x&&x.sym&&!COMP[x.sym]):[]}catch(e){return[]}
+}
+const _loading={};
+async function ensureCompany(sym){
+  sym=String(sym||'').toUpperCase();
+  if(COMP[sym])return COMP[sym];
+  if(!REMOTE||!/^[A-Z]{1,6}(\.[A-Z])?$/.test(sym))return null;
+  if(_loading[sym])return _loading[sym];
+  _loading[sym]=(async()=>{
+    try{
+      const r=await fetch(REMOTE.url+'/functions/v1/company?symbol='+encodeURIComponent(sym),{headers:remoteHeaders()});
+      if(!r.ok)return null;const j=await r.json();const p=j&&j.profile;if(!p||!j.quote||!(j.quote.p>0))return null;
+      const m=j.metrics||{},rt=j.rating;let seed=0;for(const ch of sym)seed=(seed*31+ch.charCodeAt(0))%9973;seed+=60;
+      const etf=/\b(ETF|ETN|TRUST|FUND)\b/i.test(p.name||'')&&!p.sector;
+      if(etf)ETFX[sym]={er:null,iss:'n/a',hold:'n/a',idx:'n/a'};
+      const blurb=`${p.name} trades on ${p.ex}${p.sector?' in '+p.sector.toLowerCase():''}${p.country?' and is based in '+p.country:''}.`;
+      const c=mkComp([sym,p.name,p.ex||'US','USD',+j.quote.p,j.quote.c==null?null:+j.quote.c,p.mcap||0,m.pe>0?+m.pe:null,m.div>0?+m.div:0,p.sector||'Other',seed,'Not available','',blurb,.02],900+seed%90,true);
+      c.hi52=m.hi52||null;c.lo52=m.lo52||null;c.logoUrl=p.logo||null;
+      if(rt){const n=rt.buy+rt.hold+rt.sell;if(n>0){c.tg.n=n;c.rating=rt.buy>=rt.hold&&rt.buy>=rt.sell?'Buy':rt.sell>rt.buy&&rt.sell>=rt.hold?'Sell':'Hold';c.tg.rating=c.rating}}
+      c.live=true;c.asof=j.cached?'Provider data, cached for a day':'Provider data, just loaded';c.note='';
+      FACTS[sym]=[p.website||null,null,p.country||null,null,p.sector||null,null,null];
+      return c;
+    }catch(e){return null}
+  })();
+  const out=await _loading[sym];delete _loading[sym];return out;
+}
 const QuoteStatus=()=>{const m=QSTAT.mode;const t=QSTAT.at?new Date(QSTAT.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
   if(m==='live')return <span className="muted" style={{display:'inline-flex',alignItems:'center',gap:6}}><span aria-hidden="true" style={{width:7,height:7,borderRadius:99,background:'var(--brand)'}}/>Live US quotes, updated {t}</span>;
   if(m==='snapshot')return <span className="muted">Prices from snapshot{QSTAT.asof?' of '+QSTAT.asof:''}</span>;
   return <span className="muted">Illustrative data</span>};
-export {QSTAT, QuoteStatus, applyQuotes, fetchLive, loadSnapshot, useQuoteFeed, wantedQuotes};
+export {QSTAT, QuoteStatus, REMOTE, _loading, applyQuotes, ensureCompany, fetchLive, loadSnapshot, remoteHeaders, searchSecurities, useQuoteFeed, wantedQuotes};
