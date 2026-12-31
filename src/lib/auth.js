@@ -49,6 +49,7 @@ const AUTH={
   async agent(body){if(!SB)return null;const {data,error}=await SB.functions.invoke('agent-chat',{body});return error||!data||!data.text?null:{text:String(data.text)}},
   async portal(){if(!SB)return {demo:true};const {data,error}=await SB.functions.invoke('create-portal-session');return error||!data||!data.url?{error:'Could not open billing.'}:{url:data.url}},
   async signOut(){if(SB)await SB.auth.signOut()},
+  onSignedIn(cb){if(!SB)return ()=>{};const {data}=SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_IN')cb()});return ()=>data.subscription.unsubscribe()},
   onSignedOut(cb){if(!SB)return ()=>{};const {data}=SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')cb()});return ()=>data.subscription.unsubscribe()}
 };
 export {AUTH, CFG, SB, blankMe, rowToMe};
