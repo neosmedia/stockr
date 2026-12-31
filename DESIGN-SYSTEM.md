@@ -32,6 +32,11 @@ Icon tiles (deep tint with a bright glyph, `.tile.red|blue|orange|purple|green|y
 
 Charts use green, blue, purple #771EBF, orange and grey in that order. The color-blind palette swaps green and red for blue and orange (Settings).
 
+## Where the colors are used
+- Tinted tiles (`.tile.red|orange|yellow|green|blue|purple|pink`, `.sm` for 40px): pale tint with a deep glyph in light mode, deep tint with a bright glyph in dark mode. Used on empty states (blue), file cards (blue), the play-money and challenge banners (green), Referrals (purple).
+- League badges sit on a tint of their own color when shown large (`<LeagueBadge tile/>`). Green is a leaf with a stepped edge. League colors: Green #53AD68, Bronze #C77B30, Silver grey, Gold amber, Iridium #8B4FD6, Diamond #4A86EE.
+- Always give a tile a light and a dark value. Never put color on text alone.
+
 ## Shape and elevation (Base)
 - Radius: cards 16, modals 20, tiles 16 to 40 depending on size, inputs 8, buttons and chips pill.
 - Elevation is soft and wide: `--sh-1` 0 2 8, `--sh-2` 0 8 24, `--sh-3` 0 24 48. Cards only lift when clickable.

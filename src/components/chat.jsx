@@ -30,7 +30,7 @@ function Block({b,fresh}){const S=useS();
   if(b.t==='bars')return <div className="card flat col" style={{gap:10}}>{b.rows.map((r,i)=><div key={i} className="row"><span style={{width:90,fontWeight:600}}><Inline text={r.l}/></span><div className="bar sp"><i style={{width:r.w+'%'}}/></div><span className="mono" style={{width:70,textAlign:'right'}}>{r.v}</span></div>)}</div>;
   if(b.t==='chart')return <ChartCard syms={b.syms} compact/>;
   if(b.t==='sources')return <div className="row wrap" style={{gap:6}}>{b.items.map((s,i)=><span key={i} className="src"><b>{i+1}</b>{s}</span>)}</div>;
-  if(b.t==='file')return <div className="filecard"><div className="fi"><Icon n="file"/></div><div className="sp"><b>{b.name}</b><div className="muted" style={{fontSize:12}}>{b.meta}</div></div><button className="btn sm out" onClick={()=>S.toast('Saved to Reports')}><Icon n="download" s={15}/>Save</button></div>;
+  if(b.t==='file')return <div className="filecard"><div className="fi tile blue sm"><Icon n="file"/></div><div className="sp"><b>{b.name}</b><div className="muted" style={{fontSize:12}}>{b.meta}</div></div><button className="btn sm out" onClick={()=>S.toast('Saved to Reports')}><Icon n="download" s={15}/>Save</button></div>;
   if(b.t==='actions')return <div className="row wrap">{b.items.map((a,i)=><button key={i} className={'btn sm '+(i===0?'pri':'out')} onClick={()=>S.act(a)}>{a.l}</button>)}</div>;
   return null}
 function AiMsg({m,onFollow}){const [open,setOpen]=useState(true);const think=m.phase==='think';
