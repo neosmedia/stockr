@@ -5,7 +5,7 @@ import {Icon, P, Wordmark} from './components/icons';
 import {Ctx} from './lib/context';
 import {Chat, plan, planSmart} from './components/chat';
 import {LegalPage} from './components/legal';
-import {PublicCompany, ROUTES, metaFor, parsePath, pushPath, setPageMeta} from './components/routes';
+import {PublicCompany, PublicProfile, ROUTES, metaFor, parsePath, pushPath, setPageMeta} from './components/routes';
 import {SHIELD} from './components/shield';
 import {Footer} from './components/advertise';
 import {GuestBar, HomePanel, Hub, Markets, Portfolio, Premium, Profile, Terminal, Trending, Watchlist, applyTrades} from './pages/pages';
@@ -13,10 +13,11 @@ import {Modals, ScreensMenu, Settings, Sidebar, Tape, TopBar, up} from './compon
 import {AUTH, blankMe, rowToMe} from './lib/auth';
 import {Onboarding} from './pages/onboarding';
 function App(){
-  const first=useRef(undefined);if(first.current===undefined)first.current=(ROUTES&&parsePath())||null;   // the page the address asked for
+  const first=useRef(undefined);if(first.current===undefined)first.current=(ROUTES&&parsePath())||null;
+  if(first.current&&first.current.t==='ref'){try{localStorage.setItem('stockr.ref',first.current.code)}catch(e){}try{history.replaceState(null,'','/')}catch(e){}first.current=null}   // a referral link: remember who sent them, then show the normal sign-up page   // the page the address asked for
   const [legal,setLegalRaw]=useState(first.current&&first.current.t==='legal'?first.current.doc:null);   // 'terms' | 'privacy' | null: full-page legal view over everything
-  const [pub,setPub]=useState(first.current&&(first.current.t==='company'||first.current.t==='missing')?first.current:null);   // public company page for visitors who are not signed in
-  const applyRoute=rt=>{setLegalRaw(rt&&rt.t==='legal'?rt.doc:null);setPub(rt&&(rt.t==='company'||rt.t==='missing')?rt:null)};
+  const [pub,setPub]=useState(first.current&&(first.current.t==='company'||first.current.t==='missing'||first.current.t==='user')?first.current:null);   // public company page for visitors who are not signed in
+  const applyRoute=rt=>{setLegalRaw(rt&&rt.t==='legal'?rt.doc:null);setPub(rt&&(rt.t==='company'||rt.t==='missing'||rt.t==='user')?rt:null)};
   const nav=p=>{pushPath(p);applyRoute(parsePath(p))};
   const setLegal=d=>nav(d?'/'+d:'/');
   useEffect(()=>{if(!ROUTES)return;const on=()=>applyRoute(parsePath());window.addEventListener('popstate',on);return()=>window.removeEventListener('popstate',on)},[]);
@@ -28,7 +29,7 @@ function App(){
   const [me,setMe]=useState(blankMe);
   const [premium,setPremium]=useState(false);
   // Live mode: restore the session on load, route returning users to the app and new users to the profile step
-  const routeAuth=async()=>{const ss=await AUTH.session();if(!ss){setBooting(false);return}const p=await AUTH.profile();
+  const routeAuth=async()=>{const ss=await AUTH.session();if(!ss){setBooting(false);return}AUTH.claimReferral();const p=await AUTH.profile();
     if(p&&p.onboarded){const m0=rowToMe(p,ss.user);setMe(m0);AUTH.subscription().then(b=>setPremium(b.active));
       if(/ad=paid/.test(location.search)){history.replaceState(null,'',location.pathname);toast('Payment received. We will review your ad within 2 business days')}
       if(/checkout=success/.test(location.search)){history.replaceState(null,'',location.pathname);toast('Payment received. Activating Premium…');let n=0;const iv=setInterval(async()=>{const b=await AUTH.subscription();if(b.active){setPremium(true);toast('Premium is active');clearInterval(iv)}else if(++n>=8)clearInterval(iv)},2000)}  // webhook can lag a few seconds
@@ -97,9 +98,10 @@ function App(){
   S.guest=guest;S.guestSignup=()=>{setGuest(false);setMe(blankMe());setModal(null);setOnbStep(0);setStage('onb');nav('/')};S.jumpOnb=n=>{setMe(demo);setModal(null);setOnbStep(n);setStage('onb')};S.setMsgs=setMsgs;S.setModal=setModal;
   const goApp=fn=>{if(stage==='onb'){setMe(demo);setStage('app')}setModal(null);fn()};
   const SJ={...S,go:(...a)=>goApp(()=>go(...a)),openPremium:(...a)=>goApp(()=>openPremium(...a)),openTrade:(...a)=>goApp(()=>openTrade(...a)),openProfile:(...a)=>goApp(()=>openProfile(...a)),send:(...a)=>goApp(()=>send(...a))};
-  useEffect(()=>{if(pub&&stage==='app'&&!booting){const sy=pub.sym;setPub(null);pushPath('/');if(sy)go('terminal',{sym:sy})}},[pub,stage,booting]);   // signed-in people open the Terminal, not the public page
+  useEffect(()=>{if(pub&&stage==='app'&&!booting){const sy=pub.sym,hd=pub.handle;setPub(null);pushPath('/');if(sy)go('terminal',{sym:sy});else if(hd)S.openProfile(hd)}},[pub,stage,booting]);   // signed-in people open the Terminal, not the public page
   if(booting)return <div role="status" aria-label="Loading" style={{display:'grid',placeItems:'center',minHeight:'100vh'}}><Wordmark size={34}/></div>;
   if(legal)return <Ctx.Provider value={S}><LegalPage doc={legal} setDoc={setLegal} signedIn={stage==='app'} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}} onApp={pg=>{setLegal(null);if(stage!=='app'){nav('/');return}if(pg==='advertise'){setModal({t:'advertise'});return}if(pg==='premium'){go('settings',{sec:'billing'});return}const m={leaderboard:['hub',{tab:'Leaderboard'}],copy:['hub',{tab:'Leaderboard'}],hub:['hub',{tab:'Feed'}],terminal:['terminal',{sym:'NVDA'}]}[pg]||[pg,{}];go(m[0],m[1])}}/></Ctx.Provider>;
+  if(pub&&stage!=='app'&&pub.t==='user')return <Ctx.Provider value={S}><PublicProfile handle={pub.handle} nav={nav} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}}/></Ctx.Provider>;
   if(pub&&stage!=='app')return <Ctx.Provider value={S}><PublicCompany sym={pub.sym} missing={pub.t==='missing'} nav={nav} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}}/></Ctx.Provider>;
   if(stage==='onb')return <Ctx.Provider value={S}><Onboarding key={onbStep} setModal={setModal} start={onbStep} me={me} setMe={u=>setMe(u)} setPremium={setPremium} onAuthed={routeAuth} onDone={()=>{setMe(demo);setStage('app');if(AUTH.live)AUTH.touchStreak().then(t=>t&&setMe(m=>({...m,streak:t.streak,best:t.best})))}}/><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t:'none'}/>{toastMsg&&<div className="toast"><Icon n="check" s={16}/>{toastMsg}</div>}</Ctx.Provider>;
   const pg=route.page;const ctxSym=pg==='terminal'?(route.sym||'MCD'):null;

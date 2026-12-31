@@ -1,16 +1,19 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
-import {COMP, FACTS, SYMS} from '../data/data';
-import {cap, dir, pct, price} from '../lib/helpers';
-import {CoLogo, P, Wordmark} from './icons';
+import {COMP, FACTS, SYMS, UMAP} from '../data/data';
+import {LEAGUES, cap, dir, leagueOf, pct, price, rp, winningTrades} from '../lib/helpers';
+import {Avatar, CoLogo, P, Wordmark} from './icons';
 import {plan} from './chat';
 import {SiteFooter} from './legal';
-import {Terminal} from '../pages/pages';
+import {LeagueBadge, Profile, Terminal, streakFor} from '../pages/pages';
 import {up} from './shell';
+import {AUTH} from '../lib/auth';
 // Real addresses for Terms, Privacy and every company: /terms, /privacy, /company/NVDA. Turned on by window.STOCKR_ROUTES (set in the Vite index.html).
 // The build also writes a static copy of each page (see vite.config.js) so search engines and link previews see the right title and text.
 const ROUTES=typeof window!=='undefined'&&!!window.STOCKR_ROUTES;
 const parsePath=path=>{const p=((path||location.pathname).replace(/\/+$/,'')||'/');
   if(p==='/terms')return {t:'legal',doc:'terms'};if(p==='/privacy')return {t:'legal',doc:'privacy'};
+  const rm=p.match(/^\/r\/([A-Za-z0-9]{4,12})$/);if(rm)return {t:'ref',code:rm[1].toLowerCase()};
+  const um=p.match(/^\/u\/([A-Za-z0-9_]{3,20})$/);if(um)return {t:'user',handle:um[1].toLowerCase()};
   const m=p.match(/^\/company\/([A-Za-z0-9.-]+)$/);if(m){const sy=m[1].toUpperCase();return COMP[sy]?{t:'company',sym:sy}:{t:'missing'}}return null};
 const pushPath=p=>{if(!ROUTES)return;try{if(location.pathname!==p)history.pushState(null,'',p)}catch(e){}};
 const HOME_META=typeof document!=='undefined'?{title:document.title,desc:(document.querySelector('meta[name="description"]')||{}).content||''}:{title:'',desc:''};
@@ -19,7 +22,26 @@ const setPageMeta=(title,desc)=>{if(!ROUTES)return;const set=(q,a,v)=>{const el=
 const metaFor=r=>{if(!r)return {title:HOME_META.title,desc:HOME_META.desc};
   if(r.t==='legal')return r.doc==='terms'?{title:'Terms of Service | Stockr',desc:'The terms for using Stockr: simulated trading, community content, advertising and your account.'}:{title:'Privacy Policy | Stockr',desc:'What Stockr collects, how it is used and the choices you have. We collect as little as we can.'};
   if(r.t==='company'){const c=COMP[r.sym];return {title:c.name+' ('+c.ex+': '+r.sym+'): profile, due diligence and trading | Stockr',desc:c.name+' ('+r.sym+') on '+c.ex+'. '+(c.blurb||'')+' Research '+r.sym+' with agentic due diligence, compare it with other companies on one chart and practise trading on a simulated account.'}}
+  if(r.t==='user'){const u=UMAP[r.handle];return u?{title:'@'+u.handle+' on Stockr: rank, league and trading history',desc:(u.name||'@'+u.handle)+' (@'+u.handle+') is ranked #'+u.rank+' on the Stockr leaderboard. See their league, win rate and best trade, then follow them or copy their trades.'}:{title:'@'+r.handle+' on Stockr',desc:'Public profile on Stockr: trading leagues, leaderboard rank and copy trades.'}}
   return {title:'Page not found | Stockr',desc:'This page does not exist.'}};
+function PublicProfile({handle,nav,onSignup,onLogin,onApp}){
+  // Public trader page at /u/username for visitors who are not signed in. Prototype traders come from the leaderboard data; real accounts come from the public_profile database function (only fields the person made public).
+  const known=UMAP[handle];const [live,setLive]=useState(undefined);
+  useEffect(()=>{window.scrollTo(0,0);setLive(undefined);if(!known)AUTH.publicProfile(handle).then(r=>setLive(r||null))},[handle]);
+  const head=<header className="pub-h"><a href="/" onClick={e=>{e.preventDefault();nav('/')}} aria-label="Stockr home" style={{color:'inherit',textDecoration:'none'}}><Wordmark size={24}/></a><span className="sp"/><button className="btn sm out" onClick={onLogin}>Log in</button><button className="btn sm pri" onClick={onSignup}>Sign up free</button></header>;
+  const foot=<SiteFooter nav={nav} onSignup={onSignup} onLogin={onLogin} onApp={onApp||onSignup}/>;
+  const u=known||(live&&{handle:live.handle,name:live.name||'',sid:live.sid,bio:live.bio||'',hue:live.hue==null?2:live.hue,streak:live.streak,best:live.best_streak,real:true});
+  if(!known&&live===undefined)return <div className="pub">{head}<main className="pub-b" id="main"><p className="muted">Loading profile…</p></main>{foot}</div>;
+  if(!u)return <div className="pub">{head}<main className="pub-b" id="main"><h1>Profile not found</h1><p className="muted" style={{marginTop:12}}>There is no public profile for @{handle}. The person may have made it private.</p><div className="pub-cta"><div className="col sp" style={{gap:4}}><b style={{fontSize:18}}>Claim your username</b><span className="muted">Free to join. Start with $1k in play money.</span></div><button className="btn lg pri" onClick={onSignup}>Create your free account</button></div></main>{foot}</div>;
+  const li=u.real?null:leagueOf(u.ret);const L=li==null?null:LEAGUES[li];const best=u.real?null:winningTrades(u)[0];const st=u.real?{n:u.streak||0,best:u.best||0}:streakFor(u,false);
+  const stats=u.real?[['Stockr ID',u.sid],['Current streak',st.n+' day'+(st.n===1?'':'s')],['Best streak',st.best+' day'+(st.best===1?'':'s')]]:[['Rank','#'+u.rank],['League',L.n],['Return',rp(u.ret)],['Win rate',u.win+'%'],['Best trade',best?rp(best.plPct)+' '+best.sym:'None yet'],['Risk',u.risk+'/10'],['Followers',u.fol.toLocaleString()],['Copiers',u.cop.toLocaleString()],['Streak',st.n+' days'],['Stockr ID',u.sid]];
+  return <div className="pub">{head}<main className="pub-b" id="main">
+    <div className="row" style={{gap:16,alignItems:'center'}}><Avatar u={u} s={72}/><div className="col" style={{gap:4}}><h1>@{u.handle}</h1><p className="muted">{u.name}{u.founder?' · Founder':''}</p></div>{L&&<span className="sp"/>}{L&&<span className="row" style={{gap:8}}><LeagueBadge i={li} s={40}/><b>{L.n} league</b></span>}</div>
+    {u.bio&&<p style={{fontSize:18,marginTop:20,maxWidth:680,lineHeight:1.5}}>{u.bio}</p>}
+    <h2>Trading record</h2><div className="pub-grid">{stats.map(([k,v])=><div key={k} className="card flat stat"><span className="k">{k}</span><span className="v num" style={{fontSize:18,fontWeight:600}}>{v}</span></div>)}</div>
+    <p className="muted" style={{fontSize:12,marginTop:10}}>Results come from the simulated play-money account. Illustrative data. Not investment advice.</p>
+    <div className="pub-cta"><div className="col sp" style={{gap:4,minWidth:220}}><b style={{fontSize:18}}>Follow @{u.handle} and see their trades</b><span className="muted">Free to join. Start with $1k in play money.</span></div><button className="btn lg pri" onClick={onSignup}>Sign up to follow</button></div>
+  </main>{foot}</div>}
 function PublicCompany({sym,nav,onSignup,onLogin,onApp,missing}){
   // Public company page, shown to visitors who are not signed in (signed-in people open the Terminal instead).
   const c=COMP[sym];const A=({to,children,cls})=><a href={to} className={cls} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();nav(to)}}>{children}</a>;
@@ -44,4 +66,4 @@ function PublicCompany({sym,nav,onSignup,onLogin,onApp,missing}){
     {rel.length>0&&<><h2>More in {c.sector}</h2><div className="pub-links">{rel.map(x=><A key={x} to={'/company/'+x}>{x}<span className="muted" style={{fontWeight:400}}>{COMP[x].name}</span></A>)}</div></>}
     <h2>All companies</h2><div className="pub-links">{more.map(x=><A key={x} to={'/company/'+x}>{x}</A>)}</div>
   </main>{foot}</div>}
-export {HOME_META, PublicCompany, ROUTES, metaFor, parsePath, pushPath, setPageMeta};
+export {HOME_META, PublicCompany, PublicProfile, ROUTES, metaFor, parsePath, pushPath, setPageMeta};
