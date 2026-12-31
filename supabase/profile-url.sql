@@ -4,6 +4,7 @@
 alter table public.profiles add column if not exists profile_path text generated always as (case when handle is null then null else '/u/' || lower(handle) end) stored;
 
 -- Public profile card for the /u/username page. Visitors who are not signed in can call this; it returns only the fields a person chose to make public (nothing when their profile is private).
+drop function if exists public.public_profile(text);
 create or replace function public.public_profile(h text)
 returns table (handle text, name text, sid text, bio text, hue int, streak int, best_streak int)
 language sql stable security definer set search_path = public as $$

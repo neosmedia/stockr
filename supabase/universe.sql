@@ -28,6 +28,7 @@ drop policy if exists "securities are readable" on public.securities;
 create policy "securities are readable" on public.securities for select to anon, authenticated using (true);
 
 -- Ranked search: exact ticker, then ticker prefix, then name match, larger companies first.
+drop function if exists public.search_securities(text,int);
 create or replace function public.search_securities(q text, lim int default 8)
 returns setof public.securities
 language sql stable

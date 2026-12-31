@@ -708,3 +708,24 @@ h1 .caret{transition:opacity .45s ease}h1 .caret.done{animation:none;opacity:0}
 :root[data-theme="dark"] .toast{box-shadow:0 16px 40px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.12)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .toast{box-shadow:0 16px 40px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.12)}}
 @media (max-width:760px){.toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+
+/* ===== Visual pass: hero numbers, colored range pills, light data note, mobile trade bar (Robinhood / Wealthsimple style) ===== */
+.hero-v{font-size:44px;font-weight:700;letter-spacing:-.025em;line-height:1.05}
+.tnote{margin:-4px 0 0;font-size:12px;line-height:1.45}
+.tnote b{font-weight:600}
+.rng{display:flex;gap:4px;align-items:center;justify-content:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
+.rng button{min-width:44px;height:32px;padding:0 12px;border-radius:999px;border:0;background:transparent;color:var(--rc,var(--fg));font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s}
+.rng button:hover{background:color-mix(in srgb,var(--rc,var(--fg)) 10%,transparent)}
+.rng button.on{background:color-mix(in srgb,var(--rc,var(--fg)) 16%,transparent)}
+.rng button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.rng.nb{border:0;padding:0}
+.tradebar{display:none}
+@media (max-width:700px){
+  .hero-v{font-size:36px}
+  .grid.pstats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}.pstats .card{padding:10px}.pstats .num{font-size:15px!important}.pstats .muted{font-size:11px!important}
+  .tradebar{display:flex;gap:10px;position:sticky;bottom:0;z-index:5;padding:10px 0 4px;margin-top:8px;background:linear-gradient(to top,var(--bg) 70%,transparent)}
+  .tradebar .btn{flex:1;height:48px;font-size:16px}
+  .tradebar .btn.out{flex:.5}
+  .rng{justify-content:space-between}
+  .rng button{flex:1;min-width:0;padding:0}
+}

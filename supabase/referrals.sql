@@ -67,6 +67,7 @@ revoke all on function public.use_copy_credit() from public, anon;
 grant execute on function public.use_copy_credit() to authenticated;
 
 -- The people who joined with my link, newest first (username and name only).
+drop function if exists public.my_referrals();
 create or replace function public.my_referrals() returns table (handle text, name text, joined_at timestamptz)
 language sql stable security definer set search_path = public as $$
   select p.handle, p.name, r.created_at from public.referrals r join public.profiles p on p.id = r.referred_id

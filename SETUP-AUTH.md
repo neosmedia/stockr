@@ -18,7 +18,7 @@ With keys, sign-up, login and profiles are real and stored in your Supabase proj
 ## 3. Google sign-in
 1. Google Cloud Console, APIs and Services, Credentials, Create OAuth client ID (Web). Authorised redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`.
 2. Supabase, Authentication, Providers, Google: paste the client ID and secret, enable.
-3. Authentication, URL Configuration: Site URL = your Vercel URL (https://stockr-term.vercel.app), and add it plus `http://localhost:5173` to Redirect URLs.
+3. Supabase, Authentication, URL Configuration: set Site URL to your site (for example `https://stockr-term.vercel.app`) and add it under Redirect URLs with a wildcard, `https://stockr-term.vercel.app/**`, plus `http://localhost:5173/**` for local work. The app calls `supabase.auth.signInWithOAuth({provider:'google', options:{redirectTo}})` with the page the user is on, so every path you want people to return to must match the allow-list or Supabase sends them to the Site URL instead.
 
 ## 4. Connect the app
 Local: copy `.env.example` to `.env.local` and fill both values, then `npm run dev`.

@@ -20,6 +20,24 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
+-- If a profiles table already existed (for example from a starter template or an earlier partial run), the create above is skipped.
+-- These lines add whatever is missing so the rest of the script still works.
+alter table public.profiles
+  add column if not exists sid text,
+  add column if not exists handle text,
+  add column if not exists name text,
+  add column if not exists bio text,
+  add column if not exists avatar_url text,
+  add column if not exists hue int not null default 2,
+  add column if not exists pub boolean not null default true,
+  add column if not exists markets text[] not null default '{}',
+  add column if not exists level text,
+  add column if not exists goal text,
+  add column if not exists workflows text[] not null default '{}',
+  add column if not exists onboarded boolean not null default false,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+
 -- Usernames are unique ignoring case.
 create unique index if not exists profiles_handle_key on public.profiles (lower(handle)) where handle is not null;
 
@@ -82,6 +100,7 @@ alter table public.profiles
 alter table public.profiles add column if not exists profile_path text generated always as (case when handle is null then null else '/u/' || lower(handle) end) stored;
 
 -- Public profile card for the /u/username page. Visitors who are not signed in can call this; it returns only the fields a person chose to make public (nothing when their profile is private).
+drop function if exists public.public_profile(text);
 create or replace function public.public_profile(h text)
 returns table (handle text, name text, sid text, bio text, hue int, streak int, best_streak int, avatar_url text)
 language sql stable security definer set search_path = public as $$
@@ -159,6 +178,7 @@ revoke all on function public.use_copy_credit() from public, anon;
 grant execute on function public.use_copy_credit() to authenticated;
 
 -- The people who joined with my link, newest first (username and name only).
+drop function if exists public.my_referrals();
 create or replace function public.my_referrals() returns table (handle text, name text, joined_at timestamptz)
 language sql stable security definer set search_path = public as $$
   select p.handle, p.name, r.created_at from public.referrals r join public.profiles p on p.id = r.referred_id
@@ -255,7 +275,9 @@ create table if not exists public.sim_fills (
   pl numeric(14,2), pl_pct numeric(8,2), created_at timestamptz not null default now());
 alter table public.sim_positions enable row level security;
 alter table public.sim_fills enable row level security;
+drop policy if exists "own positions read" on public.sim_positions;
 create policy "own positions read" on public.sim_positions for select to authenticated using (user_id = auth.uid());
+drop policy if exists "own fills read" on public.sim_fills;
 create policy "own fills read" on public.sim_fills for select to authenticated using (user_id = auth.uid());
 -- no insert/update/delete policies: writes only through the security definer function below
 
@@ -316,6 +338,7 @@ create table if not exists public.subscriptions (
   cancel_at_period_end boolean not null default false,
   updated_at timestamptz not null default now());
 alter table public.subscriptions enable row level security;
+drop policy if exists "own subscription read" on public.subscriptions;
 create policy "own subscription read" on public.subscriptions for select to authenticated using (user_id = auth.uid());
 -- no insert/update/delete policy: clients cannot grant themselves Premium.
 -- Webhook idempotency: Stripe retries, so record handled event ids.

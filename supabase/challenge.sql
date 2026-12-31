@@ -19,6 +19,7 @@ language sql immutable as $$ select timestamptz '2027-01-01 00:00 America/Vancou
 
 -- Weekly human standings: realized profit on fills closed inside the week, as % of $5,000.
 -- Assumes sim_fills(user_id, pl numeric, created_at timestamptz). Adjust names to your fills table.
+drop function if exists public.challenge_standings(int);
 create or replace function public.challenge_standings(wk int) returns table(handle text, ret numeric, trades int)
 language sql security definer set search_path=public as $$
   select p.handle, round(coalesce(sum(f.pl),0)/5000*100,2), count(f.*)::int

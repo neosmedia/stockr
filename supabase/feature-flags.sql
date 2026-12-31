@@ -94,6 +94,7 @@ end $$;
 revoke all on function public.emit_event(text, uuid, jsonb) from public, anon, authenticated;
 
 -- The delivery function leases a batch: it pushes next_attempt_at forward so two runs never send the same row.
+drop function if exists public.claim_outbox(int);
 create or replace function public.claim_outbox(n int default 25)
 returns table (id bigint, url text, secret text, event text, payload jsonb, attempts int)
 language sql security definer set search_path = public as $$
