@@ -5,7 +5,7 @@ import {Premium} from '../pages/pages';
 const CFG=(typeof window!=='undefined'&&window.STOCKR_CONFIG)||{};
 const SB=(/^https?:/.test(CFG.supabaseUrl||'')&&/^[\w.-]{20,}$/.test(CFG.supabaseAnonKey||'')&&typeof window!=='undefined'&&window.supabase)?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 // Shape of the signed-in user. rowToMe maps a Supabase `profiles` row onto it; blankMe is the demo/new-user default.
-const blankMe=()=>({socials:{},streak:0,best:0,name:'',handle:'',hue:2,pub:true,bio:'',sid:String(100000+Math.floor(Math.random()*900000)),rank:0});
+const blankMe=()=>({socials:{},streak:0,best:0,name:'',handle:'',hue:2,pub:true,bio:'',sid:String(1+Math.floor(Math.random()*60)).padStart(6,'0'),rank:0});
 const rowToMe=(r,u)=>({...blankMe(),name:(r&&r.name)||(u&&u.user_metadata&&(u.user_metadata.full_name||u.user_metadata.name))||'',handle:(r&&r.handle)||'',bio:(r&&r.bio)||'',hue:r&&r.hue!=null?r.hue:2,pub:r?r.pub!==false:true,sid:(r&&r.sid)||blankMe().sid,email:(u&&u.email)||'',socials:{linkedin:(r&&r.linkedin)||'',x:(r&&r.x_handle)||'',telegram:(r&&r.telegram)||'',discord:(r&&r.discord)||''},streak:(r&&r.streak)||0,best:(r&&r.best_streak)||0});
 // AUTH: the only place that talks to Supabase (auth, profiles, streaks, ad requests, billing). Every method has a demo-mode fallback so the prototype runs with no keys.
 const AUTH={
@@ -33,7 +33,8 @@ const AUTH={
     const {error}=await SB.from('profiles').update(row).eq('id',ss.user.id);
     if(!error)return {ok:true};
     return {ok:false,error:error.code==='23505'?'That username was just taken. Pick another.':'We could not save your profile. Try again.'}},
-  async touchStreak(){if(!SB)return null;const {data,error}=await SB.rpc('touch_streak');if(error||!data||!data[0])return null;return {streak:data[0].streak,best:data[0].best_streak}},
+  async touchStreak(){if(!SB)return null;const d=new Date(),day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');   // the person's own calendar day, so the streak follows their midnight and not UTC
+    const {data,error}=await SB.rpc('touch_streak',{local_day:day});if(error||!data||!data[0])return null;return {streak:data[0].streak,best:data[0].best_streak}},
   async submitAd(row){if(!SB)return {ok:true};const ss=await AUTH.session();if(!ss)return {ok:false,error:'Log in to send an advertising request.'};const {error}=await SB.from('ad_requests').insert({...row,user_id:ss.user.id});return error?{ok:false,error:error.code==='23514'?'One of the fields is not valid. Check them and try again.':'We could not send your request. Try again.'}:{ok:true}},
   async handleFree(h){if(!SB)return null;const {data,error}=await SB.rpc('handle_available',{h});return error?null:!!data},
   // ---- Billing (Stripe) ----------------------------------------------------------------------------------
