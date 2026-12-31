@@ -8,7 +8,7 @@ import {LegalPage} from './components/legal';
 import {PublicCompany, PublicProfile, ROUTES, metaFor, parsePath, pushPath, setPageMeta} from './components/routes';
 import {SHIELD} from './components/shield';
 import {Footer} from './components/advertise';
-import {GuestBar, HomePanel, Hub, Markets, Portfolio, Premium, Profile, Terminal, Trending, Watchlist, applyTrades} from './pages/pages';
+import {GuestBar, HomePanel, Hub, Markets, Portfolio, Premium, Profile, Terminal, Trending, Watchlist, applyTrades, leagueFor} from './pages/pages';
 import {Modals, ScreensMenu, Settings, Sidebar, Tape, TopBar, up} from './components/shell';
 import {AUTH, blankMe, rowToMe} from './lib/auth';
 import {Onboarding} from './pages/onboarding';
@@ -76,7 +76,7 @@ function App(){
   // Agent turn: plan locally (grounded in Stockr data), animate the work steps, then stream the answer. In live mode a real LLM
   // writes the opening paragraph (AUTH.agent); if it is slow or fails we fall back to the local text, so the chat never hangs.
   const send=text=>{const lim=SHIELD.rate('chat',12,60000);if(!lim.ok){toast('You are sending messages very fast. Try again in '+lim.wait+'s');return}const id=idc.current++;const lastAi=[...msgs].reverse().find(m=>m.role==='ai'&&m.syms&&m.syms.length);
-    const p=planSmart(text,{last:lastAi&&lastAi.syms,focus:route.page==='terminal'?(route.sym||'MCD'):null,holdings,cash,simRet,name:me.name,credits:me.credits,ref:me.ref?'stockr.ai/r/'+me.ref:''});const t0=Date.now();
+    const p=planSmart(text,{last:lastAi&&lastAi.syms,focus:route.page==='terminal'?(route.sym||'MCD'):null,holdings,cash,simRet,name:me.name,simLeague:leagueFor(me,true,simRet),credits:me.credits,ref:me.ref?'stockr.ai/r/'+me.ref:''});const t0=Date.now();
     const llm=AUTH.live?Promise.race([AUTH.agent({text,history:msgs.slice(-8).map(m=>({role:m.role==='u'?'user':'assistant',text:m.role==='u'?m.text:(m.blocks.find(b=>b.t==='p')||{}).x||''})),syms:p.syms,context:agentContext(p.syms,{cash,simRet,holdings})}),new Promise(r=>setTimeout(()=>r(null),9000))]).catch(()=>null):null;
     setMsgs(m=>[...m,{id:'u'+id,role:'u',text},{id:'a'+id,role:'ai',prompt:text,steps:p.steps,blocks:p.blocks,follow:p.follow,syms:p.syms,fresh:true,stepIdx:0,shown:0,phase:'think',secs:0}]);
     const upd=f=>setMsgs(m=>m.map(x=>x.id==='a'+id?f(x):x));

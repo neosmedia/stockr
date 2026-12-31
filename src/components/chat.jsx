@@ -4,7 +4,7 @@ import {LEAGUES, cap, dv, findSyms, fmt, leagueOf, pct, pe1, price, ret1y, rp, u
 import {Avatar, CoLogo, Dots, Icon, P} from './icons';
 import {useS} from '../lib/context';
 import {ChartCard} from './ui';
-import {Hub, Markets, PlayMoney, Portfolio, Premium, Terminal} from '../pages/pages';
+import {Hub, Markets, PlayMoney, Portfolio, Premium, Terminal, leagueFor} from '../pages/pages';
 import {Tape, up} from './shell';
 import {AUTH} from '../lib/auth';
 function Chip({tok}){const {go,openProfile}=useS();const u=UMAP[tok];const c=COMP[tok.toUpperCase()];
@@ -165,6 +165,12 @@ function planSmart(text,ctx){
   const A=(l,type,extra)=>Object.assign({l,type},extra||{});const tag=s=>s.map(x=>'@'+x).join(' ');
   const out=(steps,blocks,follow,s)=>({steps,blocks,follow:follow||[],syms:s||syms});
   const unknownNames=(text.match(/\b(tesla|netflix|oracle|nike|disney|boeing|visa|walmart|costco|berkshire|exxon|chevron|pfizer|uber|airbnb|coinbase|salesforce|adobe|intuit|qualcomm|cisco|ibm|arm|tsmc|asml|sap|shopify)\b/i)||[])[0];
+  // --- how leagues work
+  if(has('how do leagues','how leagues','league work','leagues work','what are leagues','what is a league','league rules','promoted','move up a league','level up','move up league')||rx(/\bleagues?\b/)&&has('work','rule','explain','how','move','promot','level')){
+    const cl=ctx.simLeague==null?null:LEAGUES[ctx.simLeague];return out(['Look up the league rules','Check your league'],[{t:'p',x:'Leagues group traders by results on the $1,000 play-money account. Everyone starts in Green. Your league goes up as your realized return grows, and your daily streak can lift you further.'},
+      {t:'table',cap:'League by realized return on the simulated account.',cols:['League','Return needed'],rows:[...LEAGUES].reverse().map(l=>[l.n,l.rng])},
+      {t:'list',items:['Return sets your base league. Only closed trades count, measured as a percentage of the $1,000.','A 7 day login streak lifts you 1 league.','A 30 day login streak lifts you 2 leagues in total: the 1 from the 7 day streak plus 1 more.','Boosts last while the streak does. Miss a day and the streak restarts, so the boost drops until you build it again.','You can never go above Diamond. Rank on the leaderboard still follows return only.']},
+      {t:'p',x:cl?'You are in the '+cl.n+' league right now.':'Open your profile to see your league.'},{t:'actions',items:[A('Open my profile','page',{page:'profile'}),A('Open leaderboard','page',{page:'hub'})]}],['How do referrals work?'],[]);}
   // --- referrals and rewards: how they work, with the person's own numbers
   if(has('referral','refer a friend','refer friend','invite friend','invite code','my link','referral link','share link','free premium','copy credit','copy trade credit','copy credits','earn premium','earn rewards','how do rewards','how do i earn','rewards work')||rx(/\b(refer|referrals?|rewards?)\b/)&&!has('streak')){
     const cr=ctx.credits==null?0:ctx.credits;return out(['Look up the referral and rewards rules','Check your balance'],[{t:'p',x:'Every Stockr member gets a short referral link. When someone joins with it, you are rewarded. It is free and there is no limit.'},
@@ -179,7 +185,7 @@ function planSmart(text,ctx){
   // --- portfolio
   if(rx(/\b(my (portfolio|positions|holdings|return|league|rank|account|cash|balance)|how am i doing|how (is|are) my)\b/)){
     const rows=Object.keys(ctx.holdings||{}).map(s=>{const c=COMP[s],h=ctx.holdings[s];const val=h.sh*c.price*c.fx,cost=h.sh*h.avg*c.fx;return {c,h,val,pl:val-cost,pp:(val/cost-1)*100}});
-    const inv=rows.reduce((a,r)=>a+r.val,0),L=LEAGUES[leagueOf(ctx.simRet)],nx=LEAGUES[leagueOf(ctx.simRet)+1];
+    const inv=rows.reduce((a,r)=>a+r.val,0),L=LEAGUES[ctx.simLeague==null?leagueOf(ctx.simRet):ctx.simLeague],nx=LEAGUES[(ctx.simLeague==null?leagueOf(ctx.simRet):ctx.simLeague)+1];
     const blocks=[{t:'p',x:rows.length?`Your simulated account is worth ${usd(inv+ctx.cash)}: ${usd(ctx.cash)} in cash and ${usd(inv)} across ${rows.length} position${rows.length>1?'s':''}. Realized return so far is ${rp(ctx.simRet)}, which puts you in ${L.n} league${nx?`, ${Math.max(0,nx.min-ctx.simRet).toFixed(1)}% short of ${nx.n}`:''}.`:`You have ${usd(ctx.cash)} of simulated cash and no open positions yet, so your return is ${rp(ctx.simRet)} and you are in ${L.n} league. Everyone starts there. Closing a trade at a profit is what moves you up.`}];
     if(rows.length)blocks.push({t:'table',cap:'Simulated account. Open P/L is marked to the latest quote and does not count toward your league until you sell.',cols:['Position','Shares','Value','Open P/L'],rows:rows.map(r=>['@'+r.c.sym,String(r.h.sh),usd(r.val),pct(r.pp)])});
     blocks.push({t:'actions',items:[A('Open Portfolio','page',{page:'portfolio'}),A('Browse top performers','page',{page:'markets'})]});
@@ -187,7 +193,7 @@ function planSmart(text,ctx){
   // --- leaderboard / copy
   if(has('leaderboard','top trader','best trader','who should i copy','who to copy','copy trade','power trader')){
     const top=USERS.slice(0,6);return out(['Rank public traders by simulated return','Find each trader\u2019s best closed trade'],[{t:'p',x:`The top of the leaderboard is led by @${top[0].handle} at ${rp(top[0].ret)}, then @${top[1].handle} and @${top[2].handle}. Returns come from a $1,000 simulated account, so they are comparable across traders. You can copy a whole portfolio or just one winning trade from a trader\u2019s profile. Copying needs Premium.`},
-      {t:'table',cap:'Simulated returns. Past results do not predict future results.',cols:['Trader','League','Return','Best trade'],rows:top.map(u=>{const b=winningTrades(u)[0];return ['@'+u.handle,LEAGUES[leagueOf(u.ret)].n,rp(u.ret),b?rp(b.plPct)+' '+b.sym:'N/A']})},{t:'actions',items:[A('Open leaderboard','page',{page:'hub'}),A('See Premium','toast',{m:'Open Hub, Copy trades, to see Premium'})]}],['How is my portfolio doing?'],[]);}
+      {t:'table',cap:'Simulated returns. Past results do not predict future results.',cols:['Trader','League','Return','Best trade'],rows:top.map(u=>{const b=winningTrades(u)[0];return ['@'+u.handle,LEAGUES[leagueFor(u,false)].n,rp(u.ret),b?rp(b.plPct)+' '+b.sym:'N/A']})},{t:'actions',items:[A('Open leaderboard','page',{page:'hub'}),A('See Premium','toast',{m:'Open Hub, Copy trades, to see Premium'})]}],['How is my portfolio doing?'],[]);}
   // --- best performers / ideas
   if(has('best perform','top perform','winners','biggest gain','hot stock','momentum','what should i look at','ideas','what to buy','good buys')||rx(/which of .*(best|top)/)){
     const l=SYMS.filter(s=>COMP[s].ytd!=null).sort((a,b)=>COMP[b].ytd-COMP[a].ytd).slice(0,6);return out(['Rank covered companies by 2026 price change','Check size and valuation of the leaders'],[{t:'p',x:`The strongest names in 2026 so far are @${l[0]} (${pct(COMP[l[0]].ytd)}), @${l[1]} (${pct(COMP[l[1]].ytd)}) and @${l[2]} (${pct(COMP[l[2]].ytd)}). Big moves cut both ways: fast gainers are often volatile and can already price in a lot. This is a ranking, not a recommendation.`},{t:'table',cap:'2026 year-to-date price change. Price only, dividends excluded.',cols:['Company','Price','2026 YTD','Market cap','P/E'],rows:l.map(s=>{const c=COMP[s];return ['@'+s,price(c),pct(c.ytd),cap(c.mcap),pe1(c)]})},{t:'actions',items:[A('Open top performers','page',{page:'markets'}),A('Add to watchlist','watch',{syms:l.slice(0,3)})]}],[`Run due diligence on @${l[0]}`,`Compare @${l[0]} and @${l[1]} on one chart`],l.slice(0,3));}
