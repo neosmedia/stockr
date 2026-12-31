@@ -1,0 +1,741 @@
+{
+ "pages": [
+  {
+   "sym": "NVDA",
+   "name": "NVIDIA Corp.",
+   "ex": "NASDAQ",
+   "sector": "Technology",
+   "ccy": "USD",
+   "blurb": "Accelerated computing and AI infrastructure.",
+   "ceo": "Jensen Huang",
+   "ipo": false,
+   "mcap": 3320,
+   "pe": 14.8,
+   "div": 0.03,
+   "facts": [
+    "https://www.nvidia.com",
+    1993,
+    "Santa Clara, CA",
+    36000,
+    "Semiconductors",
+    0.04,
+    "Quarterly"
+   ]
+  },
+  {
+   "sym": "MSFT",
+   "name": "Microsoft Corp.",
+   "ex": "NASDAQ",
+   "sector": "Technology",
+   "ccy": "USD",
+   "blurb": "Cloud, productivity software and AI platforms.",
+   "ceo": "Satya Nadella",
+   "ipo": false,
+   "mcap": 3420,
+   "pe": 24.4,
+   "div": 0.8,
+   "facts": [
+    "https://www.microsoft.com",
+    1975,
+    "Redmond, WA",
+    228000,
+    "Software, infrastructure",
+    3.32,
+    "Quarterly"
+   ]
+  },
+  {
+   "sym": "MCD",
+   "name": "McDonald's Corp.",
+   "ex": "NYSE",
+   "sector": "Consumer",
+   "ccy": "USD",
+   "blurb": "Global quick-service restaurant franchisor.",
+   "ceo": "Chris Kempczinski",
+   "ipo": false,
+   "mcap": 211,
+   "pe": 22.8,
+   "div": 2.73,
+   "facts": [
+    "https://www.mcdonalds.com",
+    1955,
+    "Chicago, IL",
+    150000,
+    "Restaurants",
+    7.08,
+    "Quarterly"
+   ]
+  },
+  {
+   "sym": "KO",
+   "name": "Coca-Cola Co.",
+   "ex": "NYSE",
+   "sector": "Consumer Staples",
+   "ccy": "USD",
+   "blurb": "Beverages sold in more than 200 countries. Henrique Braun became CEO on Mar 31, 2026.",
+   "ceo": "Henrique Braun",
+   "ipo": false,
+   "mcap": 413,
+   "pe": 28,
+   "div": 2.21,
+   "facts": [
+    "https://www.coca-colacompany.com",
+    1892,
+    "Atlanta, GA",
+    69700,
+    "Beverages, non-alcoholic",
+    2.04,
+    "Quarterly"
+   ]
+  },
+  {
+   "sym": "JPM",
+   "name": "JPMorgan Chase",
+   "ex": "NYSE",
+   "sector": "Financials",
+   "ccy": "USD",
+   "blurb": "Global universal bank.",
+   "ceo": "Jamie Dimon",
+   "ipo": false,
+   "mcap": 895,
+   "pe": 12.2,
+   "div": 2.27,
+   "facts": [
+    "https://www.jpmorganchase.com",
+    1799,
+    "New York, NY",
+    317000,
+    "Banks, diversified",
+    6,
+    "Quarterly"
+   ]
+  },
+  {
+   "sym": "ANT",
+   "name": "Anthropic, PBC",
+   "ex": "NASDAQ",
+   "sector": "Technology",
+   "ccy": "USD",
+   "blurb": "AI research and products including Claude. Priced its IPO at $83 on Nov 18, 2026, raising $81.3B, the largest IPO on record.",
+   "ceo": "Dario Amodei",
+   "ipo": false,
+   "mcap": 1880,
+   "pe": null,
+   "div": 0,
+   "facts": [
+    "https://www.anthropic.com",
+    2021,
+    "San Francisco, CA",
+    null,
+    "Software, AI",
+    null,
+    null
+   ]
+  },
+  {
+   "sym": "SPCX",
+   "name": "SpaceX",
+   "ex": "NASDAQ",
+   "sector": "Industrials",
+   "ccy": "USD",
+   "blurb": "Launch, Starlink satellite broadband and space infrastructure. IPO priced at $135 on Jun 12, 2026.",
+   "ceo": "Elon Musk",
+   "ipo": false,
+   "mcap": 2000,
+   "pe": null,
+   "div": 0,
+   "facts": [
+    "https://www.spacex.com",
+    2002,
+    "Starbase, TX",
+    null,
+    "Aerospace and defense",
+    null,
+    null
+   ]
+  },
+  {
+   "sym": "AAPL",
+   "name": "Apple Inc.",
+   "ex": "NASDAQ",
+   "sector": "Technology",
+   "ccy": "USD",
+   "blurb": "iPhone, Mac, wearables and a fast-growing services business.",
+   "ceo": "Tim Cook",
+   "ipo": false,
+   "mcap": 5080,
+   "pe": 36,
+   "div": 0.4,
+   "facts": [
+    "https://www.apple.com",
+    1976,
+    "Cupertino, CA",
+    150000,
+    "Consumer electronics",
+    1.04,
+    "Quarterly"
+   ]
+  },
+  {
+   "sym": "GOOGL",
+   "name": "Alphabet Inc.",
+   "ex": "NASDAQ",
+   "sector": "Technology",
+   "ccy": "USD",
+   "blurb": "Search, YouTube, Google Cloud, Waymo and Gemini AI.",
+   "ceo": "Sundar Pichai",
+   "ipo": false,
+   "mcap": 3520,
+   "pe": 15.3,
+   "div": 0.3,
+   "facts": [
+    "https://abc.xyz",
+    1998,
+    "Mountain View, CA",
+    190000,
+    "Internet content and information",
+    0.84,
+    "Quarterly"
+   ]
+  },
+  {
+   "sym": "AMZN",
+   "name": "Amazon.com",
+   "ex": "NASDAQ",
+   "sector": "Consumer",
+   "ccy": "USD",
+   "blurb": "E-commerce, AWS cloud, advertising and Kuiper satellites.",
+   "ceo": "Andy Jassy",
+   "ipo": false,
+   "mcap": 2950,
+   "pe": 36,
+   "div": 0,
+   "facts": [
+    "https://www.aboutamazon.com",
+    1994,
+    "Seattle, WA",
+    1556000,
+    "Internet retail",
+    null,
+    null
+   ]
+  },
+  {
+   "sym": "META",
+   "name": "Meta Platforms",
+   "ex": "NASDAQ",
+   "sector": "Technology",
+   "ccy": "USD",
+   "blurb": "Facebook, Instagram, WhatsApp and AI glasses.",
+   "ceo": "Mark Zuckerberg",
+   "ipo": false,
+   "mcap": 1860,
+   "pe": 24,
+   "div": 0.3,
+   "facts": [
+    "https://about.meta.com",
+    2004,
+    "Menlo Park, CA",
+    74000,
+    "Internet content and information",
+    2.1,
+    "Quarterly"
+   ]
+  },
+  {
+   "sym": "AVGO",
+   "name": "Broadcom Inc.",
+   "ex": "NASDAQ",
+   "sector": "Technology",
+   "ccy": "USD",
+   "blurb": "Custom AI accelerators, networking chips and infrastructure software.",
+   "ceo": "Hock Tan",
+   "ipo": false,
+   "mcap": 1870,
+   "pe": 70,
+   "div": 0.6,
+   "facts": [
+    "https://www.broadcom.com",
+    1961,
+    "Palo Alto, CA",
+    37000,
+    "Semiconductors",
+    2.36,
+    "Quarterly"
+   ]
+  },
+  {
+   "sym": "MRNA",
+   "name": "Moderna Inc.",
+   "ex": "NASDAQ",
+   "sector": "Healthcare",
+   "ccy": "USD",
+   "blurb": "mRNA medicines and vaccines. The best performer in the S&P 500 in 2026.",
+   "ceo": "Stephane Bancel",
+   "ipo": false,
+   "mcap": 101.35,
+   "pe": null,
+   "div": 0,
+   "facts": [
+    "https://www.modernatx.com",
+    2010,
+    "Cambridge, MA",
+    5800,
+    "Biotechnology",
+    null,
+    null
+   ]
+  },
+  {
+   "sym": "LLY",
+   "name": "Eli Lilly and Co.",
+   "ex": "NYSE",
+   "sector": "Healthcare",
+   "ccy": "USD",
+   "blurb": "GLP-1 obesity and diabetes drugs including Zepbound and Mounjaro.",
+   "ceo": "Dave Ricks",
+   "ipo": false,
+   "mcap": 1240,
+   "pe": 44.4,
+   "div": 0.6,
+   "facts": [
+    "https://www.lilly.com",
+    1876,
+    "Indianapolis, IN",
+    47000,
+    "Drug manufacturers, general",
+    6,
+    "Quarterly"
+   ]
+  },
+  {
+   "sym": "NVO",
+   "name": "Novo Nordisk",
+   "ex": "NYSE",
+   "sector": "Healthcare",
+   "ccy": "USD",
+   "blurb": "Danish maker of Ozempic, Wegovy and the new Glemway.",
+   "ceo": "Mike Doustdar",
+   "ipo": false,
+   "mcap": 170,
+   "pe": 12,
+   "div": 3.1,
+   "facts": [
+    "https://www.novonordisk.com",
+    1923,
+    "Bagsvaerd, Denmark",
+    77000,
+    "Drug manufacturers, general",
+    null,
+    "Semi-annual"
+   ]
+  },
+  {
+   "sym": "INSM",
+   "name": "Insmed Inc.",
+   "ex": "NASDAQ",
+   "sector": "Healthcare",
+   "ccy": "USD",
+   "blurb": "Rare lung disease drugs. Sanofi agreed to buy it at $175 a share.",
+   "ceo": "Will Lewis",
+   "ipo": false,
+   "mcap": 36,
+   "pe": null,
+   "div": 0,
+   "facts": [
+    "https://www.insmed.com",
+    1988,
+    "Bridgewater, NJ",
+    1000,
+    "Biotechnology",
+    null,
+    null
+   ]
+  },
+  {
+   "sym": "REGN",
+   "name": "Regeneron",
+   "ex": "NASDAQ",
+   "sector": "Healthcare",
+   "ccy": "USD",
+   "blurb": "Antibody medicines for eye disease, allergy and cancer.",
+   "ceo": "Leonard Schleifer",
+   "ipo": false,
+   "mcap": 110,
+   "pe": 20,
+   "div": 0.3,
+   "facts": [
+    "https://www.regeneron.com",
+    1988,
+    "Tarrytown, NY",
+    15000,
+    "Biotechnology",
+    3.52,
+    "Quarterly"
+   ]
+  },
+  {
+   "sym": "MU",
+   "name": "Micron Technology",
+   "ex": "NASDAQ",
+   "sector": "Technology",
+   "ccy": "USD",
+   "blurb": "DRAM and high-bandwidth memory for AI servers.",
+   "ceo": "Sanjay Mehrotra",
+   "ipo": false,
+   "mcap": 850,
+   "pe": 20,
+   "div": 0.1,
+   "facts": [
+    "https://www.micron.com",
+    1978,
+    "Boise, ID",
+    48000,
+    "Semiconductors",
+    0.46,
+    "Quarterly"
+   ]
+  },
+  {
+   "sym": "AMD",
+   "name": "Advanced Micro Devices",
+   "ex": "NASDAQ",
+   "sector": "Technology",
+   "ccy": "USD",
+   "blurb": "CPUs, Instinct GPUs and adaptive chips for data centers and PCs.",
+   "ceo": "Lisa Su",
+   "ipo": false,
+   "mcap": 790,
+   "pe": 95,
+   "div": 0,
+   "facts": [
+    "https://www.amd.com",
+    1969,
+    "Santa Clara, CA",
+    28000,
+    "Semiconductors",
+    null,
+    null
+   ]
+  },
+  {
+   "sym": "INTC",
+   "name": "Intel Corp.",
+   "ex": "NASDAQ",
+   "sector": "Technology",
+   "ccy": "USD",
+   "blurb": "x86 processors and a US foundry business.",
+   "ceo": "Lip-Bu Tan",
+   "ipo": false,
+   "mcap": 280,
+   "pe": null,
+   "div": 0,
+   "facts": [
+    "https://www.intel.com",
+    1968,
+    "Santa Clara, CA",
+    109000,
+    "Semiconductors",
+    null,
+    null
+   ]
+  },
+  {
+   "sym": "DELL",
+   "name": "Dell Technologies",
+   "ex": "NYSE",
+   "sector": "Technology",
+   "ccy": "USD",
+   "blurb": "AI servers, PCs and enterprise storage.",
+   "ceo": "Michael Dell",
+   "ipo": false,
+   "mcap": 240,
+   "pe": 22,
+   "div": 1,
+   "facts": [
+    "https://www.delltechnologies.com",
+    1984,
+    "Round Rock, TX",
+    108000,
+    "Computer hardware",
+    1.78,
+    "Quarterly"
+   ]
+  },
+  {
+   "sym": "SNDK",
+   "name": "Sandisk Corp.",
+   "ex": "NASDAQ",
+   "sector": "Technology",
+   "ccy": "USD",
+   "blurb": "NAND flash storage. Spun out of Western Digital in 2025.",
+   "ceo": "David Goeckeler",
+   "ipo": false,
+   "mcap": 13,
+   "pe": null,
+   "div": 0,
+   "facts": [
+    "https://www.sandisk.com",
+    1988,
+    "Milpitas, CA",
+    11000,
+    "Computer hardware",
+    null,
+    null
+   ]
+  },
+  {
+   "sym": "WDC",
+   "name": "Western Digital",
+   "ex": "NASDAQ",
+   "sector": "Technology",
+   "ccy": "USD",
+   "blurb": "Hard disk drives for cloud and AI data storage.",
+   "ceo": "Irving Tan",
+   "ipo": false,
+   "mcap": 125,
+   "pe": null,
+   "div": 0.3,
+   "facts": [
+    "https://www.westerndigital.com",
+    1970,
+    "San Jose, CA",
+    null,
+    "Computer hardware",
+    0.4,
+    "Quarterly"
+   ]
+  },
+  {
+   "sym": "STX",
+   "name": "Seagate Technology",
+   "ex": "NASDAQ",
+   "sector": "Technology",
+   "ccy": "USD",
+   "blurb": "Hard drives and mass-capacity storage.",
+   "ceo": "Dave Mosley",
+   "ipo": false,
+   "mcap": 130,
+   "pe": null,
+   "div": 0.4,
+   "facts": [
+    "https://www.seagate.com",
+    1979,
+    "Fremont, CA",
+    33000,
+    "Computer hardware",
+    2.88,
+    "Quarterly"
+   ]
+  },
+  {
+   "sym": "PANW",
+   "name": "Palo Alto Networks",
+   "ex": "NASDAQ",
+   "sector": "Technology",
+   "ccy": "USD",
+   "blurb": "Network, cloud and AI security platforms.",
+   "ceo": "Nikesh Arora",
+   "ipo": false,
+   "mcap": 400.2,
+   "pe": null,
+   "div": 0,
+   "facts": [
+    "https://www.paloaltonetworks.com",
+    2005,
+    "Santa Clara, CA",
+    15000,
+    "Software, infrastructure",
+    null,
+    null
+   ]
+  },
+  {
+   "sym": "CRWD",
+   "name": "CrowdStrike",
+   "ex": "NASDAQ",
+   "sector": "Technology",
+   "ccy": "USD",
+   "blurb": "Cloud endpoint and AI security.",
+   "ceo": "George Kurtz",
+   "ipo": false,
+   "mcap": 267.58,
+   "pe": null,
+   "div": 0,
+   "facts": [
+    "https://www.crowdstrike.com",
+    2011,
+    "Austin, TX",
+    10000,
+    "Software, infrastructure",
+    null,
+    null
+   ]
+  },
+  {
+   "sym": "FTNT",
+   "name": "Fortinet Inc.",
+   "ex": "NASDAQ",
+   "sector": "Technology",
+   "ccy": "USD",
+   "blurb": "Firewalls and secure networking.",
+   "ceo": "Ken Xie",
+   "ipo": false,
+   "mcap": 139.49,
+   "pe": 61.6,
+   "div": 0,
+   "facts": [
+    "https://www.fortinet.com",
+    2000,
+    "Sunnyvale, CA",
+    13500,
+    "Software, infrastructure",
+    null,
+    null
+   ]
+  },
+  {
+   "sym": "OKTA",
+   "name": "Okta Inc.",
+   "ex": "NASDAQ",
+   "sector": "Technology",
+   "ccy": "USD",
+   "blurb": "Workforce and customer identity management.",
+   "ceo": "Todd McKinnon",
+   "ipo": false,
+   "mcap": 40,
+   "pe": null,
+   "div": 0,
+   "facts": [
+    "https://www.okta.com",
+    2009,
+    "San Francisco, CA",
+    6000,
+    "Software, infrastructure",
+    null,
+    null
+   ]
+  },
+  {
+   "sym": "PLTR",
+   "name": "Palantir Technologies",
+   "ex": "NASDAQ",
+   "sector": "Technology",
+   "ccy": "USD",
+   "blurb": "Data analytics and AI software for government and enterprise.",
+   "ceo": "Alex Karp",
+   "ipo": false,
+   "mcap": 429,
+   "pe": 120,
+   "div": 0,
+   "facts": [
+    "https://www.palantir.com",
+    2003,
+    "Denver, CO",
+    4000,
+    "Software, infrastructure",
+    null,
+    null
+   ]
+  }
+ ],
+ "legal": {
+  "terms": {
+   "title": "Terms of Use",
+   "intro": "These terms cover your use of Stockr, an early prototype of a markets terminal and trading community. By creating an account or using Stockr you agree to them.",
+   "secs": [
+    [
+     "Using Stockr",
+     "You must be at least 18 and able to enter a binding agreement. You are responsible for your account and for what you post. Keep your sign-in details to yourself."
+    ],
+    [
+     "Not investment advice",
+     "Stockr, including the SI agent, shows information and tools. It is not investment, tax or legal advice and it is not a recommendation to buy or sell anything. Your decisions are yours. Past performance does not predict future results."
+    ],
+    [
+     "Illustrative data",
+     "Prices, financials, forecasts and company facts in this prototype are illustrative, can be delayed or wrong, and are not a live market feed. Do not rely on them to trade."
+    ],
+    [
+     "Simulated trading",
+     "Orders and balances in the Simulated Money account are play money. No real orders are placed and nothing you do there moves real funds. Leagues, returns and the leaderboard are based on simulated results only. Real-money trading is not available yet."
+    ],
+    [
+     "Community and copy trades",
+     "Other members are not advisors. Copying a trade or a portfolio is your choice and your risk. Profiles and posts you make are visible to other members according to your settings."
+    ],
+    [
+     "Acceptable use",
+     "Do not use bots, scripts or scrapers against Stockr, create fake or duplicate accounts, post spam or misleading promotions, manipulate the leaderboard, harass others, or try to break or probe the service. We may limit, hide or remove accounts and content that break these rules."
+    ],
+    [
+     "Advertising and promoted content",
+     "Companies can pay to be featured. Promoted content is labelled and is not a recommendation by Stockr. Advertisers are responsible for the accuracy of what they submit and for following the securities rules that apply to them. We can decline or remove any ad."
+    ],
+    [
+     "Premium and payments",
+     "Stockr Premium is billed through our payment provider, Stripe. Plans renew until cancelled and you can cancel any time. Prices and features may change with notice. Ad payments are one-time and refunded if the ad is not approved."
+    ],
+    [
+     "Our content",
+     "Stockr, its design and software belong to us or our licensors. You keep what you post and give us permission to display it in the service."
+    ],
+    [
+     "No warranty and limits",
+     "Stockr is provided as is, without promises that it will be available, accurate or error-free. To the extent the law allows, we are not liable for losses from using it, including trading losses."
+    ],
+    [
+     "Changes and contact",
+     "We may update these terms and will post the new date here. Questions: hello@stockr.ai."
+    ]
+   ]
+  },
+  "privacy": {
+   "title": "Privacy Policy",
+   "intro": "We keep this simple: we collect as little as we can to run Stockr, and we do not sell your data.",
+   "secs": [
+    [
+     "What we collect",
+     "The email address you sign in with, the profile details you choose to add (name, username, bio, links), and what you do in the app, such as watchlists, simulated trades and posts. We do not ask for your home address, government ID or bank details. We do not collect sensitive personal data."
+    ],
+    [
+     "How we use it",
+     "To sign you in, run your profile, watchlists, simulated account and leaderboard, send the one-time codes you request, keep the service safe from bots and spam, and improve Stockr."
+    ],
+    [
+     "What other members see",
+     "Your username, display name, Stockr ID, league and public trading history are visible to other members. You control the rest in Settings under Privacy and social."
+    ],
+    [
+     "Payments",
+     "Card payments are handled by Stripe. Card numbers go to Stripe and never reach Stockr. We keep only your plan and billing status."
+    ],
+    [
+     "Service providers",
+     "We use a small number of providers to run the service, such as hosting, authentication and email delivery, payments, and the language model behind the SI agent. They process data only to provide those services for us."
+    ],
+    [
+     "We do not sell your data",
+     "We do not sell your personal data and we do not use it for third-party advertising profiles. Ads on Stockr are placed by company, not by tracking you around the web."
+    ],
+    [
+     "Cookies and storage",
+     "We use essential storage to keep you signed in and remember settings such as light or dark mode. We do not use advertising cookies."
+    ],
+    [
+     "Your choices",
+     "You can edit your profile any time, and ask us to export or delete your account and data by emailing privacy@stockr.ai."
+    ],
+    [
+     "Security",
+     "Sign-in uses one-time codes. Secret keys stay on our servers and never in the app. No system is perfectly secure, so use a strong email password and tell us if something looks wrong."
+    ],
+    [
+     "Changes and contact",
+     "We may update this policy and will post the new date here. Questions: privacy@stockr.ai."
+    ]
+   ]
+  }
+ },
+ "updated": "December 30, 2026"
+}

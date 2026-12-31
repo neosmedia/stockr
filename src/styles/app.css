@@ -572,3 +572,13 @@ h1 .caret{display:inline-block;width:3px;height:.86em;margin-left:5px;vertical-a
 @media (max-width:900px){.set{grid-template-columns:minmax(0,1fr);gap:20px}.setnav{flex-direction:row;gap:4px;overflow-x:auto;padding-bottom:4px}.ngrp{flex-direction:row;gap:2px;flex:none}.nlbl{display:none}.setnav button{flex:none;white-space:nowrap}.setcard .srow{padding:14px 16px;gap:14px;flex-wrap:wrap}.setcard>div:not(.srow){padding:12px 16px}.prov{margin:-12px -16px}.prow{padding:14px 16px}.shead h2{font-size:24px}}
 .tag .dot{flex:none;margin-right:4px}.tag:has(.dot){gap:10px}
 .qgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.qgrid .chip{height:32px;font-size:13px;justify-content:center;padding:0}
+.pub-h{display:flex;align-items:center;gap:12px;padding:16px 28px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.pub{min-height:100vh;background:var(--bg);color:var(--fg)}.pub-b{max-width:960px;margin:0 auto;padding:40px 24px 80px}
+.pub-b h1{font-size:40px;letter-spacing:-.02em;line-height:1.1}.pub-b h2{font-size:20px;margin:36px 0 12px;letter-spacing:-.01em}
+.pub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.pub-links{display:flex;flex-wrap:wrap;gap:8px}
+.pub-links a,.pub-nav a{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:1px solid var(--line);border-radius:18px;font-weight:600;font-size:14px;color:var(--fg);text-decoration:none}
+.pub-links a:hover,.pub-nav a:hover{background:var(--bg3)}.pub-nav a.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.pub-cta{margin-top:32px;padding:28px;border-radius:20px;background:var(--bg2);display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.pub-foot{border-top:1px solid var(--line);padding:28px;text-align:center;color:var(--fg3);font-size:13px}.pub-foot a{color:var(--fg);text-decoration:none;font-weight:600}
+@media(max-width:640px){.pub-b h1{font-size:30px}.pub-h{padding:12px 16px}}
+.pub-b dd{margin:0}.pub-b dd a{color:var(--fg)}
