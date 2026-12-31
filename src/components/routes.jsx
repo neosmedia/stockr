@@ -3,6 +3,7 @@ import {COMP, FACTS, SYMS} from '../data/data';
 import {cap, dir, pct, price} from '../lib/helpers';
 import {CoLogo, P, Wordmark} from './icons';
 import {plan} from './chat';
+import {SiteFooter} from './legal';
 import {Terminal} from '../pages/pages';
 import {up} from './shell';
 // Real addresses for Terms, Privacy and every company: /terms, /privacy, /company/NVDA. Turned on by window.STOCKR_ROUTES (set in the Vite index.html).
@@ -19,12 +20,12 @@ const metaFor=r=>{if(!r)return {title:HOME_META.title,desc:HOME_META.desc};
   if(r.t==='legal')return r.doc==='terms'?{title:'Terms of Service | Stockr',desc:'The terms for using Stockr: simulated trading, community content, advertising and your account.'}:{title:'Privacy Policy | Stockr',desc:'What Stockr collects, how it is used and the choices you have. We collect as little as we can.'};
   if(r.t==='company'){const c=COMP[r.sym];return {title:c.name+' ('+c.ex+': '+r.sym+'): profile, due diligence and trading | Stockr',desc:c.name+' ('+r.sym+') on '+c.ex+'. '+(c.blurb||'')+' Research '+r.sym+' with agentic due diligence, compare it with other companies on one chart and practise trading on a simulated account.'}}
   return {title:'Page not found | Stockr',desc:'This page does not exist.'}};
-function PublicCompany({sym,nav,onSignup,missing}){
+function PublicCompany({sym,nav,onSignup,onLogin,missing}){
   // Public company page, shown to visitors who are not signed in (signed-in people open the Terminal instead).
   const c=COMP[sym];const A=({to,children,cls})=><a href={to} className={cls} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();nav(to)}}>{children}</a>;
   useEffect(()=>{window.scrollTo(0,0)},[sym]);
   const head=<header className="pub-h"><a href="/" onClick={e=>{e.preventDefault();nav('/')}} aria-label="Stockr home" style={{color:'inherit',textDecoration:'none'}}><Wordmark size={24}/></a><span className="sp"/><nav aria-label="Legal pages" className="pub-nav row" style={{gap:6}}><A to="/terms">Terms</A><A to="/privacy">Privacy</A></nav><button className="btn sm pri" onClick={onSignup}>Sign up free</button></header>;
-  const foot=<footer className="pub-foot">Stockr. Illustrative data. Not investment advice. <A to="/terms">Terms</A> · <A to="/privacy">Privacy</A></footer>;
+  const foot=<SiteFooter nav={nav} onSignup={onSignup} onLogin={onLogin} onApp={onSignup}/>;
   if(missing||!c)return <div className="pub">{head}<main className="pub-b" id="main"><h1>Page not found</h1><p className="muted" style={{marginTop:12}}>We could not find that page. Try one of these companies.</p><div className="pub-links" style={{marginTop:20}}>{SYMS.map(x=><A key={x} to={'/company/'+x}>{x}</A>)}</div></main>{foot}</div>;
   const f=FACTS[sym]||[];const rel=SYMS.filter(x=>x!==sym&&COMP[x].sector===c.sector).slice(0,8);const more=SYMS.filter(x=>x!==sym&&!rel.includes(x));
   const Y=c.ipo?null:c.Y.slice(-250);const up=Y?Y[Y.length-1]>=Y[0]:true;
