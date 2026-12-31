@@ -1,7 +1,5 @@
 import React,{useState} from 'react';
-import {fmt} from '../lib/helpers';
 import {Icon, Loader} from './icons';
-import {Premium} from '../pages/pages';
 import {AUTH} from '../lib/auth';
 // Payment screen shared by Premium (onboarding and the Premium dialog) and Advertise.
 // Demo mode: a sandbox card form that validates the format and charges nothing. Card details are never stored or sent anywhere.

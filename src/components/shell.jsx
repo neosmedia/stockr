@@ -1,17 +1,13 @@
 import React,{useState,useEffect,useRef} from 'react';
-import {COMP, FX, INDICES, SESS, SYMS, UMAP, USERS} from '../data/data';
-import {cap, dir, fmt, pct, price, rp, usd} from '../lib/helpers';
+import {COMP, INDICES, SESS, SYMS, UMAP, USERS} from '../data/data';
+import {dir, fmt, pct, price, rp, usd} from '../lib/helpers';
 import {Avatar, CoLogo, Icon, Loader, P, Wordmark} from './icons';
-import {Bars} from './charts';
 import {SITE, useS} from '../lib/context';
-import {Block, Chat, desk, plan} from './chat';
-import {Screens, Startups} from './discover';
 import {AdvertiseForm} from './advertise';
 import {Empty, RedDot} from './ui';
-import {ShareCardModal} from './sharecard';
-import {CopyTradeForm, Hub, ImportTrades, Markets, OrderTicket, Portfolio, Premium, Profile, Terminal, Trending, Watchlist} from '../pages/pages';
+import {ShareCardModal} from '../lib/lazy';
+import {CopyTradeForm, ImportTrades, OrderTicket, Premium} from '../lib/lazy';
 import {AUTH} from '../lib/auth';
-import {Onboarding} from '../pages/onboarding';
 import {REMOTE, ensureCompany, searchSecurities} from '../lib/quotes';
 /* =====================================================================
    SETTINGS

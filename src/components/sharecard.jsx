@@ -1,11 +1,10 @@
 import React,{useState,useEffect,useRef,useMemo} from 'react';
 import {AVC, UMAP, USERS, gauss, mulberry} from '../data/data';
 import {LEAGUES, rp, winningTrades} from '../lib/helpers';
-import {Icon, P} from './icons';
+import {Icon} from './icons';
 import {SITE, useS} from '../lib/context';
 import {AI_AGENTS, CHALLENGE, challengeBoard, challengeWeek} from './challenge';
-import {LG_SHIELD, Profile, leagueFor, streakFor} from '../pages/pages';
-import {up} from './shell';
+import {LG_SHIELD, leagueFor, streakFor} from './league';
 import {AUTH} from '../lib/auth';
 // Draws clean, watermarked trade cards, profile cards and head-to-head charts on a canvas, then exports them as PNG. No libraries.
 const SC_THEMES={dark:{bg:'#111',fg:'#fff',fg2:'#a3a3a3',line:'#333333',panel:'#111',up:'#53AD68',dn:'#E95C41',wm:'rgba(255,255,255,.045)'},light:{bg:'#fff',fg:'#000',fg2:'#5f5f5f',line:'#E5E5E5',panel:'#F7F7F7',up:'#2E7D44',dn:'#B93A22',wm:'rgba(0,0,0,.05)'}};

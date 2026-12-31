@@ -73,4 +73,9 @@ function seoPages(){
   };
 }
 
-export default defineConfig({plugins:[react(),seoPages()]});
+// Code splitting: src/lib/lazy.jsx loads the big screens (pages, share cards, payment, discover) with dynamic import(), so Vite
+// emits them as separate chunks. React and ReactDOM go in their own long-cached vendor chunk.
+export default defineConfig({
+  plugins:[react(),seoPages()],
+  build:{rollupOptions:{output:{manualChunks:{react:['react','react-dom']}}}}
+});

@@ -1,9 +1,6 @@
 import React,{useEffect} from 'react';
 import {Wordmark} from './icons';
 import {SITE} from '../lib/context';
-import {plan} from './chat';
-import {Markets, Portfolio, Premium, Terminal, Trending, Watchlist} from '../pages/pages';
-import {Settings, up} from './shell';
 // Plain-language placeholder terms for the prototype. Have a lawyer review before launch (see the note at the bottom of each page).
 const LEGAL_UPDATED='December 30, 2026';
 const LEGAL={

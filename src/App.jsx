@@ -1,16 +1,18 @@
 import React,{useState,useEffect,useRef} from 'react';
+import {preloadAll} from './lib/lazy';
 import {COMP, POSTS, SYM, SYMS, mulberry} from './data/data';
 import {LEAGUES, SIM_START, cap, dv, fmt, installMono, leagueOf, pct, pe1, price, rp, usd} from './lib/helpers';
-import {Icon, P, Wordmark} from './components/icons';
+import {Icon, Wordmark} from './components/icons';
 import {Ctx, SITE} from './lib/context';
-import {Chat, plan, planSmart} from './components/chat';
+import {Chat, planSmart} from './components/chat';
 import {LegalPage} from './components/legal';
 import {PublicCompany, PublicProfile, ROUTES, metaFor, parsePath, pushPath, setPageMeta} from './components/routes';
 import {SHIELD} from './components/shield';
 import {Footer} from './components/advertise';
 import {ChallengePage, GEMS_PER_LEVEL, PublicChallenge, challengeWeek} from './components/challenge';
-import {GuestBar, HomePanel, Hub, LeagueBadge, Markets, Portfolio, Premium, Profile, Terminal, Trending, Watchlist, applyTrades, leagueFor} from './pages/pages';
-import {Modals, ScreensMenu, Settings, Sidebar, Tape, TopBar, up} from './components/shell';
+import {LeagueBadge, applyTrades, leagueFor} from './components/league';
+import {GuestBar, HomePanel, Hub, Markets, Portfolio, Profile, Terminal, Trending, Watchlist} from './lib/lazy';
+import {Modals, ScreensMenu, Settings, Sidebar, Tape, TopBar} from './components/shell';
 import {AUTH, blankMe, rowToMe} from './lib/auth';
 import {Onboarding} from './pages/onboarding';
 import {REMOTE, ensureCompany, useQuoteFeed} from './lib/quotes';
@@ -75,6 +77,8 @@ function App(){
   const [gems,setGems]=useState(0);const [gemLg,setGemLg]=useState(0);const [gemNew,setGemNew]=useState(false);
   const [claimedWk,setClaimedWk]=useState(0);const [wkSkip,setWkSkip]=useState(0);const [wkReal,setWkReal]=useState(()=>challengeWeek().n);
   useEffect(()=>{const t=setInterval(()=>setWkReal(challengeWeek().n),5000);return()=>clearInterval(t)},[]);
+  // Once the first screen is up, fetch the lazy route chunks in the background so later navigation is instant.
+  useEffect(()=>{const id=window.requestIdleCallback?window.requestIdleCallback(preloadAll,{timeout:3000}):setTimeout(preloadAll,1500);return()=>{window.cancelIdleCallback?window.cancelIdleCallback(id):clearTimeout(id)}},[]);
   const FF=useFeatureFlags(stage);const {flags,setFlag,paperOn,setPaperOn,realStatus,setRealStatus,paper,gemsOn,reloadOn}=FF;
   // wkN is the current sprint week (0 before week 1 opens, plus the demo skip). The reload is claimable once wkN passes the last week claimed.
   const wkN=wkReal+wkSkip;const claimable=reloadOn&&wkN>claimedWk;

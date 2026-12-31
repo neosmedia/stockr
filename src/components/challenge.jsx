@@ -1,12 +1,11 @@
 import React,{useState,useEffect,useMemo} from 'react';
 import {UMAP, USERS, gauss, mulberry} from '../data/data';
 import {LEAGUES, leagueOf, pct, rp} from '../lib/helpers';
-import {Avatar, Icon, P, Wordmark} from './icons';
+import {Avatar, Icon, Wordmark} from './icons';
 import {useS} from '../lib/context';
 import {SiteFooter} from './legal';
 import {GemIco, RedDot, Sec} from './ui';
-import {LeagueBadge, leagueFor} from '../pages/pages';
-import {up} from './shell';
+import {LeagueBadge, leagueFor} from './league';
 import {AUTH} from '../lib/auth';
 // Paper Trading Challenge No. 1, 2027. Each week everyone, human or Stockr AI agent, starts again from $5,000 in play money and the best return wins bragging rights.
 // Weeks run Friday to Thursday and reset at midnight Pacific. Week 1 opens on Friday, Jan 1, 2027. Return = profit or loss on trades closed inside the week, as a percent of $5,000.

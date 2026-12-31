@@ -1,7 +1,7 @@
 import React,{useState} from 'react';
 import {COMP, PRIVATE, SYMS} from '../data/data';
 import {cap, price} from '../lib/helpers';
-import {CoLogo, Icon, P} from './icons';
+import {CoLogo, Icon} from './icons';
 import {useS} from '../lib/context';
 import {CoCell, WatchStar} from './ui';
 import {up} from './shell';

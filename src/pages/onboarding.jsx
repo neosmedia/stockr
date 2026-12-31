@@ -1,13 +1,11 @@
 import React,{useState,useEffect,useRef,useMemo} from 'react';
 import {AVC, COMP, HANDLES, SYM, SYMS, TOP100} from '../data/data';
-import {fmt, pct, price} from '../lib/helpers';
+import {fmt, pct} from '../lib/helpers';
 import {Ago, Avatar, Busy, Icon, Loader, Wordmark} from '../components/icons';
 import {SITE, useS} from '../lib/context';
-import {Inline, Progress, WORKFLOWS, plan} from '../components/chat';
+import {WORKFLOWS, plan} from '../components/chat';
 import {HumanCheck, SHIELD, useShield} from '../components/shield';
-import {PaymentForm} from '../components/payment';
-import {Hub, Markets, Premium, Profile, Terminal} from './pages';
-import {up} from '../components/shell';
+import {PaymentForm} from '../lib/lazy';
 import {AUTH} from '../lib/auth';
 function LiveQuotes({count=4}){
   // Onboarding only: a random handful of top blue-chip and tech names each visit, skewed to gainers. Each quote drifts up or down 0.1% every 3 seconds.

@@ -1,7 +1,6 @@
 import React from 'react';
-import {COMP, META, SYM, SYMS, mulberry} from '../data/data';
-import {Hub, streakFor} from '../pages/pages';
-import {up} from '../components/shell';
+import {COMP, SYM, SYMS, mulberry} from '../data/data';
+import {streakFor} from '../components/league';
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const price=c=>SYM[c.ccy]+fmt(c.price,c.price>=1000?0:2);
 const pct=n=>n==null?'—':(n>=0?'+':'−')+Math.abs(n).toFixed(2)+'%';

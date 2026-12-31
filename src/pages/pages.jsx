@@ -1,16 +1,16 @@
 import React,{useState,useEffect,useMemo} from 'react';
 import {AVC, COMP, FACTS, INDICES, NEWS, SESS, SYM, SYMS, UMAP, USERS, mulberry, rankFor} from '../data/data';
 import {LEAGUES, SIM_START, SOCIALS, cap, cleanSocial, dayLabel, dir, fmt, historyFor, leagueOf, pct, price, rangeData, ret1y, rp, usd, winningTrades} from '../lib/helpers';
-import {Ago, Avatar, CoLogo, Icon, P} from '../components/icons';
+import {Ago, Avatar, CoLogo, Icon} from '../components/icons';
 import {Bars, Donut, LineChart, Spark, TargetRange} from '../components/charts';
 import {SITE, useS} from '../lib/context';
-import {Chip, Inline, Progress, ViewSwitch, WORKFLOWS, plan} from '../components/chat';
-import {Screens, Startups, TopPerformers} from '../components/discover';
+import {Chip, Inline, ViewSwitch, WORKFLOWS, plan} from '../components/chat';
+import {Screens, Startups, TopPerformers} from '../lib/lazy';
 import {ReportButton} from '../components/shield';
-import {PaymentForm} from '../components/payment';
+import {PaymentForm} from '../lib/lazy';
 import {CoCell, Empty, GemIco, PriceCell, Sec, Sponsored, WatchStar} from '../components/ui';
 import {ChallengeBanner, GEMS_PER_LEVEL, GemsCard, ReloadCard} from '../components/challenge';
-import {Settings, up} from '../components/shell';
+import {LeagueBadge, applyTrades, leagueFor, streakBonus, streakFor} from '../components/league';
 import {AUTH} from '../lib/auth';
 function MarketClock(){const [now,setNow]=useState(new Date());useEffect(()=>{const t=setInterval(()=>setNow(new Date()),30000);return()=>clearInterval(t)},[]);
   const h=now.getUTCHours()+now.getUTCMinutes()/60;const wk=now.getUTCDay()%6!==0;const open=w=>wk&&w.some(([a,b])=>h>=a&&h<b);
@@ -192,11 +192,6 @@ function readTrades(text){const g=parseCSV(text);if(g.length<2)return {error:'Ad
     if(!sym)err='Missing symbol';else if(!COMP[sym])err='Unknown symbol '+sym;else if(!side)err='Side must be Buy or Sell';else if(!(qty>0))err='Quantity must be above 0';else if(!(px>0))err='Price must be above 0';
     return {n:i+2,date:idx.date>=0?r[idx.date]:'',sym,side,qty:Math.round(Math.abs(qty)*1e4)/1e4,px,err}});
   return {rows,idx,head}}
-function applyTrades(h0,rows){const h={...h0};const out=rows.map(r=>{if(r.err)return r;const x=h[r.sym]||{sh:0,avg:0};
-    if(r.side==='buy'){h[r.sym]={sh:x.sh+r.qty,avg:(x.sh*x.avg+r.qty*r.px)/(x.sh+r.qty)};return {...r,ok:true}}
-    if(r.qty>x.sh+1e-9)return {...r,err:'Sells '+r.qty+' but only '+x.sh+' held'};
-    const left=x.sh-r.qty;if(left<=1e-9)delete h[r.sym];else h[r.sym]={...x,sh:left};return {...r,ok:true}});
-  return {h,rows:out}}
 function ImportTrades({close}){const S=useS();const [text,setText]=useState('');const [name,setName]=useState('');const [paste,setPaste]=useState('');const [drag,setDrag]=useState(false);
   const res=useMemo(()=>text.trim()?readTrades(text):null,[text]);
   const plan=useMemo(()=>res&&res.rows?applyTrades(S.holdings,res.rows):null,[res]);
@@ -310,22 +305,6 @@ function Profile(){const S=useS();const {route,me,setMe,go,premium,copied,startC
     {tab==='Posts'&&(()=>{const mine=S.posts.filter(p=>p.u===u.handle);return mine.length?<div className="col">{mine.map((p,i)=><div key={i} className="card"><p><Inline text={p.x}/></p></div>)}</div>:<Empty icon="msg" title="No posts yet" text={self?'Share an idea in the Hub and it will show here.':'@'+u.handle+' has not posted yet.'} action={self?'Go to Hub':undefined} onAction={()=>go('hub')}/>})()}</div>}
 /* Profile extras: rewards (streak), league and socials. */
 // Streak boost: a current streak of 7 days lifts a trader 1 league, 30 days lifts them 2 leagues (capped at the top league). It lasts while the streak does.
-const streakBonus=n=>n>=30?2:n>=7?1:0;
-function leagueFor(u,self,simRet){const base=leagueOf(self?simRet:u.ret);return Math.min(LEAGUES.length-1,base+streakBonus(streakFor(u,self).n))}
-function streakFor(u,self){if(self)return AUTH.live?{n:u.streak||0,best:u.best||0}:{n:12,best:31};const r=mulberry((u.rank||1)*13);const n=Math.round(4+r()*60);return {n,best:n+Math.round(r()*40)}}
-// League icons: each league has its own shape (leaf, shield with 1 chevron, shield with 2 chevrons, shield with a star, hexagon, gem) so they read without colour. Tinted fill in the league colour.
-const LG_SHIELD='M12 2.5 L19.5 5.5 V11.5 C19.5 16.5 16.2 20 12 21.5 C7.8 20 4.5 16.5 4.5 11.5 V5.5 Z';
-function LeagueBadge({i,s=40,tile}){const l=LEAGUES[i],c=l.col,k=l.k,tint={fill:c,fillOpacity:.16,stroke:c,strokeWidth:1.7,strokeLinejoin:'round',strokeLinecap:'round'},ln={fill:'none',stroke:c,strokeWidth:1.7,strokeLinejoin:'round',strokeLinecap:'round'};
-  const g=<svg aria-hidden="true" width={s} height={s} viewBox="0 0 24 24" style={{flex:'none',display:'inline-block'}}>
-    {k==='green'&&<path d="M4 20 C4 11 11 4.5 20 4 L18.4 13 H14.5 V16.1 C11.5 17.9 8.6 17.4 6.2 17.3 V20 Z" {...tint} fillOpacity=".55"/>}
-    {(k==='bronze'||k==='silver'||k==='gold')&&<path d={LG_SHIELD} {...tint}/>}
-    {k==='bronze'&&<path d="M8.5 11.5 L12 14.5 L15.5 11.5" {...ln}/>}
-    {k==='silver'&&<path d="M8.5 9.5 L12 12.5 L15.5 9.5 M8.5 13.5 L12 16.5 L15.5 13.5" {...ln}/>}
-    {k==='gold'&&<polygon points="12,7.4 13.2,10.3 16.4,10.5 13.9,12.5 14.8,15.6 12,13.9 9.2,15.6 10.1,12.5 7.6,10.5 10.8,10.3" fill={c} stroke={c} strokeWidth=".8" strokeLinejoin="round"/>}
-    {k==='iridium'&&<><path d="M12 2.5 L20 7.25 V16.75 L12 21.5 L4 16.75 V7.25 Z" {...tint}/><path d="M12 8 L15.5 10 V14 L12 16 L8.5 14 V10 Z" fill={c} stroke={c} strokeWidth="1" strokeLinejoin="round"/></>}
-    {k==='diamond'&&<><path d="M7 4 H17 L21.5 9.5 L12 21 L2.5 9.5 Z" {...tint}/><path d="M2.5 9.5 H21.5 M9.5 4 L8 9.5 L12 21 M14.5 4 L16 9.5 L12 21" {...ln} strokeWidth="1.3"/></>}
-  </svg>;
-  return tile?<span style={{display:'grid',placeItems:'center',flex:'none',width:Math.round(s*1.45),height:Math.round(s*1.45),borderRadius:Math.round(s*.42),background:`color-mix(in srgb,${c} 16%,var(--bg))`}}>{g}</span>:g}
 const REF_DEMO=[['kelly_carry',2],['peter_pivot',5],['ali_arb',9]];   // sample rows for the prototype with no database
 function ReferralCard(){const S=useS();const {me,toast}=S;const [rows,setRows]=useState(null);
   const code=me.ref||(AUTH.live?'':String(me.handle||'stockr').replace(/[^a-z0-9]/gi,'').toLowerCase().slice(0,6).padEnd(6,'x'));
@@ -375,4 +354,4 @@ function Premium({ctx}){const {premium,setPremium,toast,closeModal,me}=useS();
     {confirm&&<div className="col" style={{gap:16}}><div className="card flat col" style={{gap:10}}><b>Confirm your trial</b><div className="kv"><span>Plan</span><b>Stockr Premium · {bill}</b><span>Due today</span><b className="num">$0.00</b><span>Trial ends</span><span>{trialEnd}</span><span>Then</span><span className="num">{price}</span></div></div>
       <ul className="col muted" style={{gap:6,fontSize:13,listStyle:'none',padding:0}}>{[AUTH.live?'Secure checkout by Stripe':'No card needed in this prototype','We email you 3 days before the trial ends','Cancel anytime in Settings and keep Free'].map(t=><li key={t} className="feat"><Icon n="check" s={14} sw={2.5}/>{t}</li>)}</ul>
       <div className="row"><button className="btn out" onClick={()=>setConfirm(false)}>Back</button><button className="btn pri lg sp" onClick={()=>setPay(true)}>Add payment</button></div></div>}</div>}
-export {CopyTradeForm, FactsCard, FillsTable, GuestBar, HistoryTab, HomePanel, Hub, ImportTrades, LG_SHIELD, LeagueBadge, MarketClock, Markets, MiniTable, OrderBook, OrderTicket, OrdersPanel, PlayMoney, PlayPromo, Portfolio, Premium, Profile, ProfileExtras, QuoteStrip, REF_DEMO, ReferralCard, SAMPLE_CSV, TCOLS, TLABEL, Terminal, TimeSales, Trending, Watchlist, WinningTrades, applyTrades, leagueFor, mkTrade, parseCSV, r2, readTrades, streakBonus, streakFor, tickOf, useBook};
+export {CopyTradeForm, FactsCard, FillsTable, GuestBar, HistoryTab, HomePanel, Hub, ImportTrades, MarketClock, Markets, MiniTable, OrderBook, OrderTicket, OrdersPanel, PlayMoney, PlayPromo, Portfolio, Premium, Profile, ProfileExtras, QuoteStrip, REF_DEMO, ReferralCard, SAMPLE_CSV, TCOLS, TLABEL, Terminal, TimeSales, Trending, Watchlist, WinningTrades, mkTrade, parseCSV, r2, readTrades, tickOf, useBook};

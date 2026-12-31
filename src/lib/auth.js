@@ -1,7 +1,4 @@
 import React from 'react';
-import {plan} from '../components/chat';
-import {Premium} from '../pages/pages';
-import {up} from '../components/shell';
 // Real accounts (Supabase) when STOCKR_CONFIG has a URL and anon key; otherwise the demo (code 123456, nothing stored).
 const CFG=(typeof window!=='undefined'&&window.STOCKR_CONFIG)||{};
 const SB=(/^https?:/.test(CFG.supabaseUrl||'')&&/^[\w.-]{20,}$/.test(CFG.supabaseAnonKey||'')&&typeof window!=='undefined'&&window.supabase)?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
@@ -56,7 +53,7 @@ const AUTH={
     const ss=await AUTH.session();let until=null;if(ss){const r=await SB.from('profiles').select('premium_until').eq('id',ss.user.id).maybeSingle();until=r.data&&r.data.premium_until||null}   // Premium days earned from referrals
     const paid=!!data&&['trialing','active'].includes(data.status),bonus=!!until&&new Date(until)>new Date();
     return {active:paid||bonus,paid,bonus,until,...(data||{})}},
-  async checkout(plan){if(!SB)return {demo:true};const {data,error}=await SB.functions.invoke('create-checkout-session',{body:{plan}});return error||!data||!data.url?{error:'Could not start checkout. Try again.'}:{url:data.url}},   // plan: 'monthly' | 'annual'
+  async checkout(tier){if(!SB)return {demo:true};const {data,error}=await SB.functions.invoke('create-checkout-session',{body:{plan:tier}});return error||!data||!data.url?{error:'Could not start checkout. Try again.'}:{url:data.url}},   // tier: 'monthly' | 'annual'
   async adCheckout(meta){if(!SB)return {demo:true};const {data,error}=await SB.functions.invoke('create-ad-checkout',{body:meta});return error||!data||!data.url?{error:'Could not start checkout. Try again.'}:{url:data.url}},   // one-off $19.95
   // Agent (live): asks the agent-chat Edge Function, which calls the Anthropic API with the key kept on the server.
   async agent(body){if(!SB)return null;const {data,error}=await SB.functions.invoke('agent-chat',{body});return error||!data||!data.text?null:{text:String(data.text)}},

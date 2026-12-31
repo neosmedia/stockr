@@ -1,10 +1,9 @@
 import React,{useState,useEffect} from 'react';
 import {COMP, FACTS, SYMS, UMAP} from '../data/data';
 import {LEAGUES, cap, dir, pct, price, rp, winningTrades} from '../lib/helpers';
-import {Avatar, CoLogo, Loader, P, Wordmark} from './icons';
-import {plan} from './chat';
+import {Avatar, CoLogo, Loader, Wordmark} from './icons';
 import {SiteFooter} from './legal';
-import {LeagueBadge, Profile, Terminal, leagueFor, streakFor} from '../pages/pages';
+import {LeagueBadge, leagueFor, streakFor} from './league';
 import {up} from './shell';
 import {AUTH} from '../lib/auth';
 // Real addresses for Terms, Privacy and every company: /terms, /privacy, /company/NVDA. Turned on by window.STOCKR_ROUTES (set in the Vite index.html).

@@ -1,0 +1,26 @@
+import React from 'react';
+import {mulberry} from '../data/data';
+import {LEAGUES, leagueOf} from '../lib/helpers';
+import {AUTH} from '../lib/auth';
+const streakBonus=n=>n>=30?2:n>=7?1:0;
+function leagueFor(u,self,simRet){const base=leagueOf(self?simRet:u.ret);return Math.min(LEAGUES.length-1,base+streakBonus(streakFor(u,self).n))}
+function streakFor(u,self){if(self)return AUTH.live?{n:u.streak||0,best:u.best||0}:{n:12,best:31};const r=mulberry((u.rank||1)*13);const n=Math.round(4+r()*60);return {n,best:n+Math.round(r()*40)}}
+// League icons: each league has its own shape (leaf, shield with 1 chevron, shield with 2 chevrons, shield with a star, hexagon, gem) so they read without colour. Tinted fill in the league colour.
+const LG_SHIELD='M12 2.5 L19.5 5.5 V11.5 C19.5 16.5 16.2 20 12 21.5 C7.8 20 4.5 16.5 4.5 11.5 V5.5 Z';
+function LeagueBadge({i,s=40,tile}){const l=LEAGUES[i],c=l.col,k=l.k,tint={fill:c,fillOpacity:.16,stroke:c,strokeWidth:1.7,strokeLinejoin:'round',strokeLinecap:'round'},ln={fill:'none',stroke:c,strokeWidth:1.7,strokeLinejoin:'round',strokeLinecap:'round'};
+  const g=<svg aria-hidden="true" width={s} height={s} viewBox="0 0 24 24" style={{flex:'none',display:'inline-block'}}>
+    {k==='green'&&<path d="M4 20 C4 11 11 4.5 20 4 L18.4 13 H14.5 V16.1 C11.5 17.9 8.6 17.4 6.2 17.3 V20 Z" {...tint} fillOpacity=".55"/>}
+    {(k==='bronze'||k==='silver'||k==='gold')&&<path d={LG_SHIELD} {...tint}/>}
+    {k==='bronze'&&<path d="M8.5 11.5 L12 14.5 L15.5 11.5" {...ln}/>}
+    {k==='silver'&&<path d="M8.5 9.5 L12 12.5 L15.5 9.5 M8.5 13.5 L12 16.5 L15.5 13.5" {...ln}/>}
+    {k==='gold'&&<polygon points="12,7.4 13.2,10.3 16.4,10.5 13.9,12.5 14.8,15.6 12,13.9 9.2,15.6 10.1,12.5 7.6,10.5 10.8,10.3" fill={c} stroke={c} strokeWidth=".8" strokeLinejoin="round"/>}
+    {k==='iridium'&&<><path d="M12 2.5 L20 7.25 V16.75 L12 21.5 L4 16.75 V7.25 Z" {...tint}/><path d="M12 8 L15.5 10 V14 L12 16 L8.5 14 V10 Z" fill={c} stroke={c} strokeWidth="1" strokeLinejoin="round"/></>}
+    {k==='diamond'&&<><path d="M7 4 H17 L21.5 9.5 L12 21 L2.5 9.5 Z" {...tint}/><path d="M2.5 9.5 H21.5 M9.5 4 L8 9.5 L12 21 M14.5 4 L16 9.5 L12 21" {...ln} strokeWidth="1.3"/></>}
+  </svg>;
+  return tile?<span style={{display:'grid',placeItems:'center',flex:'none',width:Math.round(s*1.45),height:Math.round(s*1.45),borderRadius:Math.round(s*.42),background:`color-mix(in srgb,${c} 16%,var(--bg))`}}>{g}</span>:g}
+function applyTrades(h0,rows){const h={...h0};const out=rows.map(r=>{if(r.err)return r;const x=h[r.sym]||{sh:0,avg:0};
+    if(r.side==='buy'){h[r.sym]={sh:x.sh+r.qty,avg:(x.sh*x.avg+r.qty*r.px)/(x.sh+r.qty)};return {...r,ok:true}}
+    if(r.qty>x.sh+1e-9)return {...r,err:'Sells '+r.qty+' but only '+x.sh+' held'};
+    const left=x.sh-r.qty;if(left<=1e-9)delete h[r.sym];else h[r.sym]={...x,sh:left};return {...r,ok:true}});
+  return {h,rows:out}}
+export {LG_SHIELD, LeagueBadge, applyTrades, leagueFor, streakBonus, streakFor};

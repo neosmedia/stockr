@@ -1,13 +1,13 @@
 import React,{useState,useEffect,useRef,useMemo} from 'react';
-import {COMP, FACTS, FILES, FX, HANDLES, INDICES, NEWS, REPORTS, SYM, SYMS, TOP100, UMAP, USERS} from '../data/data';
+import {COMP, FACTS, FILES, HANDLES, INDICES, NEWS, REPORTS, SYM, SYMS, TOP100, UMAP, USERS} from '../data/data';
 import {LEAGUES, cap, dv, findSyms, fmt, leagueOf, pct, pe1, price, ret1y, rp, usd, winningTrades} from '../lib/helpers';
-import {Ago, Avatar, CoLogo, Icon, Loader, P} from './icons';
+import {Ago, Avatar, CoLogo, Icon, Loader} from './icons';
 import {SITE, useS} from '../lib/context';
 import {ChartCard} from './ui';
 import {CHALLENGE, GEMS_PER_LEVEL, challengeWeek, fmtLeft} from './challenge';
-import {Hub, Markets, PlayMoney, Portfolio, Premium, Terminal, leagueFor} from '../pages/pages';
-import {Tape, up} from './shell';
-import {AUTH} from '../lib/auth';
+import {leagueFor} from './league';
+import {PlayMoney} from '../lib/lazy';
+import {up} from './shell';
 import {REMOTE, ensureCompany, searchSecurities} from '../lib/quotes';
 function Chip({tok}){const {go,openProfile}=useS();const u=UMAP[tok];const c=COMP[tok.toUpperCase()];
   if(c)return <button className="mchip" onClick={()=>go('terminal',{sym:c.sym})}><CoLogo c={c} cls="sm"/>{c.sym}</button>;

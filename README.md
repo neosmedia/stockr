@@ -82,6 +82,7 @@ app/
       app.css             components, motion rules, empty states, toast, red dot
     data/data.js          companies, ETFs, startups, indices, users, posts, news, rankFor
     lib/
+      lazy.jsx            dynamic import() wrappers for the big screens (code splitting)
       context.js          app context (useS)
       helpers.js          formatting, leagues, null-safe helpers
       auth.js             Supabase auth and RPC wrappers (demo mode when no keys)
@@ -96,12 +97,16 @@ app/
       sharecard.jsx       share-card images
       advertise.jsx, legal.jsx, payment.jsx, shield.jsx, discover.jsx, routes.jsx
     pages/
-      pages.jsx           Home, Markets, Terminal, Watchlist, Portfolio, Hub, Profile, Premium
-      onboarding.jsx      sign-up flow
+      pages.jsx           Home, Markets, Terminal, Watchlist, Portfolio, Hub, Profile, Premium (lazy chunk)
+      onboarding.jsx      sign-up flow (in the main bundle: it is the first screen)
   supabase/               SQL scripts and edge functions (see order below)
   scripts/                quote snapshot and securities seed scripts
   public/                 static files (quote snapshot, icons)
 ```
+
+### Code splitting
+
+`src/lib/lazy.jsx` wraps `pages`, `sharecard`, `payment` and `discover` in `React.lazy` + `Suspense`, so Vite builds each as its own chunk and the first load only downloads the shell, chat, onboarding and a React vendor chunk. After the first screen is up, `App` fetches the other chunks while the browser is idle (`preloadAll`), so navigation stays instant. A chunk that fails to load (for example right after a deploy) reloads the page once. League badge and streak helpers live in `components/league.jsx`, outside `pages.jsx`, so small shared code does not pull the whole pages chunk into the main bundle. To lazy-load another module, add it to `LAZY` in the split script.
 
 `src/` is generated from the single-file prototype by a split script, so changes made in the single file reach this folder the same way. Edit with that in mind.
 

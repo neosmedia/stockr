@@ -1,12 +1,9 @@
 import React,{useState} from 'react';
-import {cleanSocial, price} from '../lib/helpers';
+import {cleanSocial} from '../lib/helpers';
 import {Busy, Icon} from './icons';
 import {useS} from '../lib/context';
 import {HumanCheck, SHIELD, useShield} from './shield';
-import {PaymentForm} from './payment';
-import {Sponsored} from './ui';
-import {Trending} from '../pages/pages';
-import {up} from './shell';
+import {PaymentForm} from '../lib/lazy';
 import {AUTH} from '../lib/auth';
 import {QuoteStatus} from '../lib/quotes';
 function Footer(){const {setModal,go,openLegal}=useS();return <footer className="foot"><button className="btn xs out" onClick={()=>setModal({t:'advertise'})}><Icon n="spark" s={12}/>Advertise</button><span className="muted">Stockr · <QuoteStatus/>. Not investment advice.</span><span className="sp"/><span className="muted" style={{fontSize:12}}><button className="legal-link" onClick={()=>openLegal('terms')}>Terms</button> · <button className="legal-link" onClick={()=>openLegal('privacy')}>Privacy</button></span></footer>}
