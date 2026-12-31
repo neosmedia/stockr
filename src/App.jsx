@@ -61,14 +61,15 @@ function App(){
     if(side==='buy'){const h=holdings[sym]||{sh:0,avg:0};setHoldings({...holdings,[sym]:{sh:h.sh+qty,avg:(h.sh*h.avg+qty*p)/(h.sh+qty)}});setCash(cash-val);toast(`Bought ${qty} ${sym} at ${SYM[c.ccy]}${fmt(p)}`)}
     else{const h=holdings[sym];const left=h.sh-qty;const n={...holdings};if(left<=0)delete n[sym];else n[sym]={...h,sh:left};setHoldings(n);setCash(cash+val);toast(`Sold ${qty} ${sym} at ${SYM[c.ccy]}${fmt(p)}`)}};
   // Copy one winning trade from a trader: a market buy at today's price in the simulated account, tagged with who it was copied from.
-  const copyTrade=(h,sym,qty)=>trade(sym,qty,COMP[sym].price,'buy',{src:'copy',from:h});
+  const copyTrade=(h,sym,qty)=>{const note=spendCredit();trade(sym,qty,COMP[sym].price,'buy',{src:'copy',from:h});if(note)toast('Trade copied.'+note)};
   const addOrder=o=>{setOrders(x=>[{...o,id:'o'+idc.current++,ts:'Today'},...x]);toast(`Limit ${o.side} placed: ${o.qty} ${o.sym} at ${SYM[COMP[o.sym].ccy]}${fmt(o.px)}`)};
   const cancelOrder=id=>{setOrders(x=>x.filter(o=>o.id!==id));toast('Order cancelled')};
   const importTrades=rows=>{const r=applyTrades(holdings,rows);setHoldings(r.h);const nf=r.rows.filter(x=>x.ok).map(x=>({id:'i'+idc.current++,d:x.date||'Imported',sym:x.sym,side:x.side,qty:x.qty,px:x.px,src:'import'}));setFills(f=>[...nf.reverse(),...f]);toast(`Imported ${nf.length} trades · ${new Set(nf.map(x=>x.sym)).size} positions updated`)};
   const openTrade=(sym,side)=>setModal({t:'trade',sym,side});
   const openPremium=ctx=>setModal({t:'premium',ctx});
-  const startCopy=h=>{if(!premium){openPremium('Copy trades');return}if(copied.some(c=>c.handle===h)){setCopied(copied.filter(c=>c.handle!==h));toast('Stopped copying @'+h);return}setModal({t:'copy',handle:h})};
-  const confirmCopy=(h,amt)=>{setCopied([...copied,{handle:h,amt}]);setCash(cash-amt);toast('Now copying @'+h)};
+  const startCopy=h=>{if(!premium&&!(me.credits>0)&&!copied.some(c=>c.handle===h)){openPremium('Copy trades');return}if(copied.some(c=>c.handle===h)){setCopied(copied.filter(c=>c.handle!==h));toast('Stopped copying @'+h);return}setModal({t:'copy',handle:h})};
+  const spendCredit=()=>{if(premium)return '';AUTH.useCopyCredit();const left=Math.max(0,(me.credits||0)-1);setMe(m=>({...m,credits:left}));return ' Used 1 copy trade credit, '+left+' left.'};   // Premium members never spend credits
+  const confirmCopy=(h,amt)=>{const note=spendCredit();setCopied([...copied,{handle:h,amt}]);setCash(cash-amt);toast('Now copying @'+h+'.'+note)};
   const addPost=x=>{setPosts([{u:me.handle,t:'now',x,l:0,c:0},...posts]);toast('Posted to Hub')};
   // Facts the model may use: quotes and basics for the matched companies, plus the user's simulated account.
   const agentContext=(sy,a)=>(sy||[]).slice(0,3).map(q=>{const c=COMP[q];return `${q} ${c.name}: price ${price(c)}, day ${pct(c.chg)}${c.ytd!=null?', 2026 YTD '+pct(c.ytd):''}, market cap ${cap(c.mcap)}, P/E ${pe1(c)}, dividend yield ${dv(c)}, sector ${c.sector}, CEO ${c.ceo}. ${c.blurb}`}).join('\n')+`\nUser simulated account: cash ${usd(a.cash)}, realized return ${rp(a.simRet)}, positions: ${Object.keys(a.holdings).join(', ')||'none'}.`;
@@ -91,7 +92,7 @@ function App(){
   const S={me,setMe,logout,premium,setPremium,route,go,mode,setMode,dock,setDock,collapsed,setCollapsed,sub,setSub,hubTab,setHubTab,watch,fav,toggleWatch,toggleFav,following,toggleFollow,holdings,cash,realPL,simRet,copyTrade,fastForward,acct,setAcct,copied,posts,modal,msgs,theme,setTheme,fills,orders,addOrder,cancelOrder,importTrades,
     jumpOnb:null,toast,trade,openTrade,openPremium,startCopy,confirmCopy,addPost,send,askAgent,act,openProfile,closeModal:()=>setModal(null),openSearch:()=>setModal({t:'search'}),openGift:()=>setModal({t:'gift'}),openLegal:setLegal};
   /* Screen jumper helpers: restart onboarding at any step, or leave it with a demo profile filled in */
-  const demo=m=>({...m,name:m.name||'Alex Morgan',handle:m.handle||'alex_morgan',bio:m.bio||'',hue:m.hue==null?2:m.hue});
+  const demo=m=>({...m,credits:m.credits==null?3:m.credits,name:m.name||'Alex Morgan',handle:m.handle||'alex_morgan',bio:m.bio||'',hue:m.hue==null?2:m.hue});
   // Guest mode: the full app with a local $1,000 play-money account and no sign-up. Nothing is saved until the person signs up.
   const enterGuest=(pg)=>{setLegalRaw(null);setPub(null);pushPath('/');setGuest(true);setMe({...demo(blankMe()),name:'Guest',handle:'guest'});setModal(null);setStage('app');
     if(pg==='advertise'||pg==='premium'){go('home');return}const m={home:['home',{}],leaderboard:['hub',{tab:'Leaderboard'}],copy:['hub',{tab:'Leaderboard'}],hub:['hub',{tab:'Feed'}],terminal:['terminal',{sym:'NVDA'}]}[pg]||[pg,{}];go(m[0],m[1])};

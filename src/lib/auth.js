@@ -7,7 +7,7 @@ const CFG=(typeof window!=='undefined'&&window.STOCKR_CONFIG)||{};
 const SB=(/^https?:/.test(CFG.supabaseUrl||'')&&/^[\w.-]{20,}$/.test(CFG.supabaseAnonKey||'')&&typeof window!=='undefined'&&window.supabase)?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 // Shape of the signed-in user. rowToMe maps a Supabase `profiles` row onto it; blankMe is the demo/new-user default.
 const blankMe=()=>({socials:{},streak:0,best:0,name:'',handle:'',hue:2,pub:true,bio:'',sid:String(1+Math.floor(Math.random()*60)).padStart(6,'0'),rank:0});
-const rowToMe=(r,u)=>({...blankMe(),name:(r&&r.name)||(u&&u.user_metadata&&(u.user_metadata.full_name||u.user_metadata.name))||'',handle:(r&&r.handle)||'',bio:(r&&r.bio)||'',hue:r&&r.hue!=null?r.hue:2,pub:r?r.pub!==false:true,sid:(r&&r.sid)||blankMe().sid,ref:(r&&r.referral_code)||'',email:(u&&u.email)||'',socials:{linkedin:(r&&r.linkedin)||'',x:(r&&r.x_handle)||'',telegram:(r&&r.telegram)||'',discord:(r&&r.discord)||''},streak:(r&&r.streak)||0,best:(r&&r.best_streak)||0});
+const rowToMe=(r,u)=>({...blankMe(),name:(r&&r.name)||(u&&u.user_metadata&&(u.user_metadata.full_name||u.user_metadata.name))||'',handle:(r&&r.handle)||'',bio:(r&&r.bio)||'',hue:r&&r.hue!=null?r.hue:2,pub:r?r.pub!==false:true,sid:(r&&r.sid)||blankMe().sid,ref:(r&&r.referral_code)||'',credits:(r&&r.copy_credits)||0,premUntil:(r&&r.premium_until)||null,email:(u&&u.email)||'',socials:{linkedin:(r&&r.linkedin)||'',x:(r&&r.x_handle)||'',telegram:(r&&r.telegram)||'',discord:(r&&r.discord)||''},streak:(r&&r.streak)||0,best:(r&&r.best_streak)||0});
 // AUTH: the only place that talks to Supabase (auth, profiles, streaks, ad requests, billing). Every method has a demo-mode fallback so the prototype runs with no keys.
 const AUTH={
   live:!!SB,
@@ -40,6 +40,7 @@ const AUTH={
   async publicProfile(h){if(!SB)return null;const {data,error}=await SB.rpc('public_profile',{h});return error||!data||!data[0]?null:data[0]},   // safe public fields only, readable without signing in
   // ---- Referrals: each profile has a short code. A link like /r/k7m2xq stores the code in the browser; after sign-up the app asks the database to record it once.
   async claimReferral(){let c=null;try{c=localStorage.getItem('stockr.ref')}catch(e){}if(!SB||!c)return;const {error}=await SB.rpc('claim_referral',{code:c});if(!error){try{localStorage.removeItem('stockr.ref')}catch(e){}}},
+  async useCopyCredit(){if(!SB)return true;const {data,error}=await SB.rpc('use_copy_credit');return !error&&!!data},
   async myReferrals(){if(!SB)return null;const {data,error}=await SB.rpc('my_referrals');return error?null:(data||[])},
   async handleFree(h){if(!SB)return null;const {data,error}=await SB.rpc('handle_available',{h});return error?null:!!data},
   // ---- Billing (Stripe) ----------------------------------------------------------------------------------
@@ -48,7 +49,9 @@ const AUTH={
   // thing that writes the `subscriptions` table. The app reads that table to decide who is Premium.
   // Demo mode (no Supabase keys): no payment, Premium is a local toggle.
   async subscription(){if(!SB)return {active:false};const {data}=await SB.from('subscriptions').select('status,plan,trial_end,current_period_end,cancel_at_period_end').maybeSingle();
-    return {active:!!data&&['trialing','active'].includes(data.status),...(data||{})}},
+    const ss=await AUTH.session();let until=null;if(ss){const r=await SB.from('profiles').select('premium_until').eq('id',ss.user.id).maybeSingle();until=r.data&&r.data.premium_until||null}   // Premium days earned from referrals
+    const paid=!!data&&['trialing','active'].includes(data.status),bonus=!!until&&new Date(until)>new Date();
+    return {active:paid||bonus,paid,bonus,until,...(data||{})}},
   async checkout(plan){if(!SB)return {demo:true};const {data,error}=await SB.functions.invoke('create-checkout-session',{body:{plan}});return error||!data||!data.url?{error:'Could not start checkout. Try again.'}:{url:data.url}},   // plan: 'monthly' | 'annual'
   async adCheckout(meta){if(!SB)return {demo:true};const {data,error}=await SB.functions.invoke('create-ad-checkout',{body:meta});return error||!data||!data.url?{error:'Could not start checkout. Try again.'}:{url:data.url}},   // one-off $19.95
   // Agent (live): asks the agent-chat Edge Function, which calls the Anthropic API with the key kept on the server.

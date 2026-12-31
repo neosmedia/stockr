@@ -108,6 +108,9 @@ alter table public.profiles add column if not exists referral_code text unique;
 update public.profiles set referral_code = public.gen_ref_code() where referral_code is null;
 alter table public.profiles alter column referral_code set default public.gen_ref_code();
 
+alter table public.profiles add column if not exists premium_until timestamptz;
+alter table public.profiles add column if not exists copy_credits int not null default 0 check (copy_credits >= 0);
+
 create table if not exists public.referrals (
   id          bigint generated always as identity primary key,
   referrer_id uuid not null references auth.users(id) on delete cascade,
@@ -122,9 +125,10 @@ revoke all on public.referrals from anon, authenticated;
 grant select on public.referrals to authenticated;
 
 -- Record a referral for the signed-in person. Works once per account, only for accounts created in the last 3 days, never for your own code.
+-- Each successful referral rewards the referrer with 1 day of Premium (premium_until moves forward a day) and 1 copy trade credit.
 create or replace function public.claim_referral(code text) returns boolean
 language plpgsql security definer set search_path = public as $$
-declare me uuid := auth.uid(); ref uuid; made timestamptz;
+declare me uuid := auth.uid(); ref uuid; made timestamptz; added int;
 begin
   if me is null then return false; end if;
   select created_at into made from public.profiles where id = me;
@@ -132,10 +136,26 @@ begin
   select id into ref from public.profiles where referral_code = lower(code);
   if ref is null or ref = me then return false; end if;
   insert into public.referrals (referrer_id, referred_id) values (ref, me) on conflict (referred_id) do nothing;
+  get diagnostics added = row_count;
+  if added = 1 then
+    update public.profiles set premium_until = greatest(coalesce(premium_until, now()), now()) + interval '1 day', copy_credits = copy_credits + 1 where id = ref;
+  end if;
   return true;
 end $$;
 revoke all on function public.claim_referral(text) from public, anon;
 grant execute on function public.claim_referral(text) to authenticated;
+
+-- Spend one copy trade credit (the app calls this when a free member copies a trader or a trade). Returns false when there are none left.
+create or replace function public.use_copy_credit() returns boolean
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  update public.profiles set copy_credits = copy_credits - 1 where id = auth.uid() and copy_credits > 0;
+  get diagnostics n = row_count;
+  return n = 1;
+end $$;
+revoke all on function public.use_copy_credit() from public, anon;
+grant execute on function public.use_copy_credit() to authenticated;
 
 -- The people who joined with my link, newest first (username and name only).
 create or replace function public.my_referrals() returns table (handle text, name text, joined_at timestamptz)
