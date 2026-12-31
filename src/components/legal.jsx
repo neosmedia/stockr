@@ -1,5 +1,6 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
 import {Wordmark} from './icons';
+import {SITE} from '../lib/context';
 import {plan} from './chat';
 import {Markets, Portfolio, Premium, Terminal, Trending, Watchlist} from '../pages/pages';
 import {Settings, up} from './shell';
@@ -17,7 +18,7 @@ const LEGAL={
   ['Premium and payments','Stockr Premium is billed through our payment provider, Stripe. Plans renew until cancelled and you can cancel any time. Prices and features may change with notice. Ad payments are one-time and refunded if the ad is not approved.'],
   ['Our content','Stockr, its design and software belong to us or our licensors. You keep what you post and give us permission to display it in the service.'],
   ['No warranty and limits','Stockr is provided as is, without promises that it will be available, accurate or error-free. To the extent the law allows, we are not liable for losses from using it, including trading losses.'],
-  ['Changes and contact','We may update these terms and will post the new date here. Questions: hello@stockr.ai.']]},
+  ['Changes and contact','We may update these terms and will post the new date here. Questions: '+SITE.mail('hello')+'.']]},
  privacy:{title:'Privacy Policy',intro:'We keep this simple: we collect as little as we can to run Stockr, and we do not sell your data.',secs:[
   ['What we collect','The email address you sign in with, the profile details you choose to add (name, username, bio, links), and what you do in the app, such as watchlists, simulated trades and posts. We do not ask for your home address, government ID or bank details. We do not collect sensitive personal data.'],
   ['How we use it','To sign you in, run your profile, watchlists, simulated account and leaderboard, send the one-time codes you request, keep the service safe from bots and spam, and improve Stockr.'],
@@ -26,9 +27,9 @@ const LEGAL={
   ['Service providers','We use a small number of providers to run the service, such as hosting, authentication and email delivery, payments, and the language model behind the SI agent. They process data only to provide those services for us.'],
   ['We do not sell your data','We do not sell your personal data and we do not use it for third-party advertising profiles. Ads on Stockr are placed by company, not by tracking you around the web.'],
   ['Cookies and storage','We use essential storage to keep you signed in and remember settings such as light or dark mode. We do not use advertising cookies.'],
-  ['Your choices','You can edit your profile any time, and ask us to export or delete your account and data by emailing privacy@stockr.ai.'],
+  ['Your choices','You can edit your profile any time, and ask us to export or delete your account and data by emailing '+SITE.mail('privacy')+'.'],
   ['Security','Sign-in uses one-time codes. Secret keys stay on our servers and never in the app. No system is perfectly secure, so use a strong email password and tell us if something looks wrong.'],
-  ['Changes and contact','We may update this policy and will post the new date here. Questions: privacy@stockr.ai.']]}};
+  ['Changes and contact','We may update this policy and will post the new date here. Questions: '+SITE.mail('privacy')+'.']]}};
 function SiteFooter({nav,signedIn,onSignup,onLogin,onApp,setDoc}){
   const A=({to,children})=><a href={to} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();(setDoc&&/^\/(terms|privacy)$/.test(to))?setDoc(to.slice(1)):nav?nav(to):location.assign(to)}}>{children}</a>;
   const B=({page,children})=><button type="button" onClick={()=>onApp(page)}>{children}</button>;

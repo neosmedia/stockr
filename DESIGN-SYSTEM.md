@@ -14,6 +14,8 @@ Mostly black and white. Green and red only mean price direction. Every token has
 | `--pos` / `--neg` | #06C167 / #C81700 | #1ED760 / #FF6A5C | Up / down, Buy / Sell |
 | `--info` | #276EF1 | #6B9CFF | Links, focus |
 
+Brand green scale (`--g50..--g900`): #E6F7EE, #C2EBD3, #8FDBB2, #5CCB91, #1ED760, #06C167, #04A257, #047A41, #05592F, #063A21. `--brand` is 500 in light and 400 in dark. Use it for the loader, focus accents and key highlights. 700 and darker for text on white.
+
 Color-blind palette swaps green and red for blue and orange (Settings). High contrast mode darkens borders.
 
 ## Type
@@ -36,7 +38,7 @@ Durations: `--dur-fast` 120ms (hover, press), `--dur-base` 200ms (overlays), `--
 - `prefers-reduced-motion` and Settings > Reduce motion turn all of it off.
 
 ## Loading
-- `<Loader s={16}/>`: the Stockr spark, eight rays that breathe while turning. Inherits text color. Add `cls="pos"` for green.
+- `<Loader s={16}/>`: the Stockr loader: three dots that form a triangle, glide into a row, hop in a wave and loop. Brand green by default, pulsing softly. Add `cls="mono"` to inherit the text color instead.
 - `<Busy on={busy} label="Sending…">Continue</Busy>`: use inside any button. The button keeps its width, blocks repeat clicks and is disabled.
 - `.shim`: shimmer text, used for the chat "Thinking" and "Orchestrating agents" states.
 - `.skel`: skeleton blocks for content that has a known shape.

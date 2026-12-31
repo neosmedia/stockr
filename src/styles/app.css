@@ -615,19 +615,22 @@ h1 .caret{transition:opacity .45s ease}h1 .caret.done{animation:none;opacity:0}
 --sh-1:0 1px 2px rgba(0,0,0,.06);--sh-2:0 4px 16px rgba(0,0,0,.10);--sh-3:0 12px 40px rgba(0,0,0,.18);
 --dur-fast:120ms;--dur-base:200ms;--dur-slow:320ms;--ease:cubic-bezier(.2,0,0,1);--ease-out:cubic-bezier(.16,1,.3,1);--ease-in:cubic-bezier(.4,0,1,1)}
 :root[data-theme="dark"]{--sh-1:0 1px 2px rgba(0,0,0,.5);--sh-2:0 4px 16px rgba(0,0,0,.55);--sh-3:0 12px 40px rgba(0,0,0,.7)}
-@keyframes ldr-pulse{0%,100%{opacity:.18;transform:scaleY(.72)}40%{opacity:1;transform:scaleY(1)}}
-@keyframes ldr-turn{to{transform:rotate(360deg)}}
 @keyframes shim-sweep{from{background-position:120% 0}to{background-position:-120% 0}}
 @keyframes enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes sk{to{background-position:-200% 0}}
-/* Loader: an eight-ray spark that breathes while it turns. Inherits colour. */
-.ldr{--s:16px;position:relative;display:inline-block;width:var(--s);height:var(--s);flex:none;vertical-align:middle;color:inherit;animation:ldr-turn 2.4s linear infinite}
-.ldr i{position:absolute;left:calc(50% - var(--s)*.055);top:0;width:calc(var(--s)*.11);height:50%;border-radius:99px;background:currentColor;transform-origin:50% 100%;animation:ldr-pulse 1.2s var(--ease) infinite}
-.ldr i:nth-child(1){transform:rotate(0)}.ldr i:nth-child(2){transform:rotate(45deg);animation-delay:.15s}
-.ldr i:nth-child(3){transform:rotate(90deg);animation-delay:.3s}.ldr i:nth-child(4){transform:rotate(135deg);animation-delay:.45s}
-.ldr i:nth-child(5){transform:rotate(180deg);animation-delay:.6s}.ldr i:nth-child(6){transform:rotate(225deg);animation-delay:.75s}
-.ldr i:nth-child(7){transform:rotate(270deg);animation-delay:.9s}.ldr i:nth-child(8){transform:rotate(315deg);animation-delay:1.05s}
-.ldr.pos{color:var(--pos)}
+/* Loader v3: three dots form a triangle, glide into a horizontal row, hop in a wave, then return. Loops. */
+:root{--g50:#E6F7EE;--g100:#C2EBD3;--g200:#8FDBB2;--g300:#5CCB91;--g400:#1ED760;--g500:#06C167;--g600:#04A257;--g700:#047A41;--g800:#05592F;--g900:#063A21;--brand:var(--g500);--brand-soft:rgba(6,193,103,.35)}
+:root[data-theme="dark"]{--brand:var(--g400);--brand-soft:rgba(30,215,96,.4)}
+@keyframes ldr-glow{0%,100%{opacity:.72;filter:drop-shadow(0 0 0 transparent)}50%{opacity:1;filter:drop-shadow(0 0 calc(var(--s)*.22) var(--brand-soft))}}
+@keyframes ldr-morph{0%,26%{transform:translate(var(--x1),var(--y1))}42%{transform:translate(var(--x2),var(--y2))}50%{transform:translate(var(--x2),calc(var(--y2) - var(--s)*.2))}58%{transform:translate(var(--x2),var(--y2))}66%{transform:translate(var(--x2),calc(var(--y2) - var(--s)*.2))}74%{transform:translate(var(--x2),var(--y2))}78%{transform:translate(var(--x2),var(--y2))}94%,100%{transform:translate(var(--x1),var(--y1))}}
+@keyframes ldr-size{0%,26%{scale:1}34%{scale:.55}42%{scale:1}58%{scale:1.25}66%{scale:.8}74%,78%{scale:1}86%{scale:.6}94%,100%{scale:1}}
+.ldr{--s:16px;position:relative;display:inline-block;width:var(--s);height:var(--s);flex:none;vertical-align:middle;color:var(--brand);animation:ldr-glow 1.6s ease-in-out infinite}
+.ldr.mono{color:inherit}
+.ldr i{position:absolute;top:calc(50% - var(--s)*.11);left:calc(50% - var(--s)*.11);width:calc(var(--s)*.22);height:calc(var(--s)*.22);border-radius:50%;background:currentColor;animation:ldr-morph 2.4s var(--ease) infinite,ldr-size 2.4s ease-in-out infinite}
+.ldr i:nth-of-type(1){--x1:0px;--y1:calc(var(--s)*-.27);--x2:0px;--y2:0px}
+.ldr i:nth-of-type(2){--x1:calc(var(--s)*-.29);--y1:calc(var(--s)*.2);--x2:calc(var(--s)*-.32);--y2:0px;animation-delay:.07s,.2s}
+.ldr i:nth-of-type(3){--x1:calc(var(--s)*.29);--y1:calc(var(--s)*.2);--x2:calc(var(--s)*.32);--y2:0px;animation-delay:.14s,.4s}
+.ldr.pos{color:var(--brand)}
 /* Shimmer text: a soft highlight sweeps across the word, as in Claude and Grok */
 .shim{background:linear-gradient(100deg,var(--fg3) 30%,var(--fg) 50%,var(--fg3) 70%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:shim-sweep 1.8s linear infinite}
 .btn.pri .shim,.btn.buy .shim,.btn.sell .shim{background:none;-webkit-text-fill-color:currentColor;animation:none}
@@ -655,4 +658,4 @@ h1 .caret{transition:opacity .45s ease}h1 .caret.done{animation:none;opacity:0}
 .toast{animation:toastin var(--dur-base) var(--ease-out) both}
 @keyframes toastin{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
 .btn{transition:background var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease),box-shadow var(--dur-fast) var(--ease),opacity var(--dur-fast) var(--ease)}
-@media (prefers-reduced-motion:reduce){.ldr i{animation:none;opacity:.7}.ldr{animation:none}.shim{animation:none;background:none;-webkit-text-fill-color:currentColor}.skel{animation:none}}
+@media (prefers-reduced-motion:reduce){.ldr{animation:none}.ldr i{animation:none;transform:translate(var(--x2),var(--y2))}.shim{animation:none;background:none;-webkit-text-fill-color:currentColor}.skel{animation:none}}

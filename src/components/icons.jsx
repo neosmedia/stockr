@@ -20,7 +20,7 @@ share:'M4 12v7h16v-7M12 16V4M7 9l5-5 5 5',bell:'M6 16V11a6 6 0 0 1 12 0v5l2 2H4z
 clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',heart:'M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z',msg:'M4 5h16v11H9l-5 4z',
 min:'M5 12h14',crown:'M3 8l4 4 5-7 5 7 4-4-2 11H5z',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'};
 const Dots=()=><span className="dots" aria-hidden="true"><i/><i/><i/></span>;
-const Loader=({s=16,cls=''})=><span className={"ldr "+cls} aria-hidden="true" style={{"--s":s+"px"}}><i/><i/><i/><i/><i/><i/><i/><i/></span>;
+const Loader=({s=16,cls=''})=><span className={"ldr "+cls} aria-hidden="true" style={{"--s":s+"px"}}><i/><i/><i/></span>;
 const Busy=({on,label,children})=>on?<><Loader s={16}/>{label}</>:children;
 const Icon=({n,s=18,sw=1.8,fill,color})=><svg className="ico" style={{width:s,height:s,...(color?{color}:null)}} width={s} height={s} viewBox="0 0 24 24" fill={fill||'none'} stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]}/></svg>;
 /* Wordmark: type only, no icon (Uber-style). Heavy weight, tight tracking. "S" alone is used when the sidebar is collapsed. */

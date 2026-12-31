@@ -2,7 +2,7 @@ import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createCon
 import {AVC, UMAP, USERS, gauss, mulberry} from '../data/data';
 import {LEAGUES, rp, winningTrades} from '../lib/helpers';
 import {Icon, P} from './icons';
-import {useS} from '../lib/context';
+import {SITE, useS} from '../lib/context';
 import {AI_AGENTS, CHALLENGE, challengeBoard, challengeWeek} from './challenge';
 import {LG_SHIELD, Profile, leagueFor, streakFor} from '../pages/pages';
 import {up} from './shell';
@@ -20,9 +20,9 @@ function scLine(c,pts,x,y,w,h,mn,mx,col,lw){c.strokeStyle=col;c.lineWidth=lw;c.l
 function scAvatar(c,u,x,y,s,T){c.fillStyle=AVC[(u.hue||0)%AVC.length];c.beginPath();c.arc(x+s/2,y+s/2,s/2,0,7);c.fill();const ini=(u.name||u.handle||'S').split(/\s+/).map(p=>p[0]).slice(0,2).join('').toUpperCase();scText(c,ini,x+s/2,y+s/2+s*.18,scFont(s*.4,600),'#fff','center')}
 function scBadge(c,col,x,y,s){c.save();c.translate(x,y);c.scale(s/24,s/24);const p=new Path2D(LG_SHIELD);c.fillStyle=col;c.fill(p);c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=1.4;c.beginPath();c.moveTo(8.5,12);c.lineTo(12,15);c.lineTo(15.5,12);c.stroke();c.restore()}
 // Faint tiled watermark across the whole card, plus the visible footer.
-function scWatermark(c,W,H,T,handle,pad){c.save();c.fillStyle=T.wm;c.font=scFont(34,700);c.textAlign='center';c.rotate(-Math.PI/9);for(let y=-H;y<H*2;y+=150)for(let x=-W,k=0;x<W*2;x+=300,k++){c.fillText('stockr.ai',x+(Math.floor(y/150)%2?150:0),y)}c.restore();
+function scWatermark(c,W,H,T,handle,pad){c.save();c.fillStyle=T.wm;c.font=scFont(34,700);c.textAlign='center';c.rotate(-Math.PI/9);for(let y=-H;y<H*2;y+=150)for(let x=-W,k=0;x<W*2;x+=300,k++){c.fillText(SITE.domain,x+(Math.floor(y/150)%2?150:0),y)}c.restore();
   const fy=H-pad-6;c.fillStyle=T.line;c.fillRect(pad,fy-44,W-pad*2,2);
-  scText(c,'Stockr',pad,fy,scFont(34,300),T.fg);scText(c,'stockr.ai'+(handle?'/u/'+handle:''),W-pad,fy-16,scFont(20,600),T.fg,'right');scText(c,'Simulated play-money results. Not investment advice.',W-pad,fy+8,scFont(15,400),T.fg2,'right')}
+  scText(c,'Stockr',pad,fy,scFont(34,300),T.fg);scText(c,SITE.domain+(handle?'/u/'+handle:''),W-pad,fy-16,scFont(20,600),T.fg,'right');scText(c,'Simulated play-money results. Not investment advice.',W-pad,fy+8,scFont(15,400),T.fg2,'right')}
 function scHeader(c,W,T,pad,label,u){scAvatar(c,u,pad,pad,64,T);scText(c,'@'+u.handle,pad+82,pad+28,scFont(28,700),T.fg);scText(c,u.name||'',pad+82,pad+56,scFont(18,400),T.fg2);
   c.font=scFont(16,600);const tw=c.measureText(label).width+28;scRound(c,W-pad-tw,pad+10,tw,40,20);c.strokeStyle=T.line;c.lineWidth=2;c.stroke();scText(c,label,W-pad-tw/2,pad+36,scFont(16,600),T.fg,'center')}
 function scStat(c,x,y,label,val,T,col){scText(c,val,x,y,scFont(36,700),col||T.fg);scText(c,label,x,y+26,scFont(16,400),T.fg2)}
@@ -67,7 +67,7 @@ function ShareCardModal({init,close}){const S=useS();const me=S.me;const [kind,s
   const blob=()=>new Promise(r=>cvRef.current.toBlob(r,'image/png'));
   const dl=async()=>{const b=await blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fname;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);S.toast('Card saved as '+fname)};
   const link=location.origin+'/u/'+(u.handle||'');
-  const caption=kind==='h2h'?`${rp(u.ret)} vs ${opp.name} ${rp(opp.ret)} on Stockr, play money. ${link}`:kind==='trade'&&trade?`${trade.side==='sell'?'Sold':'Bought'} ${trade.sym} ${rp(trade.plPct)} on Stockr, play money. ${link}`:kind==='challenge'?`Week ${ch.week} of Paper Trading Challenge No. ${CHALLENGE.no}: ${rp(ch.ret)}, rank #${ch.rank}. Beat the AI at stockr.ai/challenge`:`${rp(u.ret)} play-money return on Stockr. ${link}`;
+  const caption=kind==='h2h'?`${rp(u.ret)} vs ${opp.name} ${rp(opp.ret)} on Stockr, play money. ${link}`:kind==='trade'&&trade?`${trade.side==='sell'?'Sold':'Bought'} ${trade.sym} ${rp(trade.plPct)} on Stockr, play money. ${link}`:kind==='challenge'?`Week ${ch.week} of Paper Trading Challenge No. ${CHALLENGE.no}: ${rp(ch.ret)}, rank #${ch.rank}. Beat the AI at ${SITE.domain}/challenge`:`${rp(u.ret)} play-money return on Stockr. ${link}`;
   const cp=async()=>{try{const b=await blob();await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);S.toast('Image copied')}catch(e){S.toast('Copy is blocked here. Use Download instead')}};
   const sh=async()=>{try{const b=await blob();const f=new File([b],fname,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:caption});else if(navigator.share)await navigator.share({text:caption,url:link});else{await navigator.clipboard.writeText(caption);S.toast('Caption copied')}}catch(e){}};
   const cc=()=>{try{navigator.clipboard.writeText(caption)}catch(e){}S.toast('Caption copied')};
