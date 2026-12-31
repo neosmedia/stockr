@@ -469,12 +469,17 @@ const USERS=HANDLES.slice(0,100).concat([]).length?(()=>{const out=[];for(let i=
  NAMED.forEach(([k,n,h],j)=>{USERS[k].handle=h;USERS[k].name=n+' '+String.fromCharCode(65+(j*5)%26)+'.';USERS[k].pub=true});
  // Tyler is the demo poster child: Iridium league, founder, power trader, a long record of strong trades (see historyFor)
  {const ty=USERS[6];ty.name='Tyler L.';ty.win=93;ty.risk=6;ty.founder=true;ty.power=true;ty.prem=true;ty.fol=31840;ty.cop=6420;ty.aum=5200000;ty.tpm=96;ty.bio='Momentum and AI infrastructure. Poster child for copy trading on Stockr.'}
- USERS.sort((a,b)=>b.ret-a.ret).forEach((u,k)=>u.rank=k+1);
+ // Gems: 10 for each league level-up. Demo traders hold 10 per league they reached (some peaked a league higher before slipping back). Ties on return are broken by gems.
+ const lgi=r=>[3,26,51,101,151].filter(m=>r>=m).length;
+ USERS.forEach(u=>{const pk=lgi(u.ret),r=mulberry(parseInt(u.sid,10)+7)();u.gems=10*Math.min(5,pk+(r<.3?1:0))});
+ USERS.sort((a,b)=>b.ret-a.ret||b.gems-a.gems).forEach((u,k)=>u.rank=k+1);
  // Demo socials: named profiles get all four, the rest a random subset (seeded, so stable)
  const named=new Set(NAMED.map(x=>x[2]));
  USERS.forEach(u=>{const r=mulberry(parseInt(u.sid,10)),all=named.has(u.handle),h=u.handle,sl=h.replace(/_/g,'-');
   u.demo=true;u.socials={linkedin:all||r()<.45?'https://www.linkedin.com/in/'+sl:'',x:all||r()<.7?h.replace(/_/g,'').slice(0,15):'',telegram:all||r()<.35?(h.length>=5?h:h+'_tg').slice(0,32):'',discord:all||r()<.3?h.replace(/[^a-z0-9_]/g,'').slice(0,32):''}})})();
 const UMAP={};USERS.forEach(u=>UMAP[u.handle]=u);
+// Leaderboard rank for a return and a gem count: higher return first, and on a tie, more gems ranks higher.
+const rankFor=(ret,gems)=>1+USERS.filter(x=>x.ret>ret||(x.ret===ret&&x.gems>gems)).length;
 const AVC=['#000','#276ef1','#077f45','#7356bf','#e11900','#c26a00','#1f6a7a','#4b4b4b'];
 const NEWS=[
 {h:'Nasdaq leads Wall Street higher as chip stocks rebound',s:'Markets Desk',t:'3h',c:['NVDA','PLTR']},
@@ -486,4 +491,4 @@ const POSTS=[
 {u:'dax_dan',t:'1h',x:'@SPCX is the only IPO on my list this month. Watching the New York open.',l:96,c:18},
 {u:'nikkei_nora',t:'3h',x:'Tokyo is the first major market to open. @NVDA is up in early trade while US futures drift.',l:143,c:22},
 {u:'divi_dave',t:'5h',x:'Dividend screen for 2027: @KO, @MCD and @JPM all pay above 2%. Compare yield and payout in the agent.',l:77,c:12}];
-export {AVC, BAY, COMP, ETFX, FACTS, FILES, FIRST, FX, HANDLES, INDICES, META, NEWS, POSTS, PRIVATE, PRIVATE_RAW, RAW, REPORTS, SESS, SYM, SYMS, TGREAL, TOP100, UMAP, USERS, bridge, gauss, mkComp, mulberry, walk};
+export {AVC, BAY, COMP, ETFX, FACTS, FILES, FIRST, FX, HANDLES, INDICES, META, NEWS, POSTS, PRIVATE, PRIVATE_RAW, RAW, REPORTS, SESS, SYM, SYMS, TGREAL, TOP100, UMAP, USERS, bridge, gauss, mkComp, mulberry, rankFor, walk};

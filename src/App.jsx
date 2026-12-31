@@ -9,11 +9,14 @@ import {PublicCompany, PublicProfile, ROUTES, metaFor, parsePath, pushPath, setP
 import {SHIELD} from './components/shield';
 import {Footer} from './components/advertise';
 import {ChallengePage, GEMS_PER_LEVEL, PublicChallenge, challengeWeek} from './components/challenge';
-import {GuestBar, HomePanel, Hub, Markets, Portfolio, Premium, Profile, Terminal, Trending, Watchlist, applyTrades, leagueFor} from './pages/pages';
+import {GuestBar, HomePanel, Hub, LeagueBadge, Markets, Portfolio, Premium, Profile, Terminal, Trending, Watchlist, applyTrades, leagueFor} from './pages/pages';
 import {Modals, ScreensMenu, Settings, Sidebar, Tape, TopBar, up} from './components/shell';
 import {AUTH, blankMe, rowToMe} from './lib/auth';
 import {Onboarding} from './pages/onboarding';
 import {REMOTE, ensureCompany, useQuoteFeed} from './lib/quotes';
+// Toast. On a level-up it carries the new league: its badge, a ring in the league colour and a short colour glow.
+function ToastBox({m,lg}){const L=lg==null?null:LEAGUES[lg];
+  return <div className={'toast'+(L?' lg':'')} role="status" aria-live="polite" style={L?{'--tc':L.col}:undefined}>{L?<span className="tb"><LeagueBadge i={lg} s={26}/></span>:<Icon n="check" s={14}/>}{m}</div>}
 function App(){
   useEffect(()=>{installMono()},[]);
   const first=useRef(undefined);if(first.current===undefined)first.current=(ROUTES&&parsePath())||null;
@@ -53,15 +56,15 @@ function App(){
   const [copied,setCopied]=useState([]);const [posts,setPosts]=useState(POSTS);
   const [fills,setFills]=useState([]);
   const [orders,setOrders]=useState([]);
-  const [modal,setModal]=useState(null);const [toastMsg,setToastMsg]=useState(null);const [msgs,setMsgs]=useState([]);
+  const [modal,setModal]=useState(null);const [toastMsg,setToastMsg]=useState(null);const [toastLg,setToastLg]=useState(null);const [msgs,setMsgs]=useState([]);
   const idc=useRef(1);const tt=useRef(null);
-  const toast=m=>{setToastMsg(m);clearTimeout(tt.current);tt.current=setTimeout(()=>setToastMsg(null),2600)};
+  const toast=(m,lg)=>{setToastMsg(m);setToastLg(lg==null?null:lg);clearTimeout(tt.current);tt.current=setTimeout(()=>setToastMsg(null),2600)};
   // Gems: 10 for every league level-up. Weekly reload: a new $5,000 each sprint week, claimed by hand. Old balance is cleared, it never carries over.
   const [gems,setGems]=useState(0);const [gemLg,setGemLg]=useState(0);const [gemNew,setGemNew]=useState(false);
   const [claimedWk,setClaimedWk]=useState(0);const [wkSkip,setWkSkip]=useState(0);const [wkReal,setWkReal]=useState(()=>challengeWeek().n);
   useEffect(()=>{const t=setInterval(()=>setWkReal(challengeWeek().n),5000);return()=>clearInterval(t)},[]);
   const wkN=wkReal+wkSkip;const claimable=wkN>claimedWk;
-  useEffect(()=>{const lg=leagueOf(simRet);if(lg>gemLg){const add=(lg-gemLg)*GEMS_PER_LEVEL;setGems(g=>g+add);setGemLg(lg);setGemNew(true);toast('Promoted to '+LEAGUES[lg].n+'. +'+add+' gems')}},[simRet]);
+  useEffect(()=>{const lg=leagueOf(simRet);if(lg>gemLg){const add=(lg-gemLg)*GEMS_PER_LEVEL;setGems(g=>g+add);setGemLg(lg);setGemNew(true);toast('Promoted to '+LEAGUES[lg].n+'. +'+add+' gems',lg)}},[simRet]);
   const claimWeek=()=>{if(!claimable)return;setCash(SIM_START);setHoldings({});setOrders([]);setClaimedWk(wkN);toast('Claimed $5,000 for sprint '+wkN+'. Last week\u2019s balance was reset')};
   const skipWeek=()=>setWkSkip(k=>k+1);
   const go=(page,o={})=>{setRoute({page,...o});setMode(page==='home'?'agent':'panel');if(page==='markets'&&o.sub)setSub(o.sub);if(page==='hub'&&o.tab)setHubTab(o.tab)};
@@ -118,10 +121,10 @@ function App(){
   if(pub&&stage!=='app'&&pub.t==='challenge')return <Ctx.Provider value={S}><PublicChallenge nav={nav} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}}/></Ctx.Provider>;
   if(pub&&stage!=='app'&&pub.t==='user')return <Ctx.Provider value={S}><PublicProfile handle={pub.handle} nav={nav} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}}/></Ctx.Provider>;
   if(pub&&stage!=='app')return <Ctx.Provider value={S}><PublicCompany sym={pub.sym} missing={pub.t==='missing'} nav={nav} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}}/></Ctx.Provider>;
-  if(stage==='onb')return <Ctx.Provider value={S}><Onboarding key={onbStep} setModal={setModal} start={onbStep} me={me} setMe={u=>setMe(u)} setPremium={setPremium} onAuthed={routeAuth} onDone={()=>{setMe(demo);setStage('app');if(AUTH.live)AUTH.touchStreak().then(t=>t&&setMe(m=>({...m,streak:t.streak,best:t.best})))}}/><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t:'none'}/>{toastMsg&&<div className="toast" role="status" aria-live="polite"><Icon n="check" s={14}/>{toastMsg}</div>}</Ctx.Provider>;
+  if(stage==='onb')return <Ctx.Provider value={S}><Onboarding key={onbStep} setModal={setModal} start={onbStep} me={me} setMe={u=>setMe(u)} setPremium={setPremium} onAuthed={routeAuth} onDone={()=>{setMe(demo);setStage('app');if(AUTH.live)AUTH.touchStreak().then(t=>t&&setMe(m=>({...m,streak:t.streak,best:t.best})))}}/><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t:'none'}/>{toastMsg&&<ToastBox m={toastMsg} lg={toastLg}/>}</Ctx.Provider>;
   const pg=route.page;const ctxSym=pg==='terminal'?(route.sym||'MCD'):null;
   const Page=pg==='home'?HomePanel:pg==='markets'?Markets:pg==='terminal'?Terminal:pg==='watchlist'?Watchlist:pg==='portfolio'?Portfolio:pg==='trending'?Trending:pg==='hub'?Hub:pg==='profile'?Profile:pg==='settings'?Settings:pg==='challenge'?ChallengePage:HomePanel;
   return <Ctx.Provider value={S}><div className={'app'+(collapsed?' col':'')}><Sidebar/><div className="main"><TopBar/>{guest&&<GuestBar/>}<Tape/><div className="body">
     {mode==='agent'?<Chat full/>:<><main className="page" id="main"><Page key={pg+(route.sym||route.user||'')}/></main>{dock&&<aside className="dock" aria-label="Stockr Agent"><div className="row" style={{padding:'12px 16px',borderBottom:'1px solid var(--line)'}}><span className="logo sm"><Icon n="spark" s={12}/></span><b className="sp">Stockr Agent</b><button className="ib sm" onClick={()=>setMsgs([])} aria-label="New chat" title="New chat"><Icon n="plus" s={16}/></button><button className="ib sm" onClick={()=>setDock(false)} aria-label="Close"><Icon n="x" s={16}/></button></div><Chat ctxSym={ctxSym}/></aside>}</>}
-    </div><Footer/></div><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t+(modal.sym||modal.handle||''):'none'}/>{toastMsg&&<div className="toast"><Icon n="check" s={16}/>{toastMsg}</div>}</div></Ctx.Provider>}
-export {App};
+    </div><Footer/></div><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t+(modal.sym||modal.handle||''):'none'}/>{toastMsg&&<ToastBox m={toastMsg} lg={toastLg}/>}</div></Ctx.Provider>}
+export {App, ToastBox};
