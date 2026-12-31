@@ -43,3 +43,9 @@ In Supabase, Authentication, URL Configuration: set Site URL to your Vercel addr
 With Supabase keys present the app shows "Check your email" and no code box. Use this in Magic Link and Confirm signup templates:
 `<h2>Sign in to Stockr</h2><p><a href="{{ .ConfirmationURL }}">Tap here to sign in</a></p><p>If you did not ask for this, ignore this email.</p>`
 The link must go to your Vercel address, so Site URL and Redirect URLs (above) must be set. When the link is opened in the same browser, the waiting page continues on its own. Without keys (the prototype), the code screen with 123456 still works, and "Screens > 1d Check your email" shows the link screen.
+
+## Stockr IDs (sequential)
+Stockr IDs count up in sign-up order: 000001, 000002 ... 999999, then 1000000 and up (7 digits), and so on. The number is handed out by the database when the account is created, so nobody can pick or change theirs.
+- **New project:** `supabase/schema.sql` already does this.
+- **Project you already ran the old schema on:** run `supabase/sequential-sid.sql` once in the SQL Editor. It renumbers existing profiles by sign-up time (the oldest becomes 000001). Read the warning at the top of that file first.
+- A number can be skipped if a sign-up fails part-way, but a number is never given out twice.

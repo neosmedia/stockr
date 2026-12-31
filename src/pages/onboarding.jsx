@@ -34,7 +34,7 @@ function TypedHead({sets}){const reduce=typeof matchMedia==='function'&&matchMed
     const next=setTimeout(()=>{setK(last?0:k+1);setN(0);setFade(false)},wait+700);      // after the fade, start the next set (or the first again)
     return()=>{clearTimeout(hold);clearTimeout(next)}},[n,k]);
   const [a,b]=full.slice(0,n).split('\n');
-  return <h1 aria-label={sets[sets.length-1].join(' ')} style={{fontSize:44,lineHeight:1.05,minHeight:93,opacity:fade?0:1,transition:'opacity .7s ease'}}><span aria-hidden="true">{a}{b!==undefined&&<><br/>{b}</>}<span className="caret"/></span></h1>}
+  return <h1 className="typed-h" aria-label={sets[sets.length-1].join(' ')} style={{opacity:fade?0:1,transition:'opacity .7s ease'}}><span aria-hidden="true">{a}{b!==undefined&&<><br/>{b}</>}<span className={'caret'+(n>=full.length?' done':'')}/></span></h1>}
 function OtpEntry({email,onVerified,onBack,demoErr,login}){
   // One-time code screen. Prototype rule: 123456 works, anything else shows the error states (3 wrong tries locks the form until a new code is requested).
   const blank=['','','','','',''];

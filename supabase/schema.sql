@@ -3,7 +3,7 @@
 
 create table if not exists public.profiles (
   id         uuid primary key references auth.users(id) on delete cascade,
-  sid        text not null unique check (sid ~ '^[0-9]{6}$'),             -- Stockr ID, 6 digits, assigned once
+  sid        text not null unique check (sid ~ '^[0-9]{6,}$'),            -- Stockr ID: 000001, 000002 ... 999999, then 1000000 and up. Assigned once, in sign-up order
   handle     text check (handle ~ '^[a-z0-9_]{3,20}$'
                     and lower(handle) not in ('admin','stockr','support','root','official','staff','help')),
   name       text check (char_length(name) <= 40),
@@ -22,17 +22,17 @@ create table if not exists public.profiles (
 -- Usernames are unique ignoring case.
 create unique index if not exists profiles_handle_key on public.profiles (lower(handle)) where handle is not null;
 
--- Random unused 6-digit Stockr ID.
+-- Stockr IDs count up in sign-up order: 000001, 000002 ... 999999, then 7 digits (1000000), 8 digits and so on.
+-- A sequence hands out each number once, even when two people sign up at the same moment. A number can be skipped if a sign-up fails, but never repeated.
+create sequence if not exists public.sid_seq minvalue 1 start 1;
 create or replace function public.gen_sid() returns text
 language plpgsql as $$
-declare s text;
+declare n bigint;
 begin
-  loop
-    s := (100000 + floor(random() * 900000))::int::text;
-    exit when not exists (select 1 from public.profiles where sid = s);
-  end loop;
-  return s;
+  n := nextval('public.sid_seq');
+  return case when n < 1000000 then lpad(n::text, 6, '0') else n::text end;   -- lpad would cut a 7-digit number, so only pad below one million
 end $$;
+revoke all on function public.gen_sid() from public, anon, authenticated;     -- only the sign-up trigger may take a number
 
 -- Every new auth user (email code or Google) gets a profile row with a Stockr ID.
 create or replace function public.handle_new_user() returns trigger
