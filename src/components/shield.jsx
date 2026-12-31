@@ -1,4 +1,4 @@
-import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
+import React,{useState,useRef} from 'react';
 import {Icon} from './icons';
 import {useS} from '../lib/context';
 // Placeholder anti-bot layer. These are speed bumps in the browser, not security: anything a script can skip, a bot will skip.

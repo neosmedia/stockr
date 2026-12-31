@@ -1,7 +1,7 @@
-import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
+import React,{useState,useEffect,useRef,useMemo} from 'react';
 import {AVC, COMP, HANDLES, SYM, SYMS, TOP100} from '../data/data';
 import {fmt, pct, price} from '../lib/helpers';
-import {Avatar, Busy, Icon, Loader, Wordmark} from '../components/icons';
+import {Ago, Avatar, Busy, Icon, Loader, Wordmark} from '../components/icons';
 import {SITE, useS} from '../lib/context';
 import {Inline, Progress, WORKFLOWS, plan} from '../components/chat';
 import {HumanCheck, SHIELD, useShield} from '../components/shield';
@@ -115,7 +115,7 @@ function Onboarding({me,setMe,onDone,setPremium,setModal,start=0,onAuthed}){cons
   return <div className={'onb'+(step>0?' deep':'')}><div className="brand"><div className="row"><Wordmark size={34} inv/></div>
       <div className="col brandmid" style={{gap:20}}><TypedHead sets={[['Every market.','Around the clock.'],['Stalk stocks.','Agentic due diligence.']]}/><p style={{color:'#9b9b9b',maxWidth:420,fontSize:16}}>AI trading terminal + agent that researches and compares company profiles from Tokyo to New York.</p>
         <div className="col" style={{gap:0,maxWidth:420}}><LiveQuotes/></div></div>
-      <span className="brandfoot" style={{color:'#888',fontSize:13}}>Stockr.ai · Quotes as of 5 mins ago · <button className="lnk" onClick={()=>setModal({t:'advertise'})}>Add your company</button></span></div>
+      <span className="brandfoot" style={{color:'#888',fontSize:13}}>Stockr.ai · Quotes as of <Ago/> · <button className="lnk" onClick={()=>setModal({t:'advertise'})}>Add your company</button></span></div>
     <div className={'r'+(login?' login':'')}><div className="show-sm onbwm" style={{paddingBottom:14}}><Wordmark size={30}/></div><div className="row" style={{gap:16}}>{/* Progress bar + "Step n of 5 · Name" label */}<div className="prog sp" style={{maxWidth:320}} role="progressbar" aria-valuemin={1} aria-valuemax={5} aria-valuenow={step+1} aria-label="Onboarding progress">{[0,1,2,3,4].map(i=><i key={i} className={i<=step?'on':''}/>)}</div><span className="stepname">Step {step+1} of 5 · {STEPS[step]}</span><span className="sp"/>{step>(AUTH.live?1:0)&&<button className="btn sm out" disabled={busy} onClick={finish}>Skip setup</button>}</div>
       <div className="form">
       {step===0&&otp&&((AUTH.live||start==='link')&&!codeMode?<LinkSent email={email} login={login} onCode={()=>setCodeMode(true)} onBack={()=>setOtp(false)} onDone={()=>{if(AUTH.live){onAuthed&&onAuthed();return}if(login){onDone();return}setMe({...me,name:me.name||'New Trader',handle:me.handle||(email||SITE.mail('new_trader')).split('@')[0].replace(/[^a-z0-9_]/gi,'_').toLowerCase()});setOtp(false);setStep(1)}}/>:<OtpEntry email={email} login={login} demoErr={start==='otp-err'} onBack={()=>codeMode?setCodeMode(false):setOtp(false)} onVerified={()=>{if(AUTH.live){onAuthed&&onAuthed();return}if(login){onDone();return}setMe({...me,name:me.name||'New Trader',handle:me.handle||(email||SITE.mail('new_trader')).split('@')[0].replace(/[^a-z0-9_]/gi,'_').toLowerCase()});setOtp(false);setStep(1)}}/>)}

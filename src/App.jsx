@@ -1,4 +1,4 @@
-import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
+import React,{useState,useEffect,useRef} from 'react';
 import {COMP, POSTS, SYM, SYMS, mulberry} from './data/data';
 import {LEAGUES, SIM_START, cap, dv, fmt, installMono, leagueOf, pct, pe1, price, rp, usd} from './lib/helpers';
 import {Icon, P, Wordmark} from './components/icons';
@@ -14,6 +14,18 @@ import {Modals, ScreensMenu, Settings, Sidebar, Tape, TopBar, up} from './compon
 import {AUTH, blankMe, rowToMe} from './lib/auth';
 import {Onboarding} from './pages/onboarding';
 import {REMOTE, ensureCompany, useQuoteFeed} from './lib/quotes';
+// Feature switches. In production these live in the database (feature_flags, per-user overrides in user_flags). real_funds stays off until a brokerage partner is live.
+const FLAG_DEFAULTS={paper_money:true,weekly_reload:true,leagues:true,streaks:true,league_webhooks:true,real_funds:false};
+// Feature flags, read once per signed-in session. Real accounts load them from the database (my_flags); the prototype starts from FLAG_DEFAULTS
+// and lets you flip them in Settings. Returns the raw flags plus the derived switches the screens use:
+//   paper     paper money is available AND this person has not turned it off
+//   gemsOn    new gems are awarded to this person (needs paper money and leagues). Gem counts themselves are always shown: there is no gems flag.
+//   reloadOn  the weekly $5,000 reload is available to this person
+function useFeatureFlags(stage){
+  const [flags,setFlags]=useState(FLAG_DEFAULTS);const [paperOn,setPaperOn]=useState(true);const [realStatus,setRealStatus]=useState('none');
+  useEffect(()=>{if(!AUTH.live||stage!=='app')return;AUTH.myFlags().then(r=>{if(!r)return;setFlags(f=>({...f,...r.flags}));if(r.me){setPaperOn(r.me.paper_money_on!==false);setRealStatus(r.me.real_funds_status||'none')}})},[stage]);
+  const paper=!!flags.paper_money&&paperOn;
+  return {flags,setFlag:(k,v)=>setFlags(f=>({...f,[k]:v})),paperOn,setPaperOn,realStatus,setRealStatus,paper,gemsOn:paper&&!!flags.leagues,reloadOn:paper&&!!flags.weekly_reload}}
 // Toast. On a level-up it carries the new league: its badge, a ring in the league colour and a short colour glow.
 function ToastBox({m,lg}){const L=lg==null?null:LEAGUES[lg];
   return <div className={'toast'+(L?' lg':'')} role="status" aria-live="polite" style={L?{'--tc':L.col}:undefined}>{L?<span className="tb"><LeagueBadge i={lg} s={26}/></span>:<Icon n="check" s={14}/>}{m}</div>}
@@ -63,16 +75,24 @@ function App(){
   const [gems,setGems]=useState(0);const [gemLg,setGemLg]=useState(0);const [gemNew,setGemNew]=useState(false);
   const [claimedWk,setClaimedWk]=useState(0);const [wkSkip,setWkSkip]=useState(0);const [wkReal,setWkReal]=useState(()=>challengeWeek().n);
   useEffect(()=>{const t=setInterval(()=>setWkReal(challengeWeek().n),5000);return()=>clearInterval(t)},[]);
-  const wkN=wkReal+wkSkip;const claimable=wkN>claimedWk;
-  useEffect(()=>{const lg=leagueOf(simRet);if(lg>gemLg){const add=(lg-gemLg)*GEMS_PER_LEVEL;setGems(g=>g+add);setGemLg(lg);setGemNew(true);toast('Promoted to '+LEAGUES[lg].n+'. +'+add+' gems',lg)}},[simRet]);
-  const claimWeek=()=>{if(!claimable)return;setCash(SIM_START);setHoldings({});setOrders([]);setClaimedWk(wkN);toast('Claimed $5,000 for sprint '+wkN+'. Last week\u2019s balance was reset')};
+  const FF=useFeatureFlags(stage);const {flags,setFlag,paperOn,setPaperOn,realStatus,setRealStatus,paper,gemsOn,reloadOn}=FF;
+  // wkN is the current sprint week (0 before week 1 opens, plus the demo skip). The reload is claimable once wkN passes the last week claimed.
+  const wkN=wkReal+wkSkip;const claimable=reloadOn&&wkN>claimedWk;
+  // Level-up: 10 gems per base league reached (return only, never the streak boost). gemLg remembers the highest league already paid, so a drop and a climb never pays twice.
+  useEffect(()=>{if(!gemsOn)return;const lg=leagueOf(simRet);if(lg>gemLg){const add=(lg-gemLg)*GEMS_PER_LEVEL;setGems(g=>g+add);setGemLg(lg);setGemNew(true);toast('Promoted to '+LEAGUES[lg].n+'. +'+add+' gems',lg);if(AUTH.live)AUTH.callRpc('award_league_gems')}},[simRet,gemsOn]);
+  // Claim: cash back to $5,000 and open positions and orders cleared. The old balance never carries over. Return, league, gems and fills stay. Copy-trade allocations are not touched.
+  const claimWeek=()=>{if(!claimable)return;setCash(SIM_START);setHoldings({});setOrders([]);setClaimedWk(wkN);if(AUTH.live)AUTH.callRpc('claim_weekly_reload');toast('Claimed $5,000 for sprint '+wkN+'. Last week\u2019s balance was reset')};
   const skipWeek=()=>setWkSkip(k=>k+1);
+  // Paper money on or off. Off means real funds only, so it needs real funds to be live for this account. Otherwise the person joins the waitlist.
+  const setPaperMoney=on=>{if(on){if(!flags.paper_money){toast('Paper money is turned off for everyone right now');return}setPaperOn(true);setAcct('sim');if(AUTH.live)AUTH.callRpc('set_paper_money',{p_on:true});toast('Paper money is on');return}
+    if(!flags.real_funds||realStatus!=='active'){if(realStatus==='none'){setRealStatus('waitlist');if(AUTH.live)AUTH.callRpc('join_real_funds_waitlist')}toast('Real funds are not open on your account yet. You are on the waitlist, so paper money stays on');return}
+    setPaperOn(false);setAcct('real');if(AUTH.live)AUTH.callRpc('set_paper_money',{p_on:false});toast('Paper money is off. You are trading with real funds')};
   const go=(page,o={})=>{setRoute({page,...o});setMode(page==='home'?'agent':'panel');if(page==='markets'&&o.sub)setSub(o.sub);if(page==='hub'&&o.tab)setHubTab(o.tab)};
   const openProfile=h=>{setModal(null);go('profile',{user:h})};
   const toggleWatch=s=>{const had=watch.includes(s);setWatch(had?watch.filter(x=>x!==s):[...watch,s]);toast(had?'Removed '+s+' from watchlist':'Added '+s+' to watchlist')};
   const toggleFollow=h=>{const had=following.includes(h);setFollowing(had?following.filter(x=>x!==h):[...following,h]);toast(had?'Unfollowed @'+h:'Following @'+h)};
   const toggleFav=s=>setFav(fav.includes(s)?fav.filter(x=>x!==s):[...fav,s]);
-  const trade=(sym,qty,p,side,meta)=>{const lim=SHIELD.rate('order',10,60000);if(!lim.ok){toast('Slow down: too many orders. Try again in '+lim.wait+'s');return}const c=COMP[sym];const val=qty*p*c.fx;const hh=holdings[sym];const pl=side==='sell'&&hh?(p-hh.avg)*qty*c.fx:null;const plPct=side==='sell'&&hh&&hh.avg?(p/hh.avg-1)*100:null;
+  const trade=(sym,qty,p,side,meta)=>{if(!paper){toast('Paper money is off for this account');return}const lim=SHIELD.rate('order',10,60000);if(!lim.ok){toast('Slow down: too many orders. Try again in '+lim.wait+'s');return}const c=COMP[sym];const val=qty*p*c.fx;const hh=holdings[sym];const pl=side==='sell'&&hh?(p-hh.avg)*qty*c.fx:null;const plPct=side==='sell'&&hh&&hh.avg?(p/hh.avg-1)*100:null;
     setFills(f=>[{id:'f'+idc.current++,d:'Today',sym,side,qty,px:p,src:meta?meta.src:'order',from:meta&&meta.from,pl,plPct,ts:Date.now()},...f]);if(pl!=null)setRealPL(x=>x+pl);
     if(side==='buy'){const h=holdings[sym]||{sh:0,avg:0};setHoldings({...holdings,[sym]:{sh:h.sh+qty,avg:(h.sh*h.avg+qty*p)/(h.sh+qty)}});setCash(cash-val);toast(`Bought ${qty} ${sym} at ${SYM[c.ccy]}${fmt(p)}`)}
     else{const h=holdings[sym];const left=h.sh-qty;const n={...holdings};if(left<=0)delete n[sym];else n[sym]={...h,sh:left};setHoldings(n);setCash(cash+val);toast(`Sold ${qty} ${sym} at ${SYM[c.ccy]}${fmt(p)}`)}};
@@ -105,7 +125,7 @@ function App(){
   const askAgent=text=>{setMode('agent');send(text)};
   const act=a=>{if(a.type==='term')go('terminal',{sym:a.sym,cmp:a.cmp,tab:a.tab});else if(a.type==='watch'){const add=a.syms.filter(s=>!watch.includes(s));setWatch([...watch,...add]);toast(add.length?'Added '+add.join(', ')+' to watchlist':'Already on your watchlist')}else if(a.type==='trade')openTrade(a.sym,a.side);else if(a.type==='page')go(a.page);else toast(a.m||'Done')};
   useEffect(()=>{const k=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();setModal({t:'search'})}if(e.key==='Escape')setModal(null)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[]);
-  const S={me,setMe,logout,premium,setPremium,route,go,mode,setMode,dock,setDock,collapsed,setCollapsed,sub,setSub,hubTab,setHubTab,watch,fav,toggleWatch,toggleFav,following,toggleFollow,holdings,cash,realPL,simRet,copyTrade,fastForward,acct,setAcct,gems,gemNew,setGemNew,claimable,claimedWk,wkN,claimWeek,skipWeek,copied,posts,modal,msgs,theme,setTheme,fills,orders,addOrder,cancelOrder,importTrades,
+  const S={me,setMe,logout,premium,setPremium,route,go,mode,setMode,dock,setDock,collapsed,setCollapsed,sub,setSub,hubTab,setHubTab,watch,fav,toggleWatch,toggleFav,following,toggleFollow,holdings,cash,realPL,simRet,copyTrade,fastForward,acct,setAcct,gems,gemNew,setGemNew,claimable,flags,setFlag,paper,paperOn,gemsOn,reloadOn,realStatus,setRealStatus,setPaperMoney,claimedWk,wkN,claimWeek,skipWeek,copied,posts,modal,msgs,theme,setTheme,fills,orders,addOrder,cancelOrder,importTrades,
     jumpOnb:null,toast,trade,openTrade,openPremium,startCopy,confirmCopy,addPost,send,askAgent,act,openProfile,closeModal:()=>setModal(null),openSearch:()=>setModal({t:'search'}),openGift:()=>setModal({t:'gift'}),openLegal:setLegal};
   /* Screen jumper helpers: restart onboarding at any step, or leave it with a demo profile filled in */
   const demo=m=>({...m,credits:m.credits==null?3:m.credits,name:m.name||'Alex Morgan',handle:m.handle||'alex_morgan',bio:m.bio||'',hue:m.hue==null?2:m.hue});
@@ -127,4 +147,4 @@ function App(){
   return <Ctx.Provider value={S}><div className={'app'+(collapsed?' col':'')}><Sidebar/><div className="main"><TopBar/>{guest&&<GuestBar/>}<Tape/><div className="body">
     {mode==='agent'?<Chat full/>:<><main className="page" id="main"><Page key={pg+(route.sym||route.user||'')}/></main>{dock&&<aside className="dock" aria-label="Stockr Agent"><div className="row" style={{padding:'12px 16px',borderBottom:'1px solid var(--line)'}}><span className="logo sm"><Icon n="spark" s={12}/></span><b className="sp">Stockr Agent</b><button className="ib sm" onClick={()=>setMsgs([])} aria-label="New chat" title="New chat"><Icon n="plus" s={16}/></button><button className="ib sm" onClick={()=>setDock(false)} aria-label="Close"><Icon n="x" s={16}/></button></div><Chat ctxSym={ctxSym}/></aside>}</>}
     </div><Footer/></div><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t+(modal.sym||modal.handle||''):'none'}/>{toastMsg&&<ToastBox m={toastMsg} lg={toastLg}/>}</div></Ctx.Provider>}
-export {App, ToastBox};
+export {App, FLAG_DEFAULTS, ToastBox, useFeatureFlags};

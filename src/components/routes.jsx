@@ -1,4 +1,4 @@
-import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
+import React,{useState,useEffect} from 'react';
 import {COMP, FACTS, SYMS, UMAP} from '../data/data';
 import {LEAGUES, cap, dir, pct, price, rp, winningTrades} from '../lib/helpers';
 import {Avatar, CoLogo, Loader, P, Wordmark} from './icons';

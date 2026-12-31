@@ -1,4 +1,4 @@
-import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
+import React,{useState} from 'react';
 import {cleanSocial, price} from '../lib/helpers';
 import {Busy, Icon} from './icons';
 import {useS} from '../lib/context';

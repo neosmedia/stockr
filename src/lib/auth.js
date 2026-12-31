@@ -1,4 +1,4 @@
-import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
+import React from 'react';
 import {plan} from '../components/chat';
 import {Premium} from '../pages/pages';
 import {up} from '../components/shell';
@@ -42,6 +42,8 @@ const AUTH={
   // ---- Referrals: each profile has a short code. A link like /r/k7m2xq stores the code in the browser; after sign-up the app asks the database to record it once.
   async claimReferral(){let c=null;try{c=localStorage.getItem('stockr.ref')}catch(e){}if(!SB||!c)return;const {error}=await SB.rpc('claim_referral',{code:c});if(!error){try{localStorage.removeItem('stockr.ref')}catch(e){}}},
   async useCopyCredit(){if(!SB)return true;const {data,error}=await SB.rpc('use_copy_credit');return !error&&!!data},
+  async myFlags(){if(!SB)return null;const {data,error}=await SB.rpc('my_flags');return error?null:data},
+  async callRpc(fn,args){if(!SB)return {ok:true};const {data,error}=await SB.rpc(fn,args||{});return error?{ok:false,error:error.message}:{ok:true,data}},
   async joinChallenge(){if(!SB)return null;const {error}=await SB.rpc('join_challenge');return !error},
   async myReferrals(){if(!SB)return null;const {data,error}=await SB.rpc('my_referrals');return error?null:(data||[])},
   async handleFree(h){if(!SB)return null;const {data,error}=await SB.rpc('handle_available',{h});return error?null:!!data},

@@ -1,4 +1,4 @@
-import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
+import React,{useState,useEffect,useMemo} from 'react';
 import {UMAP, USERS, gauss, mulberry} from '../data/data';
 import {LEAGUES, leagueOf, pct, rp} from '../lib/helpers';
 import {Avatar, Icon, P, Wordmark} from './icons';
@@ -111,6 +111,7 @@ function ChallengeBanner(){const S=useS();const [joined,join]=useChallengeJoined
 // Weekly reload: each sprint week starts with $5,000 of play money. The old balance does not carry over. Claim it when the countdown ends.
 const GEMS_PER_LEVEL=10;
 function ReloadCard({demo}){const S=useS();const now=useNow(1000);const wk=challengeWeek(now);const left=(wk.live?wk.end:CHALLENGE.start)-now;const ready=S.claimable;const done=!ready&&S.claimedWk>0&&S.claimedWk===S.wkN;
+  if(!S.reloadOn)return null;
   return <div className="card flat row wrap" style={{gap:14}} aria-label="Weekly reload"><span className={'tile sm '+(ready?'fuchsia':'green')}><Icon n={ready?'gift':'clock'} s={20}/></span>
     <div className="col sp" style={{gap:2,minWidth:200}}>{ready?<b>Sprint {S.wkN} reload is ready</b>:<b>Next sprint reload in <span className="num">{fmtLeft(left)}</span></b>}
       <span className="muted" style={{fontSize:13}}>{ready?'Claim your new $5,000 in play money. Your old balance resets and does not carry over.':'Every sprint week starts with $5,000 in play money. Your balance does not carry over.'}</span></div>
@@ -118,6 +119,6 @@ function ReloadCard({demo}){const S=useS();const now=useNow(1000);const wk=chall
     <button className={'btn has-dot '+(ready?'pri':'out')} disabled={!ready} onClick={S.claimWeek}>{done?'Claimed':'Claim $5,000'}<RedDot on={ready} pulse/></button></div>}
 function GemsCard({u}){const S=useS();const ret=S.simRet,bi=leagueOf(ret),nx=LEAGUES[bi+1];
   return <div className="card flat col" style={{gap:10}} aria-label="Gems"><div className="row"><div className="muted" style={{fontSize:12,fontWeight:600}}>Gems</div><span className="sp"/>{S.gemNew&&<span className="tag pos">New</span>}</div>
-    <div className="row" style={{gap:12}}><span className="tile sm fuchsia" style={{width:48,height:48,borderRadius:14}}><GemIco s={30}/></span><div className="col" style={{gap:0}}><span data-n="j" style={{fontSize:28,fontWeight:700,lineHeight:1.1}}>{S.gems}</span><span className="muted" style={{fontSize:12}}>{S.gems===1?'gem':'gems'}</span></div></div>
+    <div className="row" style={{gap:10,alignItems:'center'}}><span data-n="j" style={{fontSize:34,fontWeight:700,lineHeight:1.1}}>{S.gems}</span><GemIco s={30} label={S.gems===1?'1 gem':S.gems+' gems'}/></div>
     <div className="muted" style={{fontSize:12}}>{nx?'Reach '+nx.n+' to earn '+GEMS_PER_LEVEL+' more gems. Each league level-up pays '+GEMS_PER_LEVEL+'.':'Top league reached. Every level-up paid '+GEMS_PER_LEVEL+' gems.'}</div></div>}
 export {AI_AGENTS, CHALLENGE, ChalRow, ChallengeBanner, ChallengeBoard, ChallengePage, DuelChart, GEMS_PER_LEVEL, GemsCard, PublicChallenge, ReloadCard, chalKey, chalPath, challengeBoard, challengeWeek, fmtLeft, fmtPT, pacOff, selfWeek, simField, useChallengeJoined, useNow, weekStart};

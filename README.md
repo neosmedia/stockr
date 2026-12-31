@@ -22,17 +22,38 @@ npm run dev        # http://localhost:5173
 
 If `npm install` reports a peer dependency conflict, check that `vite` is on version 7. `@vitejs/plugin-react` 4.x does not support Vite 8.
 
+With no environment variables the app runs in **demo mode**: sign-in, payments, the agent and quotes are simulated and nothing leaves the browser. To go live, follow the setup guides below.
+
 ## What is in it
 
-- **Onboarding:** SSO (Google, Apple) or email, profile with a unique Stockr ID (SID) and live handle check, markets of interest, plan, and the first agent workflows.
-- **Home:** Dashboard and Chat views, switched from inside the page. Chat is a full-screen agent with suggestions and an `@` mention picker for companies, people, files and reports.
-- **Markets:** exchange filters (NASDAQ, NYSE, XETRA, TSE and more), recent IPOs, and a buy and sell ticket with a Review then Confirm step.
-- **Terminal:** company page with price chart, compare two companies on one chart, financials, balance sheet, earnings, leadership, analyst targets and forecasts.
+- **Onboarding:** SSO (Google, Apple), email magic link, a profile with a unique, sequential Stockr ID (SID) and live handle check, markets of interest, and the first agent workflows.
+- **Home:** Dashboard and Chat views. Chat is a full-screen agent with suggestions and an `@` mention picker for companies, people, files and reports.
+- **Markets:** exchange filters, recent IPOs, startups, ETFs, and a buy and sell ticket with a Review then Confirm step.
+- **Terminal:** company page with price chart, compare two companies on one chart, financials, balance sheet, earnings, leadership, analyst targets and forecasts. ETFs and companies loaded on demand show a shorter page (Overview, Orders, News).
 - **Watchlist, Portfolio, Favs, Trending.**
-- **Hub:** community feed, Top 100 leaderboard, copy trading, profiles.
+- **Hub:** community feed, Top 100 leaderboard, copy trading (Premium), public profiles at `/u/username`.
+- **Leagues, streaks, gems and the weekly reload** (see below).
+- **Paper Trading Challenge:** a weekly AI vs Human sprint on `/challenge`, with share cards.
 - **Premium:** Founders, Connected partners, Copy trades, VIP. Monthly or annual, with a trial confirmation.
-- **Settings:** about 125 controls in 14 sections (trading defaults, risk controls, charts, alerts matrix, agents, shortcuts, privacy, security, billing, data and API, accessibility).
+- **Settings:** about 135 controls in 14 sections, including the paper-money switch and a preview of every feature flag.
 - **Command bar:** press Cmd+K, then type a company and a function code, as on Bloomberg.
+
+### Leagues, gems and the weekly reload
+
+- **Leagues:** Green, Bronze, Silver, Gold, Iridium, Diamond, set by realized return on the $5,000 play-money account. A 7 day streak lifts you 1 league and a 30 day streak lifts you 2.
+- **Gems:** 10 gems each time you reach a new league. Gems use the base league (return only), so a streak boost never pays gems. A level-up shows a toast in the league colour.
+- **Rank:** profiles show `Rank #N`. Ties on return are broken by gems: more gems ranks higher (`rankFor` in `data.js`).
+- **Weekly reload:** each sprint week (Friday to Thursday, midnight Pacific; week 1 opens Jan 1, 2027) you can claim a new $5,000. A countdown shows when it is due, then a Claim button appears. Claiming resets cash to $5,000 and clears open positions and orders. The old balance never carries over. League, gems and trade history stay.
+- **Red dots:** a small red dot marks the Portfolio nav item, your avatar and the Claim button when there is something to claim, and your avatar when you have new gems.
+
+### Feature flags
+
+Every rewards feature can be switched off: `paper_money`, `weekly_reload`, `leagues`, `streaks`, `league_webhooks` and `real_funds` (off by default). A flag that is off hides its screens completely and stops its awards, but keeps stored counts. Gems have no flag: the gem count always shows, number first and then the pink gem.
+
+- In production the flags live in the database (`feature_flags`, with per-user overrides in `user_flags`) and the app reads them with `my_flags()`. See `SETUP-FLAGS.md`.
+- In the prototype they start from `FLAG_DEFAULTS` in `src/App.jsx`. Settings, Trading lets you flip each one to preview the result.
+- Turning **paper money off** (to use real funds only) works only when `real_funds` is on and the account's real-funds status is `active`. Otherwise the person joins a waitlist and paper money stays on.
+- League, gem, streak and reload events can be sent to webhook endpoints (signed with HMAC SHA-256). See `SETUP-FLAGS.md`.
 
 ### Command bar examples
 
@@ -55,55 +76,85 @@ app/
   vite.config.js
   src/
     main.jsx              entry
-    App.jsx               state, routing, keyboard shortcuts
+    App.jsx               state, routing, feature flags hook, keyboard shortcuts
     styles/
-      tokens.css          Base Web inspired design tokens, light and dark
-      app.css             components, hover and motion rules, empty states
-    data/data.js          companies, indices, users, posts, news
+      tokens.css          design tokens: Base palette, light and dark
+      app.css             components, motion rules, empty states, toast, red dot
+    data/data.js          companies, ETFs, startups, indices, users, posts, news, rankFor
     lib/
       context.js          app context (useS)
-      helpers.js          formatting and null-safe helpers
+      helpers.js          formatting, leagues, null-safe helpers
+      auth.js             Supabase auth and RPC wrappers (demo mode when no keys)
+      quotes.jsx          live quote feed, snapshot fallback, on-demand company loading
     components/
-      shell.jsx           sidebar, top bar, modals, search and command bar, Settings
+      shell.jsx           sidebar, top bar, modals, search, command bar, Settings
       chat.jsx            agent chat, planner, mention picker, result blocks
       charts.jsx          line, bar, donut, sparkline and target-range charts
       icons.jsx           icon set, Wordmark, avatars
-      ui.jsx              shared cards, tables and the Empty state
+      ui.jsx              shared cards, tables, Empty state, GemIco and RedDot
+      challenge.jsx       weekly challenge, ReloadCard, GemsCard
+      sharecard.jsx       share-card images
+      advertise.jsx, legal.jsx, payment.jsx, shield.jsx, discover.jsx, routes.jsx
     pages/
       pages.jsx           Home, Markets, Terminal, Watchlist, Portfolio, Hub, Profile, Premium
       onboarding.jsx      sign-up flow
+  supabase/               SQL scripts and edge functions (see order below)
+  scripts/                quote snapshot and securities seed scripts
+  public/                 static files (quote snapshot, icons)
 ```
+
+`src/` is generated from the single-file prototype by a split script, so changes made in the single file reach this folder the same way. Edit with that in mind.
+
+## Setup guides
+
+| File | Covers |
+| --- | --- |
+| `SETUP-AUTH.md` | Supabase project, SSO, magic link, environment variables |
+| `SETUP-STRIPE.md` | Premium checkout and the billing portal |
+| `SETUP-AGENT.md` | The agent edge function and model key |
+| `SETUP-QUOTES.md` | Live US quotes (Finnhub) and the snapshot fallback |
+| `SETUP-UNIVERSE.md` | Securities table, search and on-demand company pages |
+| `SETUP-FLAGS.md` | Feature flags, gems, weekly reload and league webhooks |
+| `SETUP-SHIELD.md`, `SETUP-NOTIFY.md`, `DOMAIN.md` | Anti-abuse, owner email, moving to the real domain |
+| `DESIGN-SYSTEM.md` | Colours, type, components, motion and the rules for each |
+
+### SQL order (Supabase SQL editor)
+
+Run once each: `schema.sql`, `sequential-sid.sql`, `profile-url.sql`, `avatar.sql`, `play-money-5k.sql`, `streak-local-day.sql`, `league-streak-boost.sql`, `referrals.sql`, `challenge.sql`, `universe.sql`, `feature-flags.sql`. The SQL is not tested against a live database yet.
+
+**Secrets rule:** never put a service-role key, Stripe secret or email key in the app or in a `VITE_` variable. Those go only in Supabase secrets or a gitignored `.env.local` on your own computer.
 
 ## Design system
 
-- Based on Uber's Base Web: black and white, 8px radius, pill buttons, mono numerals, semantic positive and negative colours.
+- Based on Uber's Base Web: black and white, 16px cards, pill buttons, soft shadows, tinted tiles, and a Base colour palette (blue, green, yellow, orange, red, purple, fuchsia in light, mid and dark).
 - All colours are CSS variables in `tokens.css`. Light is the default and dark follows the system, or the theme switch.
-- Type: DM Sans for UI, JetBrains Mono for numbers. The wordmark is DM Sans Light, type only.
-- **Accessibility:** colour pairs were checked against WCAG 2.1 AA (4.5:1 for text, 3:1 for input borders and switches). White text sits on green and red buttons in light mode, and black text in dark mode. Settings adds a colour-blind safe palette, text size, high contrast and reduce motion.
-- Motion is limited to short transitions and respects `prefers-reduced-motion`.
+- Type: DM Sans for UI and Roboto Mono for every number in tables, cards, forms, counts and badges. Only jumbo hero numbers stay in DM Sans. The wordmark is DM Sans Light.
+- Gems use a pink gem icon (fuchsia hue), always written as the number then the icon; the outline gem is Premium only. Notifications are small red dots.
+- **Accessibility:** colour pairs were checked against WCAG 2.1 AA. Settings adds a colour-blind safe palette, text size, high contrast and reduce motion. Motion respects `prefers-reduced-motion`.
 
 ## Data: what is real and what is not
 
-- **Real, as of Dec 17 to 18, 2026:** price, daily change, market cap, P/E, dividend yield, leadership, and IPO details for the companies in `data/data.js`. Each company carries an as-of date, and some quotes are older, which the UI labels.
-- **Illustrative:** price history charts, financial statements, balance sheets, earnings tables, most analyst targets, community users, posts and the leaderboard. The UI marks these as illustrative.
-- Nothing here is investment advice and no order reaches a market. Trades only change local state.
+- **Live (when configured):** US stock and ETF quotes through the `quotes` edge function (Finnhub). The footer says which source is showing: live, snapshot, or illustrative.
+- **Real at a point in time:** the bundled company facts (leadership, IPO details) with as-of dates. New blue chips, ETFs and startup valuations are marked indicative.
+- **Illustrative:** price history charts, financial statements, balance sheets, earnings tables, most analyst targets, community users, posts, the leaderboard and AI agent results.
+- Nothing here is investment advice and no order reaches a market. Trades only change play-money state.
 
 ## Known limitations
 
-- Prototype state lives in memory. Reloading resets watchlists, holdings and most settings.
-- Only a few Settings change the app: theme, density, colour-blind palette, text size, high contrast, reduce motion, sidebar collapse, public profile and shortcuts. The rest are stored for the session only.
-- Sign-in, payments, the agent and market data are simulated. The agent's answers come from a local planner over the sample data.
-- Only a short list of companies is covered. Some exchange filters, such as LSE and HKEX, show an empty state.
+- Prototype state (watchlists, holdings, gems, claims, flags) lives in memory and resets on reload. With Supabase connected, gems, claims and flags are kept by the database functions.
+- The logged-out public profile page does not read feature flags yet.
+- The SQL scripts, edge functions and live Finnhub calls have not been run against real services.
+- Real-money trading is a locked placeholder. It needs a licensed brokerage partner (Stripe does not hold securities). The flags and `real_funds_status` are the groundwork.
 
 ## Next steps
 
-1. Connect a market data feed and replace the sample series.
-2. Wire the agent to a real model with the sources listed in Settings, Agents.
-3. Persist settings, workspaces and watchlists per account.
-4. Build the saved workspaces list shown in the design boards.
-5. Real SSO and a brokerage connection.
+1. Run the SQL and deploy the edge functions, then check each against the real services.
+2. Persist watchlists, follows and workspaces per account.
+3. Real-funds onboarding with a brokerage partner (KYC, funding, custody), plus legal review.
+4. Server-side quote table so trade prices never come from the client.
+5. SEO prerender for `/u/*`, `/challenge` and companies loaded on demand.
 
 ## Related files
 
 - `../index.html`: single-file version of the prototype.
-- Design boards: the Stockr design artboards in Claude, 16 screens including Settings.
+- Design boards: the Stockr design artboards in Claude (Home, Terminal, Markets, Hub, Profile, Public profile, Settings, Design system and more).

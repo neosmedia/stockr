@@ -1,4 +1,4 @@
-import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
+import React,{useState,useEffect,useRef} from 'react';
 import {COMP, FX, INDICES, SESS, SYMS, UMAP, USERS} from '../data/data';
 import {cap, dir, fmt, pct, price, rp, usd} from '../lib/helpers';
 import {Avatar, CoLogo, Icon, Loader, P, Wordmark} from './icons';
@@ -63,6 +63,16 @@ const SET=[
   {k:'langnews',l:'Translate foreign-language news',c:'tog',d:true}]}]},
 
 {id:'trading',l:'Trading',i:'trend',g:[
+ {t:'Paper money and rewards',r:[
+  {k:'paper',l:'Paper money',h:'Trade on the $5,000 play-money account, with leagues, gems and weekly reloads. Turn it off to use real funds only. Real funds need a verified account.',c:'paper'},
+  {k:'rstat',l:'Real funds',h:'Where your real-funds account stands. It opens once a brokerage partner is live.',c:'rstat'}]},
+ {t:'Feature switches (prototype preview)',r:[
+  {k:'fl1',l:'Paper money',h:'Global switch. Off hides play money for everyone.',c:'flag',f:'paper_money'},
+  {k:'fl2',l:'Weekly reload',h:'A new $5,000 each sprint week, claimed by hand.',c:'flag',f:'weekly_reload'},
+  {k:'fl3',l:'Leagues',h:'League badges, cards and promotions.',c:'flag',f:'leagues'},
+  {k:'fl5',l:'Streaks',h:'Daily streak counter and streak badges.',c:'flag',f:'streaks'},
+  {k:'fl6',l:'League webhooks',h:'Send league, gem, streak and reload events to webhook endpoints.',c:'flag',f:'league_webhooks'},
+  {k:'fl7',l:'Real funds',h:'Real-money trading and funding. Keep off until a brokerage partner is live.',c:'flag',f:'real_funds'}]},
  {t:'Order defaults',r:[
   {k:'acct',l:'Default account',c:'sel',o:['Stockr Cash (USD)','Stockr Cash (EUR)','Paper trading'],d:'Stockr Cash (USD)'},
   {k:'otype',l:'Order type',c:'seg',o:['Market','Limit','Stop','Stop limit'],d:'Market'},
@@ -249,6 +259,9 @@ function Settings(){const S=useS();const {me,premium,openPremium,theme,toast,go}
   const gate=it=>it.p&&!premium;
   const lock=it=>gate(it)&&<button className="tag inv dia" onClick={()=>openPremium('settings')} title="Needs Stockr Premium"><Icon n="lock" s={11}/>Premium</button>;
   const ctl=it=>{const v=val(it),dis=gate(it);
+    if(it.c==='paper')return <button className={'switch'+(S.paper?' on':'')} role="switch" aria-checked={!!S.paper} aria-label="Paper money" onClick={()=>S.setPaperMoney(!S.paper)}><i/></button>;
+    if(it.c==='flag')return <button className={'switch'+(S.flags[it.f]?' on':'')} role="switch" aria-checked={!!S.flags[it.f]} aria-label={it.l} onClick={()=>S.setFlag(it.f,!S.flags[it.f])}><i/></button>;
+    if(it.c==='rstat')return <div className="seg" role="group" aria-label="Real funds status">{[['none','Not started'],['waitlist','Waitlist'],['kyc','Verifying'],['active','Active']].map(([k,l])=><button key={k} className={S.realStatus===k?'on':''} aria-pressed={S.realStatus===k} onClick={()=>S.setRealStatus(k)}>{l}</button>)}</div>;
     if(it.c==='tog')return <button className={'switch'+(v?' on':'')} role="switch" aria-checked={!!v} aria-label={it.l} disabled={dis} onClick={()=>set(it,!v)}><i/></button>;
     if(it.c==='seg')return <div className="seg" role="radiogroup" aria-label={it.l}>{it.o.map(o=><button key={o} role="radio" aria-checked={v===o} className={v===o?'on':''} disabled={dis} onClick={()=>set(it,o)}>{o}</button>)}</div>;
     if(it.c==='sel')return <select className="in" style={{width:210,height:38}} aria-label={it.l} value={v} disabled={dis} onChange={e=>set(it,e.target.value)}>{it.o.map(o=><option key={o}>{o}</option>)}</select>;

@@ -44,6 +44,9 @@ Charts use green, blue, purple #8B4FD6, orange and grey in that order. The color
 - Elevation is soft and wide: `--sh-1` 0 2 8, `--sh-2` 0 8 24, `--sh-3` 0 24 48. Cards only lift when clickable.
 - Borders are 1px light grey. Focus on inputs is a 2px black border.
 - Primary button hover goes graphite #2A2A2A (white in dark mode goes #E5E5E5), never transparent.
+- Gems: the pink gem (`GemIco`) is a filled, faceted gem in the fuchsia hue (`--fuchsia`, light top facet `--fuchsia-l`, dark facets `--fuchsia-t`). It is the gems currency only; the outline gem stays Premium. Players earn 10 gems per league level-up. The count always shows (no flag can hide it) as the number first, then the gem icon: in a tag in the profile header, on the Gems card, and in the leaderboard Gems column. The number is mono, except the jumbo number on the Gems card.
+- Red dot (`RedDot`, `.rdot`): 9px, `--red`, 2px ring in the surface color. Sits top right of its parent (`.has-dot`), on the sidebar Portfolio icon and profile avatar, and on the Claim button. Shows only when something needs doing: a reload to claim, or new gems. It clears when the thing is done or seen. The ready state pulses, and the pulse stops for reduced motion.
+- Weekly reload card: a clock icon and a countdown ("Next sprint reload in 2d 4h 11m") while waiting. When the sprint turns over the tile turns fuchsia with a gift icon and a primary Claim $5,000 button. The balance resets to $5,000 and does not carry over.
 - Toast: centered at the bottom of the page, 64px above the footer. Inverted so it stands out: black with white text in light mode, white with dark text in dark mode. 16px radius, 14px text, a check in a small circle of the opposite color, large soft shadow (a 1px light ring in dark mode). Appears for 2.6 seconds with a short slide up, never blocks clicks (`pointer-events:none`) and is announced to screen readers (`role="status"`).
 - Selection card: 16px radius, 1px border, check mark top right when chosen.
 - Dimensions: icon and label sit 8px apart inside 12px padding.
@@ -88,3 +91,4 @@ Text contrast at least 4.5:1, large text 3:1. Visible focus on every control. Co
 
 ## Writing
 Active voice, plain verbs, same name for an action through the whole flow. Errors say what happened and how to fix it. No exclamation marks.
+- Feature switches: paper money, weekly reload, leagues, streaks, league webhooks and real funds each have a flag (see `SETUP-FLAGS.md`). When a flag is off, its UI is hidden entirely (no empty card or disabled badge) and its red dots go away. Settings, Trading has the Paper money switch and a prototype preview of every flag.

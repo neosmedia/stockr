@@ -1,4 +1,4 @@
-import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
+import React,{useState,useEffect,useRef} from 'react';
 import {SYM} from '../data/data';
 import {fmt, labelAt} from '../lib/helpers';
 import {up} from './shell';

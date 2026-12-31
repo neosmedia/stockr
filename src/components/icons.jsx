@@ -1,4 +1,4 @@
-import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
+import React,{useState} from 'react';
 import {AVC} from '../data/data';
 import {up} from './shell';
 import {QSTAT} from '../lib/quotes';

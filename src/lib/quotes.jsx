@@ -1,4 +1,4 @@
-import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
+import React,{useEffect} from 'react';
 import {COMP, ETFX, FACTS, SYMS, mkComp} from '../data/data';
 // Three sources, best first: live (Supabase edge function "quotes", which calls Finnhub with a server-side key), snapshot (public/quotes-snapshot.json, refreshed by scripts/quotes-snapshot.mjs) and sample data.
 const QSTAT={mode:'sample',at:null,asof:null,n:0};

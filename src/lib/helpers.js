@@ -1,4 +1,4 @@
-import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
+import React from 'react';
 import {COMP, META, SYM, SYMS, mulberry} from '../data/data';
 import {Hub, streakFor} from '../pages/pages';
 import {up} from '../components/shell';

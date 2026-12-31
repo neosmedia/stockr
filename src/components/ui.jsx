@@ -1,4 +1,4 @@
-import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
+import React,{useState} from 'react';
 import {COMP} from '../data/data';
 import {dir, pct, price, rangeData} from '../lib/helpers';
 import {CoLogo, Icon} from './icons';
