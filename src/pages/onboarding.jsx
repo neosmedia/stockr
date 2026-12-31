@@ -22,7 +22,7 @@ function LiveQuotes({count=4}){
   return <div className="col" style={{gap:0,maxWidth:420}}>{syms.map(s=>{const c=base[s];const prev=c.price/(1+c.chg/100);const ch=(q[s]/prev-1)*100;
     return <div key={s} className="row" style={{padding:'12px 0',borderTop:'1px solid #2a2a2a'}}><b className="sp" title={c.name}>{s}</b><span className="mono" style={{color:'#8f8f8f'}}>{c.ex}</span>
       <span key={tick} className={'mono lq'+(mv[s]>0?' up':mv[s]<0?' dn':'')} style={{width:90,textAlign:'right'}}>{SYM[c.ccy]}{fmt(q[s])}</span>
-      <span className="mono" style={{width:70,textAlign:'right',color:ch>=0?'#1ed760':'#ff6a5c'}}>{pct(ch)}</span></div>})}</div>}
+      <span className="mono" style={{width:70,textAlign:'right',color:ch>=0?'var(--pos)':'var(--neg)'}}>{pct(ch)}</span></div>})}</div>}
 // Headline that types one set of lines, holds, fades out, then types the next set. The last set stays on screen.
 function TypedHead({sets}){const reduce=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [k,setK]=useState(0);const full=sets[k].join('\n');const [n,setN]=useState(reduce?full.length:0);const [fade,setFade]=useState(false);

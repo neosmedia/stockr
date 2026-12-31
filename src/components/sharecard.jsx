@@ -8,7 +8,7 @@ import {LG_SHIELD, Profile, leagueFor, streakFor} from '../pages/pages';
 import {up} from './shell';
 import {AUTH} from '../lib/auth';
 // Draws clean, watermarked trade cards, profile cards and head-to-head charts on a canvas, then exports them as PNG. No libraries.
-const SC_THEMES={dark:{bg:'#000',fg:'#fff',fg2:'#a3a3a3',line:'#262626',panel:'#111',up:'#3ddc84',dn:'#ff5a4d',wm:'rgba(255,255,255,.045)'},light:{bg:'#fff',fg:'#000',fg2:'#5f5f5f',line:'#e2e2e2',panel:'#f5f5f5',up:'#07803f',dn:'#d6291a',wm:'rgba(0,0,0,.05)'}};
+const SC_THEMES={dark:{bg:'#111',fg:'#fff',fg2:'#a3a3a3',line:'#333333',panel:'#111',up:'#53AD68',dn:'#E95C41',wm:'rgba(255,255,255,.045)'},light:{bg:'#fff',fg:'#000',fg2:'#5f5f5f',line:'#E5E5E5',panel:'#F7F7F7',up:'#2E7D44',dn:'#B93A22',wm:'rgba(0,0,0,.05)'}};
 const SC_SIZES={wide:{w:1200,h:630,n:'Wide 1200×630'},square:{w:1080,h:1080,n:'Square 1080×1080'}};
 const SC_BENCH={name:'S&P 500',ret:12.4};
 function cardSeries(seed,final,n){const r=mulberry(seed),w=[0];for(let i=1;i<=n;i++)w.push(w[i-1]+gauss(r));const e=w[n];return w.map((v,i)=>final*i/n+(v-e*i/n)*(Math.abs(final)*.18+1.2))}

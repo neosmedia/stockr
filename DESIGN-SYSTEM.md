@@ -1,22 +1,45 @@
 # Stockr design system v1
 
-Reference: Uber Base (typography, color, grid, motion, content). Principles: go big, embrace black, 4px baseline, color means something.
+Reference: Uber Base (typography, color, grid, motion, content). Colors and component shapes follow the Base screenshots. Principles: go big, embrace black, 4px baseline, color means something.
 
 ## Color
-Mostly black and white. Green and red only mean price direction. Every token has a light and dark value in `styles/app.css`.
+Sampled from the Uber Base color page (screenshots, Dec 31). Five hues, each with light, mid and dark. Mostly black and white; green and red only mean price direction.
 
-| Token | Light | Dark | Use |
+| Hue | Light | Mid | Dark |
 |---|---|---|---|
-| `--bg` / `--fg` | #FFF / #000 | #000 / #FFF | Surface and text |
-| `--bg2` `--bg3` | #F6F6F6 `#EEE` | #141414 `#222` | Raised surfaces, chips |
-| `--line` `--line2` | #E2E2E2 `#CBCBCB` | #2C2C2C `#444` | Borders |
-| `--fg2` `--fg3` | #4B4B4B `#6B6B6B` | #CBCBCB `#8F8F8F` | Secondary text |
-| `--pos` / `--neg` | #06C167 / #C81700 | #1ED760 / #FF6A5C | Up / down, Buy / Sell |
-| `--info` | #276EF1 | #6B9CFF | Links, focus |
+| Blue | #BFD7FB | #689EF4 | #194188 |
+| Green | #88E094 | #53AD68 | #25552A |
+| Yellow | #DEC64A | #A28E2D | #514512 |
+| Orange | #F5BC8C | #C77B30 | #653610 |
+| Red | #F2B0A0 | #E95C41 | #782213 |
 
-Brand green scale (`--g50..--g900`): #E6F7EE, #C2EBD3, #8FDBB2, #5CCB91, #1ED760, #06C167, #04A257, #047A41, #05592F, #063A21. `--brand` is 500 in light and 400 in dark. Use it for the loader, focus accents and key highlights. 700 and darker for text on white.
+Derived steps (Stockr additions so small text passes 4.5:1 on white): green text `--green-t` #2E7D44, red text `--red-t` #B93A22, blue text `--blue-t` #2A62C9, orange text `--orange-t` #9A5A1B. Tints for badges: `--green-bg` #E6F7E9, `--red-bg` #FBEAE6, `--blue-bg` #E8F0FD, `--orange-bg` #FDF0E3. Dark-mode tints: `--green-bgd` #17361D, `--red-bgd` #3F150C, `--blue-bgd` #12264B, `--orange-bgd` #2A1A0A.
 
-Color-blind palette swaps green and red for blue and orange (Settings). High contrast mode darkens borders.
+Neutrals: mono100 to mono1000 (#FFF #F7F7F7 #F0F0F0 #E5E5E5 #CCC #B3B3B3 #999 #666 #333 #000). Light borders #DEDEDE. Dark page #111111, raised #1B1B1B and #282828, borders #2E2E2E and #3A3A3A. Tiles use #FAFAFA on dark. Pure black is kept for hero panels and primary buttons.
+
+| Semantic | Light | Dark |
+|---|---|---|
+| `--bg` `--bg2` `--bg3` | #FFF, #F6F6F6, #F0F0F0 | #111, #1B1B1B, #282828 |
+| `--line` `--line2` | #DEDEDE, #CCC | #2E2E2E, #3A3A3A |
+| `--fg` `--fg2` `--fg3` | #000, #333, #666 | #FFF, #CCC, #999 |
+| `--pos` / `--posbg` | green-t / green-bg | green / green-bgd |
+| `--neg` / `--negbg` | red-t / red-bg | red / red-bgd |
+| `--info` / `--infobg` | blue-t / blue-bg | blue / blue-bgd |
+| `--amb` (warning text) | orange-t | orange-l |
+| `--brand` (loader, accents) | green #53AD68 | green #53AD68 |
+
+Icon tiles (deep tint with a bright glyph, `.tile.red|blue|orange|purple|green|yellow`): red #29131E / #D23B20, blue #121C2F / #469398, orange #261810 / #B56D27, purple #21152E / #771EBF, green #152014 / #52691E, yellow #221C09 / #C9B13E.
+
+Charts use green, blue, purple #771EBF, orange and grey in that order. The color-blind palette swaps green and red for blue and orange (Settings).
+
+## Shape and elevation (Base)
+- Radius: cards 16, modals 20, tiles 16 to 40 depending on size, inputs 8, buttons and chips pill.
+- Elevation is soft and wide: `--sh-1` 0 2 8, `--sh-2` 0 8 24, `--sh-3` 0 24 48. Cards only lift when clickable.
+- Borders are 1px light grey. Focus on inputs is a 2px black border.
+- Primary button hover goes graphite #2A2A2A (white in dark mode goes #E5E5E5), never transparent.
+- Toast: #282828, white text, 16px radius, white check in a circle, large soft shadow.
+- Selection card: 16px radius, 1px border, check mark top right when chosen.
+- Dimensions: icon and label sit 8px apart inside 12px padding.
 
 ## Type
 DM Sans for UI and headlines, JetBrains Mono for tickers, prices and codes. Headlines go big and tight. Body 14 to 16px, labels 12 to 13px. Sentence case everywhere.
