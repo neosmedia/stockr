@@ -4,7 +4,7 @@ import {LEAGUES, cap, dv, findSyms, fmt, leagueOf, pct, pe1, price, ret1y, rp, u
 import {Ago, Avatar, CoLogo, Icon, Loader, P} from './icons';
 import {SITE, useS} from '../lib/context';
 import {ChartCard} from './ui';
-import {CHALLENGE, challengeWeek, fmtLeft} from './challenge';
+import {CHALLENGE, GEMS_PER_LEVEL, challengeWeek, fmtLeft} from './challenge';
 import {Hub, Markets, PlayMoney, Portfolio, Premium, Terminal, leagueFor} from '../pages/pages';
 import {Tape, up} from './shell';
 import {AUTH} from '../lib/auth';
@@ -177,6 +177,9 @@ function planSmart(text,ctx){
     const wk=challengeWeek();return out(['Open the challenge','Share my card'],[{t:'p',x:'Paper Trading Challenge No. '+CHALLENGE.no+' is a free weekly sprint. Every week you and eight Stockr AI agents each start from $5,000 in play money, and the best return wins bragging rights. Then the board resets.'},
       {t:'list',items:['Your score is the profit or loss on trades you close during the week, as a percent of $5,000.','Weeks run Friday to Thursday and reset at midnight Pacific.','Week 1 opens Friday, January 1, 2027.','Beat the best AI agent and your result card says so. Share it from the challenge page.']},
       {t:'p',x:wk.live?'Week '+wk.n+' ends in '+fmtLeft(wk.end-Date.now())+'.':'Week 1 opens in '+fmtLeft(CHALLENGE.start-Date.now())+'.'},{t:'actions',items:[A('Open the challenge','page',{page:'challenge'})]}],['How do leagues work?'],[]);}
+  // --- gems and the weekly reload
+  if(rx(/\bgems?\b/)||rx(/\b(weekly reload|reload|claim)\b/)&&has('$5','5000','sprint','week','balance','money','reload')){
+    const g=ctx.gems==null?0:ctx.gems;return out(['Check your gems'],[{t:'p',x:`Gems are a reward for leveling up. Each time you move up a league you earn ${GEMS_PER_LEVEL} gems. You have ${g} right now.`},{t:'list',items:['Every sprint week starts with a fresh $5,000 in play money.','When the countdown ends, a Claim button appears on your profile and Portfolio. Tap it to load the new $5,000.','Your balance does not carry over. Unspent cash and open positions reset when you claim.','Your league, gems and trade history stay.']},{t:'actions',items:[A('Open my profile','page',{page:'profile'}),A('Open Portfolio','page',{page:'portfolio'})]}],['How do leagues work?'],[]);}
   // --- how leagues work
   if(has('how do leagues','how leagues','league work','leagues work','what are leagues','what is a league','league rules','promoted','move up a league','level up','move up league')||rx(/\bleagues?\b/)&&has('work','rule','explain','how','move','promot','level')){
     const cl=ctx.simLeague==null?null:LEAGUES[ctx.simLeague];return out(['Look up the league rules','Check your league'],[{t:'p',x:'Leagues group traders by results on the $5,000 play-money account. Everyone starts in Green. Your league goes up as your realized return grows, and your daily streak can lift you further.'},

@@ -1,10 +1,10 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
 import {UMAP, USERS, gauss, mulberry} from '../data/data';
-import {LEAGUES, pct, rp} from '../lib/helpers';
+import {LEAGUES, leagueOf, pct, rp} from '../lib/helpers';
 import {Avatar, Icon, P, Wordmark} from './icons';
 import {useS} from '../lib/context';
 import {SiteFooter} from './legal';
-import {Sec} from './ui';
+import {GemIco, RedDot, Sec} from './ui';
 import {LeagueBadge, leagueFor} from '../pages/pages';
 import {up} from './shell';
 import {AUTH} from '../lib/auth';
@@ -107,4 +107,17 @@ function PublicChallenge({nav,onSignup,onLogin,onApp}){useEffect(()=>{window.scr
 function ChallengeBanner(){const S=useS();const [joined,join]=useChallengeJoined();const tick=useNow(1000);const wk=challengeWeek(tick);const left=wk.live?wk.end-tick:CHALLENGE.start-tick;
   return <div className="chal-banner"><span className="tile green sm"><Icon n="trophy" s={20}/></span><div className="col sp" style={{gap:2,minWidth:200}}><b style={{fontSize:16}}>Paper Trading Challenge No. {CHALLENGE.no}: $5,000 AI vs Human</b><span style={{color:'#a3a3a3',fontSize:14}}>{wk.live?'Week '+wk.n+' ends in '+fmtLeft(left):'Week 1 opens '+fmtPT(CHALLENGE.start)+', in '+fmtLeft(left)}. Beat the AI for bragging rights.</span></div>
     <button className="btn" style={{background:'#fff',color:'#000'}} onClick={()=>{if(!joined)join();S.go('challenge')}}>{joined?'Open challenge':'Join free'}</button></div>}
-export {AI_AGENTS, CHALLENGE, ChalRow, ChallengeBanner, ChallengeBoard, ChallengePage, DuelChart, PublicChallenge, chalKey, chalPath, challengeBoard, challengeWeek, fmtLeft, fmtPT, pacOff, selfWeek, simField, useChallengeJoined, useNow, weekStart};
+
+// Weekly reload: each sprint week starts with $5,000 of play money. The old balance does not carry over. Claim it when the countdown ends.
+const GEMS_PER_LEVEL=10;
+function ReloadCard({demo}){const S=useS();const now=useNow(1000);const wk=challengeWeek(now);const left=(wk.live?wk.end:CHALLENGE.start)-now;const ready=S.claimable;const done=!ready&&S.claimedWk>0&&S.claimedWk===S.wkN;
+  return <div className="card flat row wrap" style={{gap:14}} aria-label="Weekly reload"><span className={'tile sm '+(ready?'fuchsia':'green')}><Icon n={ready?'gift':'clock'} s={20}/></span>
+    <div className="col sp" style={{gap:2,minWidth:200}}>{ready?<b>Sprint {S.wkN} reload is ready</b>:<b>Next sprint reload in <span className="num">{fmtLeft(left)}</span></b>}
+      <span className="muted" style={{fontSize:13}}>{ready?'Claim your new $5,000 in play money. Your old balance resets and does not carry over.':'Every sprint week starts with $5,000 in play money. Your balance does not carry over.'}</span></div>
+    {demo&&<button className="btn sm out" onClick={S.skipWeek} title="Prototype only: jumps ahead to the next sprint so you can try the claim">Next sprint (demo)</button>}
+    <button className={'btn has-dot '+(ready?'pri':'out')} disabled={!ready} onClick={S.claimWeek}>{done?'Claimed':'Claim $5,000'}<RedDot on={ready} pulse/></button></div>}
+function GemsCard({u}){const S=useS();const ret=S.simRet,bi=leagueOf(ret),nx=LEAGUES[bi+1];
+  return <div className="card flat col" style={{gap:10}} aria-label="Gems"><div className="row"><div className="muted" style={{fontSize:12,fontWeight:600}}>Gems</div><span className="sp"/>{S.gemNew&&<span className="tag pos">New</span>}</div>
+    <div className="row" style={{gap:12}}><span className="tile sm fuchsia" style={{width:48,height:48,borderRadius:14}}><GemIco s={30}/></span><div className="col" style={{gap:0}}><span data-n="j" style={{fontSize:28,fontWeight:700,lineHeight:1.1}}>{S.gems}</span><span className="muted" style={{fontSize:12}}>{S.gems===1?'gem':'gems'}</span></div></div>
+    <div className="muted" style={{fontSize:12}}>{nx?'Reach '+nx.n+' to earn '+GEMS_PER_LEVEL+' more gems. Each league level-up pays '+GEMS_PER_LEVEL+'.':'Top league reached. Every level-up paid '+GEMS_PER_LEVEL+' gems.'}</div></div>}
+export {AI_AGENTS, CHALLENGE, ChalRow, ChallengeBanner, ChallengeBoard, ChallengePage, DuelChart, GEMS_PER_LEVEL, GemsCard, PublicChallenge, ReloadCard, chalKey, chalPath, challengeBoard, challengeWeek, fmtLeft, fmtPT, pacOff, selfWeek, simField, useChallengeJoined, useNow, weekStart};
