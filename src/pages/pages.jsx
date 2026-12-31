@@ -309,7 +309,18 @@ function Profile(){const S=useS();const {route,me,setMe,go,premium,copied,startC
 const streakBonus=n=>n>=30?2:n>=7?1:0;
 function leagueFor(u,self,simRet){const base=leagueOf(self?simRet:u.ret);return Math.min(LEAGUES.length-1,base+streakBonus(streakFor(u,self).n))}
 function streakFor(u,self){if(self)return AUTH.live?{n:u.streak||0,best:u.best||0}:{n:12,best:31};const r=mulberry((u.rank||1)*13);const n=Math.round(4+r()*60);return {n,best:n+Math.round(r()*40)}}
-function LeagueBadge({i,s=40}){const l=LEAGUES[i];return <span aria-hidden="true" style={{width:s,height:s,borderRadius:s/2.6,display:'inline-flex',alignItems:'center',justifyContent:'center',flex:'none',color:l.col,background:'color-mix(in srgb,'+l.col+' 16%,transparent)',border:'1px solid color-mix(in srgb,'+l.col+' 40%,transparent)'}}><Icon n={l.ic} s={s*.55} sw={1.7}/></span>}
+// League icons: each league has its own shape (leaf, shield with 1 chevron, shield with 2 chevrons, shield with a star, hexagon, gem) so they read without colour. Tinted fill in the league colour.
+const LG_SHIELD='M12 2.5 L19.5 5.5 V11.5 C19.5 16.5 16.2 20 12 21.5 C7.8 20 4.5 16.5 4.5 11.5 V5.5 Z';
+function LeagueBadge({i,s=40}){const l=LEAGUES[i],c=l.col,k=l.k,tint={fill:c,fillOpacity:.16,stroke:c,strokeWidth:1.7,strokeLinejoin:'round',strokeLinecap:'round'},ln={fill:'none',stroke:c,strokeWidth:1.7,strokeLinejoin:'round',strokeLinecap:'round'};
+  return <svg aria-hidden="true" width={s} height={s} viewBox="0 0 24 24" style={{flex:'none',display:'inline-block'}}>
+    {k==='green'&&<><path d="M5 19 C5 10 10 5 19 5 C19 14 14 19 5 19 Z" {...tint}/><path d="M5 19 L14 10" {...ln}/></>}
+    {(k==='bronze'||k==='silver'||k==='gold')&&<path d={LG_SHIELD} {...tint}/>}
+    {k==='bronze'&&<path d="M8.5 11.5 L12 14.5 L15.5 11.5" {...ln}/>}
+    {k==='silver'&&<path d="M8.5 9.5 L12 12.5 L15.5 9.5 M8.5 13.5 L12 16.5 L15.5 13.5" {...ln}/>}
+    {k==='gold'&&<polygon points="12,7.4 13.2,10.3 16.4,10.5 13.9,12.5 14.8,15.6 12,13.9 9.2,15.6 10.1,12.5 7.6,10.5 10.8,10.3" fill={c} stroke={c} strokeWidth=".8" strokeLinejoin="round"/>}
+    {k==='iridium'&&<><path d="M12 2.5 L20 7.25 V16.75 L12 21.5 L4 16.75 V7.25 Z" {...tint}/><path d="M12 8 L15.5 10 V14 L12 16 L8.5 14 V10 Z" fill={c} stroke={c} strokeWidth="1" strokeLinejoin="round"/></>}
+    {k==='diamond'&&<><path d="M7 4 H17 L21.5 9.5 L12 21 L2.5 9.5 Z" {...tint}/><path d="M2.5 9.5 H21.5 M9.5 4 L8 9.5 L12 21 M14.5 4 L16 9.5 L12 21" {...ln} strokeWidth="1.3"/></>}
+  </svg>}
 const REF_DEMO=[['kelly_carry',2],['peter_pivot',5],['ali_arb',9]];   // sample rows for the prototype with no database
 function ReferralCard(){const S=useS();const {me,toast}=S;const [rows,setRows]=useState(null);
   const code=me.ref||(AUTH.live?'':String(me.handle||'stockr').replace(/[^a-z0-9]/gi,'').toLowerCase().slice(0,6).padEnd(6,'x'));
@@ -359,4 +370,4 @@ function Premium({ctx}){const {premium,setPremium,toast,closeModal,me}=useS();
     {confirm&&<div className="col" style={{gap:16}}><div className="card flat col" style={{gap:10}}><b>Confirm your trial</b><div className="kv"><span>Plan</span><b>Stockr Premium · {bill}</b><span>Due today</span><b className="num">$0.00</b><span>Trial ends</span><span>{trialEnd}</span><span>Then</span><span className="num">{price}</span></div></div>
       <ul className="col muted" style={{gap:6,fontSize:13,listStyle:'none',padding:0}}>{[AUTH.live?'Secure checkout by Stripe':'No card needed in this prototype','We email you 3 days before the trial ends','Cancel anytime in Settings and keep Free'].map(t=><li key={t} className="feat"><Icon n="check" s={14} sw={2.5}/>{t}</li>)}</ul>
       <div className="row"><button className="btn out" onClick={()=>setConfirm(false)}>Back</button><button className="btn pri lg sp" onClick={()=>setPay(true)}>Add payment</button></div></div>}</div>}
-export {CopyTradeForm, FactsCard, FillsTable, GuestBar, HistoryTab, HomePanel, Hub, ImportTrades, LeagueBadge, MarketClock, Markets, MiniTable, OrderBook, OrderTicket, OrdersPanel, PlayMoney, PlayPromo, Portfolio, Premium, Profile, ProfileExtras, QuoteStrip, REF_DEMO, ReferralCard, SAMPLE_CSV, TCOLS, TLABEL, Terminal, TimeSales, Trending, Watchlist, WinningTrades, applyTrades, leagueFor, mkTrade, parseCSV, r2, readTrades, streakBonus, streakFor, tickOf, useBook};
+export {CopyTradeForm, FactsCard, FillsTable, GuestBar, HistoryTab, HomePanel, Hub, ImportTrades, LG_SHIELD, LeagueBadge, MarketClock, Markets, MiniTable, OrderBook, OrderTicket, OrdersPanel, PlayMoney, PlayPromo, Portfolio, Premium, Profile, ProfileExtras, QuoteStrip, REF_DEMO, ReferralCard, SAMPLE_CSV, TCOLS, TLABEL, Terminal, TimeSales, Trending, Watchlist, WinningTrades, applyTrades, leagueFor, mkTrade, parseCSV, r2, readTrades, streakBonus, streakFor, tickOf, useBook};
