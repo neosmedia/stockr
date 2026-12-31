@@ -8,8 +8,8 @@ import {LegalPage} from './components/legal';
 import {PublicCompany, ROUTES, metaFor, parsePath, pushPath, setPageMeta} from './components/routes';
 import {SHIELD} from './components/shield';
 import {Footer} from './components/advertise';
-import {HomePanel, Hub, Markets, Portfolio, Premium, Profile, Terminal, Trending, Watchlist, applyTrades} from './pages/pages';
-import {Modals, ScreensMenu, Settings, Sidebar, Tape, TopBar} from './components/shell';
+import {GuestBar, HomePanel, Hub, Markets, Portfolio, Premium, Profile, Terminal, Trending, Watchlist, applyTrades} from './pages/pages';
+import {Modals, ScreensMenu, Settings, Sidebar, Tape, TopBar, up} from './components/shell';
 import {AUTH, blankMe, rowToMe} from './lib/auth';
 import {Onboarding} from './pages/onboarding';
 function App(){
@@ -35,7 +35,8 @@ function App(){
       AUTH.touchStreak().then(t=>t&&setMe(m=>({...m,streak:t.streak,best:t.best})));setStage('app');setRoute({page:'home'})}else{setMe(rowToMe(p,ss.user));const back=/checkout=success/.test(location.search)&&p&&p.handle;if(back){history.replaceState(null,'',location.pathname);setPremium(true)}setOnbStep(back?4:1);setStage('onb')}   // returning from Stripe mid-onboarding lands on the last step
     setBooting(false)};
   useEffect(()=>{if(!AUTH.live)return;routeAuth();return AUTH.onSignedOut(()=>{setMe(blankMe());setPremium(false);setOnbStep(0);setStage('onb')})},[]);
-  const logout=async()=>{await AUTH.signOut();setMe(blankMe());setPremium(false);setOnbStep(0);setStage('onb')};
+  const [guest,setGuest]=useState(false);
+  const logout=async()=>{await AUTH.signOut();setGuest(false);setMe(blankMe());setPremium(false);setOnbStep(0);setStage('onb')};
   const [route,setRoute]=useState({page:'home'});const [mode,setMode]=useState('agent');const [dock,setDock]=useState(false);const [collapsed,setCollapsed]=useState(false);
   const [sub,setSub]=useState('Stocks');const [hubTab,setHubTab]=useState('Feed');
   const [watch,setWatch]=useState(['NVDA','MCD','ANT','SPCX']);const [fav,setFav]=useState(['MCD','NVDA','ANT','SPCX']);const [following,setFollowing]=useState(['tyler_ltd']);
@@ -90,17 +91,20 @@ function App(){
     jumpOnb:null,toast,trade,openTrade,openPremium,startCopy,confirmCopy,addPost,send,askAgent,act,openProfile,closeModal:()=>setModal(null),openSearch:()=>setModal({t:'search'}),openGift:()=>setModal({t:'gift'}),openLegal:setLegal};
   /* Screen jumper helpers: restart onboarding at any step, or leave it with a demo profile filled in */
   const demo=m=>({...m,name:m.name||'Alex Morgan',handle:m.handle||'alex_morgan',bio:m.bio||'',hue:m.hue==null?2:m.hue});
-  S.jumpOnb=n=>{setMe(demo);setModal(null);setOnbStep(n);setStage('onb')};S.setMsgs=setMsgs;S.setModal=setModal;
+  // Guest mode: the full app with a local $1,000 play-money account and no sign-up. Nothing is saved until the person signs up.
+  const enterGuest=(pg)=>{setLegalRaw(null);setPub(null);pushPath('/');setGuest(true);setMe({...demo(blankMe()),name:'Guest',handle:'guest'});setModal(null);setStage('app');
+    if(pg==='advertise'||pg==='premium'){go('home');return}const m={home:['home',{}],leaderboard:['hub',{tab:'Leaderboard'}],copy:['hub',{tab:'Leaderboard'}],hub:['hub',{tab:'Feed'}],terminal:['terminal',{sym:'NVDA'}]}[pg]||[pg,{}];go(m[0],m[1])};
+  S.guest=guest;S.guestSignup=()=>{setGuest(false);setMe(blankMe());setModal(null);setOnbStep(0);setStage('onb');nav('/')};S.jumpOnb=n=>{setMe(demo);setModal(null);setOnbStep(n);setStage('onb')};S.setMsgs=setMsgs;S.setModal=setModal;
   const goApp=fn=>{if(stage==='onb'){setMe(demo);setStage('app')}setModal(null);fn()};
   const SJ={...S,go:(...a)=>goApp(()=>go(...a)),openPremium:(...a)=>goApp(()=>openPremium(...a)),openTrade:(...a)=>goApp(()=>openTrade(...a)),openProfile:(...a)=>goApp(()=>openProfile(...a)),send:(...a)=>goApp(()=>send(...a))};
   useEffect(()=>{if(pub&&stage==='app'&&!booting){const sy=pub.sym;setPub(null);pushPath('/');if(sy)go('terminal',{sym:sy})}},[pub,stage,booting]);   // signed-in people open the Terminal, not the public page
   if(booting)return <div role="status" aria-label="Loading" style={{display:'grid',placeItems:'center',minHeight:'100vh'}}><Wordmark size={34}/></div>;
-  if(legal)return <Ctx.Provider value={S}><LegalPage doc={legal} setDoc={setLegal} signedIn={stage==='app'} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}} onApp={pg=>{setLegal(null);if(stage!=='app'){nav('/');return}if(pg==='advertise'){setModal({t:'advertise'});return}if(pg==='premium'){go('settings',{sec:'billing'});return}const m={leaderboard:['hub',{tab:'Leaderboard'}],copy:['hub',{tab:'Leaderboard'}],hub:['hub',{tab:'Feed'}],terminal:['terminal',{sym:'NVDA'}]}[pg]||[pg,{}];go(m[0],m[1])}}/></Ctx.Provider>;
-  if(pub&&stage!=='app')return <Ctx.Provider value={S}><PublicCompany sym={pub.sym} missing={pub.t==='missing'} nav={nav} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}}/></Ctx.Provider>;
-  if(stage==='onb')return <Ctx.Provider value={S}><Onboarding key={onbStep} setModal={setModal} start={onbStep} me={me} setMe={u=>setMe(u)} setPremium={setPremium} onAuthed={routeAuth} onDone={()=>{setMe(demo);setStage('app')}}/><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t:'none'}/>{toastMsg&&<div className="toast"><Icon n="check" s={16}/>{toastMsg}</div>}</Ctx.Provider>;
+  if(legal)return <Ctx.Provider value={S}><LegalPage doc={legal} setDoc={setLegal} signedIn={stage==='app'} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}} onApp={pg=>{setLegal(null);if(stage!=='app'){enterGuest(pg);return}if(pg==='advertise'){setModal({t:'advertise'});return}if(pg==='premium'){go('settings',{sec:'billing'});return}const m={leaderboard:['hub',{tab:'Leaderboard'}],copy:['hub',{tab:'Leaderboard'}],hub:['hub',{tab:'Feed'}],terminal:['terminal',{sym:'NVDA'}]}[pg]||[pg,{}];go(m[0],m[1])}}/></Ctx.Provider>;
+  if(pub&&stage!=='app')return <Ctx.Provider value={S}><PublicCompany sym={pub.sym} missing={pub.t==='missing'} nav={nav} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}} onApp={enterGuest}/></Ctx.Provider>;
+  if(stage==='onb')return <Ctx.Provider value={S}><Onboarding key={onbStep} onGuest={()=>enterGuest('home')} setModal={setModal} start={onbStep} me={me} setMe={u=>setMe(u)} setPremium={setPremium} onAuthed={routeAuth} onDone={()=>{setMe(demo);setStage('app')}}/><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t:'none'}/>{toastMsg&&<div className="toast"><Icon n="check" s={16}/>{toastMsg}</div>}</Ctx.Provider>;
   const pg=route.page;const ctxSym=pg==='terminal'?(route.sym||'MCD'):null;
   const Page=pg==='home'?HomePanel:pg==='markets'?Markets:pg==='terminal'?Terminal:pg==='watchlist'?Watchlist:pg==='portfolio'?Portfolio:pg==='trending'?Trending:pg==='hub'?Hub:pg==='profile'?Profile:pg==='settings'?Settings:HomePanel;
-  return <Ctx.Provider value={S}><div className={'app'+(collapsed?' col':'')}><Sidebar/><div className="main"><TopBar/><Tape/><div className="body">
+  return <Ctx.Provider value={S}><div className={'app'+(collapsed?' col':'')}><Sidebar/><div className="main"><TopBar/>{guest&&<GuestBar/>}<Tape/><div className="body">
     {mode==='agent'?<Chat full/>:<><main className="page" id="main"><Page key={pg+(route.sym||route.user||'')}/></main>{dock&&<aside className="dock" aria-label="Stockr Agent"><div className="row" style={{padding:'12px 16px',borderBottom:'1px solid var(--line)'}}><span className="logo sm"><Icon n="spark" s={12}/></span><b className="sp">Stockr Agent</b><button className="ib sm" onClick={()=>setMsgs([])} aria-label="New chat" title="New chat"><Icon n="plus" s={16}/></button><button className="ib sm" onClick={()=>setDock(false)} aria-label="Close"><Icon n="x" s={16}/></button></div><Chat ctxSym={ctxSym}/></aside>}</>}
     </div><Footer/></div><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t+(modal.sym||modal.handle||''):'none'}/>{toastMsg&&<div className="toast"><Icon n="check" s={16}/>{toastMsg}</div>}</div></Ctx.Provider>}
 export {App};
