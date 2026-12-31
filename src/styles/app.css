@@ -598,3 +598,6 @@ h1 .caret{transition:opacity .45s ease}h1 .caret.done{animation:none;opacity:0}
 .guestbtn{flex-direction:column;gap:2px;height:auto;padding:12px 16px}
 @media (max-width:720px){.guestbar{padding:10px 14px;font-size:13px}}
 .onb .brand h1 .l2{color:#8f8f8f}
+.playpromo{display:flex;gap:10px;align-items:flex-start;margin-top:4px;padding:12px 14px;border:1px solid #333;border-radius:12px;background:#111;color:#d6d6d6;font-size:14px;line-height:1.4;max-width:420px}.playpromo b{color:#fff}.playpromo svg{margin-top:2px;flex:none}
+.playcard{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--bg2,rgba(127,127,127,.08))}.playcard .pc-i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--fg);color:var(--bg)}.playcard .pc-s{color:var(--fg3);font-size:14px}
+.ulink{font:inherit;font-weight:700;color:var(--fg);background:none;border:0;padding:0;cursor:pointer;text-align:left}.ulink:hover{text-decoration:underline}.ulink:focus-visible{outline:2px solid var(--fg);outline-offset:2px;border-radius:4px}

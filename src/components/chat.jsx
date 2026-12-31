@@ -84,7 +84,7 @@ function Chat({full,ctxSym}){const S=useS();const {msgs,send}=S;const end=useRef
   useEffect(()=>{end.current&&end.current.scrollIntoView({block:'end'})},[msgs]);
   const empty=msgs.length===0;const live=msgs.some(m=>m.role!=='u'&&m.phase==='think');
   if(empty&&full)return <div className="chat full"><div className="viewbar"><ViewSwitch/></div><div className="hero">
-    <div className="col" style={{alignItems:'center',gap:10}}><h1>{S.guest?'Welcome, guest':'Ready when you are'}</h1>{S.guest&&<PlayMoney/>}<p className="muted">Ask about any company on NASDAQ, NYSE, XETRA, TSE and more, any hour of the day.</p></div>
+    <div className="col" style={{alignItems:'center',gap:10}}><h1>{S.guest?'Welcome, guest':'Ready when you are'}</h1>{S.guest?<PlayMoney/>:!S.fills.length&&<PlayMoney/>}<p className="muted">Ask about any company on NASDAQ, NYSE, XETRA, TSE and more, any hour of the day.</p></div>
     <div style={{width:'100%',maxWidth:760}}><Composer onSend={send} autoFocus placeholder="Ask anything about the markets" live={live}/>
       <div className="row wrap" style={{marginTop:14,justifyContent:'center'}}>{WORKFLOWS.map(w=><button key={w.id} className="chip line" onClick={()=>send(w.p)}><Icon n={w.i} s={14}/>{w.l}</button>)}</div></div>
     <div className="sugg">{SUGG.map((s,i)=><button key={i} onClick={()=>send(s)}><span className="sp"><Inline text={s}/></span><Icon n="right" s={16}/></button>)}</div></div></div>;
