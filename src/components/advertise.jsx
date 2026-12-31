@@ -1,6 +1,6 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
 import {cleanSocial, price} from '../lib/helpers';
-import {Icon} from './icons';
+import {Busy, Icon} from './icons';
 import {useS} from '../lib/context';
 import {HumanCheck, SHIELD, useShield} from './shield';
 import {PaymentForm} from './payment';
@@ -48,5 +48,5 @@ function AdvertiseForm({close}){const {toast,me}=useS();
    <div><label className="row" style={{gap:10,alignItems:'flex-start',cursor:'pointer'}}><input type="checkbox" checked={f.ok} onChange={e=>set('ok',e.target.checked)} style={{marginTop:3}}/><span style={{fontSize:13}}>The projected price is my own estimate, not Stockr advice. It will be shown as a sponsored estimate with this label.</span></label>{er.ok&&<div className="neg" role="alert" style={{fontSize:12,marginTop:4}}>{er.ok}</div>}</div>
    {sh.Trap}<HumanCheck onChange={sh.setHuman} compact/>
    {fail&&<div className="neg" role="alert">{fail}</div>}
-   <div className="row"><span className="muted sp" style={{fontSize:12}}>$19.95 one-time. Refunded if not approved.</span><button className="btn out" onClick={close}>Cancel</button><button className="btn pri" disabled={busy} onClick={submit}>Continue to payment</button></div></div>}
+   <div className="row"><span className="muted sp" style={{fontSize:12}}>$19.95 one-time. Refunded if not approved.</span><button className="btn out" onClick={close}>Cancel</button><button className="btn pri" disabled={busy} onClick={submit}><Busy on={busy} label="Working…">Continue to payment</Busy></button></div></div>}
 export {AD_PACKS, AdvertiseForm, Footer};

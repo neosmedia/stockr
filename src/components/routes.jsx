@@ -1,7 +1,7 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
 import {COMP, FACTS, SYMS, UMAP} from '../data/data';
 import {LEAGUES, cap, dir, pct, price, rp, winningTrades} from '../lib/helpers';
-import {Avatar, CoLogo, P, Wordmark} from './icons';
+import {Avatar, CoLogo, Loader, P, Wordmark} from './icons';
 import {plan} from './chat';
 import {SiteFooter} from './legal';
 import {LeagueBadge, Profile, Terminal, leagueFor, streakFor} from '../pages/pages';
@@ -33,7 +33,7 @@ function PublicProfile({handle,nav,onSignup,onLogin,onApp}){
   const head=<header className="pub-h"><a href="/" onClick={e=>{e.preventDefault();nav('/')}} aria-label="Stockr home" style={{color:'inherit',textDecoration:'none'}}><Wordmark size={24}/></a><span className="sp"/><button className="btn sm out" onClick={onLogin}>Log in</button><button className="btn sm pri" onClick={onSignup}>Sign up free</button></header>;
   const foot=<SiteFooter nav={nav} onSignup={onSignup} onLogin={onLogin} onApp={onApp||onSignup}/>;
   const u=known||(live&&{handle:live.handle,name:live.name||'',sid:live.sid,bio:live.bio||'',hue:live.hue==null?2:live.hue,photo:live.avatar_url||'',streak:live.streak,best:live.best_streak,real:true});
-  if(!known&&live===undefined)return <div className="pub">{head}<main className="pub-b" id="main"><p className="muted">Loading profile…</p></main>{foot}</div>;
+  if(!known&&live===undefined)return <div className="pub">{head}<main className="pub-b" id="main"><p className="loading-line" role="status"><Loader/>Loading profile…</p></main>{foot}</div>;
   if(!u)return <div className="pub">{head}<main className="pub-b" id="main"><h1>Profile not found</h1><p className="muted" style={{marginTop:12}}>There is no public profile for @{handle}. The person may have made it private.</p><div className="pub-cta"><div className="col sp" style={{gap:4}}><b style={{fontSize:18}}>Claim your username</b><span className="muted">Free to join. Start with $5k in play money.</span></div><button className="btn lg pri" onClick={onSignup}>Create your free account</button></div></main>{foot}</div>;
   const li=u.real?null:leagueFor(u,false);const L=li==null?null:LEAGUES[li];const best=u.real?null:winningTrades(u)[0];const st=u.real?{n:u.streak||0,best:u.best||0}:streakFor(u,false);
   const stats=u.real?[['Stockr ID',u.sid],['Current streak',st.n+' day'+(st.n===1?'':'s')],['Best streak',st.best+' day'+(st.best===1?'':'s')]]:[['Rank','#'+u.rank],['League',L.n],['Return',rp(u.ret)],['Win rate',u.win+'%'],['Best trade',best?rp(best.plPct)+' '+best.sym:'None yet'],['Risk',u.risk+'/10'],['Followers',u.fol.toLocaleString()],['Copiers',u.cop.toLocaleString()],['Streak',st.n+' days'],['Stockr ID',u.sid]];

@@ -1,7 +1,7 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
 import {COMP, FACTS, FILES, FX, HANDLES, INDICES, NEWS, REPORTS, SYM, SYMS, TOP100, UMAP, USERS} from '../data/data';
 import {LEAGUES, cap, dv, findSyms, fmt, leagueOf, pct, pe1, price, ret1y, rp, usd, winningTrades} from '../lib/helpers';
-import {Avatar, CoLogo, Dots, Icon, P} from './icons';
+import {Avatar, CoLogo, Icon, Loader, P} from './icons';
 import {useS} from '../lib/context';
 import {ChartCard} from './ui';
 import {CHALLENGE, challengeWeek, fmtLeft} from './challenge';
@@ -38,8 +38,8 @@ function AiMsg({m,onFollow}){const [open,setOpen]=useState(true);const think=m.p
   const done=m.shown>=m.blocks.length&&m.phase==='write';
   return <div className="msg"><div className="ai">
     <div className="aihd"><span className="logo sm"><Icon n="spark" s={12}/></span>Stockr Agent</div>
-    <div className="think"><button onClick={()=>setOpen(!open)}>{think?<span className="orch"><Icon n={m.stepIdx>0?'orch':'spark'} s={15}/></span>:<Icon n="check" s={15}/>}{think?<span className="thk" role="status">{m.stepIdx>0?'Orchestrating agents':'Thinking'}<Dots/></span>:`Worked for ${m.secs}s · ${m.steps.length} step${m.steps.length===1?'':'s'}`}<span className="sp"/><Icon n="down" s={15}/></button>
-      {open&&<div className="st">{m.steps.slice(0,m.stepIdx+1).map((s,i)=><div key={i}>{i<m.stepIdx||!think?<Icon n="check" s={14}/>:<span className="spin" style={{marginTop:2}}/>}<span><Inline text={s}/></span></div>)}</div>}</div>
+    <div className="think"><button onClick={()=>setOpen(!open)}>{think?<Loader s={16} cls="pos"/>:<Icon n="check" s={15}/>}{think?<span className="thk" role="status"><span className="shim">{m.stepIdx>0?'Orchestrating agents':'Thinking'}</span></span>:`Worked for ${m.secs}s · ${m.steps.length} step${m.steps.length===1?'':'s'}`}<span className="sp"/><Icon n="down" s={15}/></button>
+      {open&&<div className="st">{m.steps.slice(0,m.stepIdx+1).map((s,i)=><div key={i}>{i<m.stepIdx||!think?<Icon n="check" s={14}/>:<Loader s={14}/>}<span><Inline text={s}/></span></div>)}</div>}</div>
     {m.blocks.slice(0,m.shown).map((b,i)=><div key={i} className="blk"><Block b={b} fresh={m.fresh}/></div>)}
     {done&&<div className="row blk" style={{gap:2,color:'var(--fg3)'}}><button className="ib sm" title="Copy"><Icon n="copy" s={15}/></button><button className="ib sm" title="Helpful"><Icon n="heart" s={15}/></button><button className="ib sm" title="Regenerate" onClick={()=>onFollow(m.prompt)}><Icon n="refresh" s={15}/></button></div>}
     {done&&m.follow&&<div className="follow blk">{m.follow.map((f,i)=><button key={i} onClick={()=>onFollow(f)}><Icon n="right" s={16}/><span><Inline text={f}/></span></button>)}</div>}

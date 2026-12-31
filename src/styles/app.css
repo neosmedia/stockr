@@ -20,7 +20,7 @@ h3{font-size:14px;font-weight:600}
 .btn.out{background:transparent;box-shadow:inset 0 0 0 1px var(--line2)}.btn.out:hover{background:var(--bg3)}
 .btn.sm{height:32px;padding:0 14px;font-size:13px}.btn.xs{height:26px;padding:0 10px;font-size:12px}
 .btn.buy{background:var(--pos);color:var(--onpos)}.btn.sell{background:var(--neg);color:var(--onneg)}
-.btn.lg{height:52px;font-size:16px;padding:0 24px}.btn.block{width:100%}
+.btn.lg{height:44px;font-size:15px;padding:0 20px}.btn.block{width:100%}
 .btn[disabled]{opacity:.4;pointer-events:none}
 .ib{width:40px;height:40px;border-radius:999px;display:grid;place-items:center;transition:background .12s}.ib:hover{background:var(--bg3)}
 .ib.sm{width:32px;height:32px}
@@ -297,7 +297,7 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 .stepname{font-size:12px;font-weight:600;color:var(--fg3);white-space:nowrap}
 .feat{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--fg2)}
 .prog{display:flex;gap:6px}.prog i{flex:1;height:4px;border-radius:9px;background:var(--bg3)}.prog i.on{background:var(--fg)}
-.sso{height:52px;border-radius:8px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line2);display:flex;align-items:center;justify-content:center;gap:12px;font-weight:600;width:100%}.sso:hover{background:var(--bg2)}
+.sso{height:46px;border-radius:8px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line2);display:flex;align-items:center;justify-content:center;gap:12px;font-weight:600;width:100%}.sso:hover{background:var(--bg2)}
 .sso.blk2{background:var(--fg);color:var(--bg);box-shadow:none}.sso.blk2:hover{opacity:.88}
 .opt{border:1px solid var(--line);border-radius:12px;padding:16px;text-align:left;width:100%;display:flex;gap:12px;align-items:flex-start}
 .opt.on{border-color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
@@ -502,7 +502,7 @@ h1 .caret{display:inline-block;width:3px;height:.86em;margin-left:5px;vertical-a
 }
 
 /* SSO buttons: secondary pill buttons, same shape and height as the primary Continue button */
-.sso{border-radius:999px;height:52px;font-size:16px;background:var(--bg);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line2);transition:background .15s,box-shadow .15s}
+.sso{border-radius:999px;height:46px;font-size:15px;background:var(--bg);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line2);transition:background .15s,box-shadow .15s}
 .sso:hover{background:var(--bg2);box-shadow:inset 0 0 0 1px var(--fg3);opacity:1}
 .sso:active{background:var(--bg3)}
 .sso:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
@@ -603,9 +603,56 @@ h1 .caret{transition:opacity .45s ease}h1 .caret.done{animation:none;opacity:0}
 .ulink{font:inherit;font-weight:700;color:var(--fg);background:none;border:0;padding:0;cursor:pointer;text-align:left}.ulink:hover{text-decoration:underline}.ulink:focus-visible{outline:2px solid var(--fg);outline-offset:2px;border-radius:4px}
 .refbox{flex:1;min-width:200px;padding:0 14px;height:44px;display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 
-.chal-hero{background:radial-gradient(120% 80% at 0% 0%,#14211a 0%,#000 55%);color:#fff;border-radius:12px;padding:clamp(22px,4vw,40px)}.chal-hero .muted{color:#a3a3a3}
+.chal-hero{background:radial-gradient(120% 80% at 0% 0%,#14211a 0%,#000 55%);color:#fff;border-radius:12px;padding:clamp(18px,3vw,26px)}.chal-hero .muted{color:#a3a3a3}
 .chal-bar{height:8px;border-radius:4px;background:#2a2a2a;overflow:hidden}.chal-bar i{display:block;height:100%;background:#fff}
 .duel{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:stretch}.duel-c{background:var(--bg2);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:6px;box-shadow:inset 0 0 0 1px transparent}.duel-c.lead{box-shadow:inset 0 0 0 2px var(--fg)}.duel-vs{align-self:center;font-weight:700;color:var(--fg3);font-size:14px}
 @media(max-width:700px){.duel{grid-template-columns:1fr}.duel-vs{display:none}}
 .chal-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.chal-row:last-child{border-bottom:0}.chal-row.me{background:var(--bg2);margin:0 -16px;padding:10px 16px;border-radius:8px}
 .chal-banner{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:radial-gradient(120% 140% at 0% 0%,#14211a 0%,#000 60%);color:#fff;border-radius:12px;padding:16px 18px;margin-bottom:16px}.chal-i{width:40px;height:40px;border-radius:50%;background:#1c1c1c;display:grid;place-items:center;flex:none}
+/* ===== STOCKR DESIGN SYSTEM v1 · tokens, motion, loaders. Reference: Uber Base (4px grid, go big, embrace black). See DESIGN-SYSTEM.md ===== */
+:root{--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;--sp-8:32px;--sp-12:48px;
+--r-sm:8px;--r-md:12px;--r-lg:16px;--r-pill:999px;
+--sh-1:0 1px 2px rgba(0,0,0,.06);--sh-2:0 4px 16px rgba(0,0,0,.10);--sh-3:0 12px 40px rgba(0,0,0,.18);
+--dur-fast:120ms;--dur-base:200ms;--dur-slow:320ms;--ease:cubic-bezier(.2,0,0,1);--ease-out:cubic-bezier(.16,1,.3,1);--ease-in:cubic-bezier(.4,0,1,1)}
+:root[data-theme="dark"]{--sh-1:0 1px 2px rgba(0,0,0,.5);--sh-2:0 4px 16px rgba(0,0,0,.55);--sh-3:0 12px 40px rgba(0,0,0,.7)}
+@keyframes ldr-pulse{0%,100%{opacity:.18;transform:scaleY(.72)}40%{opacity:1;transform:scaleY(1)}}
+@keyframes ldr-turn{to{transform:rotate(360deg)}}
+@keyframes shim-sweep{from{background-position:120% 0}to{background-position:-120% 0}}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes sk{to{background-position:-200% 0}}
+/* Loader: an eight-ray spark that breathes while it turns. Inherits colour. */
+.ldr{--s:16px;position:relative;display:inline-block;width:var(--s);height:var(--s);flex:none;vertical-align:middle;color:inherit;animation:ldr-turn 2.4s linear infinite}
+.ldr i{position:absolute;left:calc(50% - var(--s)*.055);top:0;width:calc(var(--s)*.11);height:50%;border-radius:99px;background:currentColor;transform-origin:50% 100%;animation:ldr-pulse 1.2s var(--ease) infinite}
+.ldr i:nth-child(1){transform:rotate(0)}.ldr i:nth-child(2){transform:rotate(45deg);animation-delay:.15s}
+.ldr i:nth-child(3){transform:rotate(90deg);animation-delay:.3s}.ldr i:nth-child(4){transform:rotate(135deg);animation-delay:.45s}
+.ldr i:nth-child(5){transform:rotate(180deg);animation-delay:.6s}.ldr i:nth-child(6){transform:rotate(225deg);animation-delay:.75s}
+.ldr i:nth-child(7){transform:rotate(270deg);animation-delay:.9s}.ldr i:nth-child(8){transform:rotate(315deg);animation-delay:1.05s}
+.ldr.pos{color:var(--pos)}
+/* Shimmer text: a soft highlight sweeps across the word, as in Claude and Grok */
+.shim{background:linear-gradient(100deg,var(--fg3) 30%,var(--fg) 50%,var(--fg3) 70%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:shim-sweep 1.8s linear infinite}
+.btn.pri .shim,.btn.buy .shim,.btn.sell .shim{background:none;-webkit-text-fill-color:currentColor;animation:none}
+/* Busy buttons: keep their width, show the loader, block repeat clicks */
+.btn.busy,.btn[aria-busy="true"]{pointer-events:none;cursor:progress}
+.btn[disabled].busy{opacity:.85}
+.skel{border-radius:var(--r-sm);background:linear-gradient(90deg,var(--bg3) 25%,var(--bg2) 50%,var(--bg3) 75%);background-size:200% 100%;animation:sk 1.4s linear infinite;min-height:12px}
+.loading-line{display:flex;align-items:center;gap:var(--sp-2);color:var(--fg3);font-size:14px}
+/* Entrance: page blocks rise in a short stagger; one pass per page, no loops */
+.page>.in-page{animation:none}
+.page>.in-page>*{animation:enter var(--dur-slow) var(--ease-out) both}
+.page>.in-page>*:nth-child(2){animation-delay:40ms}.page>.in-page>*:nth-child(3){animation-delay:80ms}.page>.in-page>*:nth-child(4){animation-delay:120ms}.page>.in-page>*:nth-child(n+5){animation-delay:160ms}
+.page>.in-page .grid>.card,.page>.in-page .cards>.card{animation:enter var(--dur-slow) var(--ease-out) both}
+.page>.in-page .grid>.card:nth-child(2){animation-delay:50ms}.page>.in-page .grid>.card:nth-child(3){animation-delay:100ms}.page>.in-page .grid>.card:nth-child(4){animation-delay:150ms}
+/* Cards and rows: hover lift only where the element is clickable */
+.card{transition:border-color var(--dur-base) var(--ease),box-shadow var(--dur-base) var(--ease),transform var(--dur-base) var(--ease)}
+.card[role="button"],a.card,button.card,.card.click{cursor:pointer}
+.card[role="button"]:hover,a.card:hover,button.card:hover,.card.click:hover{border-color:var(--line2);box-shadow:var(--sh-2);transform:translateY(-2px)}
+.card[role="button"]:active,a.card:active,button.card:active,.card.click:active{transform:none;box-shadow:var(--sh-1)}
+.tbl tbody tr{transition:background var(--dur-fast) var(--ease)}
+.nav{transition:background var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease)}
+/* Overlays: scrim fades, modal and toast ease in from the edge they belong to */
+.scrim{animation:fade var(--dur-base) var(--ease) both}
+.modal{animation:rise var(--dur-base) var(--ease-out) both}
+.toast{animation:toastin var(--dur-base) var(--ease-out) both}
+@keyframes toastin{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+.btn{transition:background var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease),box-shadow var(--dur-fast) var(--ease),opacity var(--dur-fast) var(--ease)}
+@media (prefers-reduced-motion:reduce){.ldr i{animation:none;opacity:.7}.ldr{animation:none}.shim{animation:none;background:none;-webkit-text-fill-color:currentColor}.skel{animation:none}}
