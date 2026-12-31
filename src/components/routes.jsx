@@ -54,7 +54,7 @@ function PublicCompany({sym,nav,onSignup,onLogin,onApp,missing}){
   const f=FACTS[sym]||[];const rel=SYMS.filter(x=>x!==sym&&COMP[x].sector===c.sector).slice(0,8);const more=SYMS.filter(x=>x!==sym&&!rel.includes(x));
   const Y=c.ipo?null:c.Y.slice(-250);const up=Y?Y[Y.length-1]>=Y[0]:true;
   const W=900,H=220,mn=Y?Math.min(...Y):0,mx=Y?Math.max(...Y):1,sp=(mx-mn)||1;const pts=Y?Y.map((v,i)=>(i/(Y.length-1)*W).toFixed(1)+','+(H-4-(v-mn)/sp*(H-8)).toFixed(1)).join(' '):'';
-  const stats=[['Exchange',c.ex],['Sector',c.sector],['Currency',c.ccy],['Market cap',c.mcap?cap(c.mcap):null],['P/E',c.pe?c.pe.toFixed(1):null],['Dividend yield',c.div?c.div.toFixed(2)+'%':null],['2026 change',c.ytd==null?null:pct(c.ytd)]].filter(x=>x[1]);
+  const stats=[['Exchange',c.ex],['Sector',c.sector],['Currency',c.ccy],[c.etf?'AUM':'Market cap',c.mcap?cap(c.mcap):null],['P/E',c.pe?c.pe.toFixed(1):null],['Dividend yield',c.div?c.div.toFixed(2)+'%':null],['2026 change',c.ytd==null?null:pct(c.ytd)]].filter(x=>x[1]);
   const about=[['Website',f[0]&&<a href={f[0]} target="_blank" rel="noopener noreferrer nofollow">{String(f[0]).replace(/^https:\/\/(www\.)?/,'')}</a>],['Founded',f[1]],['Headquarters',f[2]],['Employees',f[3]&&Number(f[3]).toLocaleString()],['Industry',f[4]],['Leadership',c.ceo&&c.ceo+', CEO']].filter(x=>x[1]);
   return <div className="pub">{head}<main className="pub-b" id="main">
     <div className="row" style={{gap:16,alignItems:'center'}}><CoLogo c={c} cls="lg"/><div className="col" style={{gap:4}}><h1>{c.name} ({sym})</h1><p className="muted">{c.ex}:{sym} · {c.sector} · {c.ccy}</p></div></div>

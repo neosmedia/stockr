@@ -3,7 +3,7 @@
 Reference: Uber Base (typography, color, grid, motion, content). Colors and component shapes follow the Base screenshots. Principles: go big, embrace black, 4px baseline, color means something.
 
 ## Color
-Sampled from the Uber Base color page (screenshots, Dec 31). Five hues, each with light, mid and dark. Mostly black and white; green and red only mean price direction.
+Sampled from the Uber Base color page (screenshots, Dec 31). Seven hues (five sampled from Base, purple and fuchsia added by us in the same light, mid and dark pattern). Mostly black and white; green and red only mean price direction.
 
 | Hue | Light | Mid | Dark |
 |---|---|---|---|
@@ -12,8 +12,10 @@ Sampled from the Uber Base color page (screenshots, Dec 31). Five hues, each wit
 | Yellow | #DEC64A | #A28E2D | #514512 |
 | Orange | #F5BC8C | #C77B30 | #653610 |
 | Red | #F2B0A0 | #E95C41 | #782213 |
+| Purple | #D5BFF5 | #8B4FD6 | #3F1D70 |
+| Fuchsia | #F7B8E3 | #D63FA8 | #6E1757 |
 
-Derived steps (Stockr additions so small text passes 4.5:1 on white): green text `--green-t` #2E7D44, red text `--red-t` #B93A22, blue text `--blue-t` #2A62C9, orange text `--orange-t` #9A5A1B. Tints for badges: `--green-bg` #E6F7E9, `--red-bg` #FBEAE6, `--blue-bg` #E8F0FD, `--orange-bg` #FDF0E3. Dark-mode tints: `--green-bgd` #17361D, `--red-bgd` #3F150C, `--blue-bgd` #12264B, `--orange-bgd` #2A1A0A.
+Derived steps (Stockr additions so small text passes 4.5:1 on white): green text `--green-t` #2E7D44, red text `--red-t` #B93A22, blue text `--blue-t` #2A62C9, orange text `--orange-t` #9A5A1B, purple text `--purple-t` #6B38B8, fuchsia text `--fuchsia-t` #B02A86. Tints for badges: `--green-bg` #E6F7E9, `--red-bg` #FBEAE6, `--blue-bg` #E8F0FD, `--orange-bg` #FDF0E3, `--purple-bg` #F1EAFC, `--fuchsia-bg` #FCE9F5. Dark-mode tints: `--green-bgd` #17361D, `--red-bgd` #3F150C, `--blue-bgd` #12264B, `--orange-bgd` #2A1A0A, `--purple-bgd` #2A1850, `--fuchsia-bgd` #3F1030.
 
 Neutrals: mono100 to mono1000 (#FFF #F7F7F7 #F0F0F0 #E5E5E5 #CCC #B3B3B3 #999 #666 #333 #000). Light borders #DEDEDE. Dark page #111111, raised #1B1B1B and #282828, borders #2E2E2E and #3A3A3A. Tiles use #FAFAFA on dark. Pure black is kept for hero panels and primary buttons.
 
@@ -30,11 +32,11 @@ Neutrals: mono100 to mono1000 (#FFF #F7F7F7 #F0F0F0 #E5E5E5 #CCC #B3B3B3 #999 #6
 
 Icon tiles (deep tint with a bright glyph, `.tile.red|blue|orange|purple|green|yellow`): red #29131E / #D23B20, blue #121C2F / #469398, orange #261810 / #B56D27, purple #21152E / #771EBF, green #152014 / #52691E, yellow #221C09 / #C9B13E.
 
-Charts use green, blue, purple #771EBF, orange and grey in that order. The color-blind palette swaps green and red for blue and orange (Settings).
+Charts use green, blue, purple #8B4FD6, orange and grey in that order. The color-blind palette swaps green and red for blue and orange (Settings).
 
 ## Where the colors are used
-- Tinted tiles (`.tile.red|orange|yellow|green|blue|purple|pink`, `.sm` for 40px): pale tint with a deep glyph in light mode, deep tint with a bright glyph in dark mode. Used on empty states (blue), file cards (blue), the play-money and challenge banners (green), Referrals (purple).
-- League badges sit on a tint of their own color when shown large (`<LeagueBadge tile/>`). Green is a leaf with a stepped edge. League colors: Green #53AD68, Bronze #C77B30, Silver grey, Gold amber, Iridium #8B4FD6, Diamond #4A86EE.
+- Tinted tiles (`.tile.red|orange|yellow|green|blue|purple|fuchsia`, `.sm` for 40px): pale tint with a deep glyph in light mode, deep tint with a bright glyph in dark mode. Used on empty states (blue), file cards (blue), the play-money and challenge banners (green), Referrals (purple).
+- League badges sit on a tint of their own color when shown large (`<LeagueBadge tile/>`). Green is a leaf with a stepped edge. League colors: Green #53AD68, Bronze #C77B30, Silver grey, Gold amber, Iridium purple #8B4FD6, Diamond #4A86EE.
 - Always give a tile a light and a dark value. Never put color on text alone.
 
 ## Shape and elevation (Base)
@@ -42,12 +44,20 @@ Charts use green, blue, purple #771EBF, orange and grey in that order. The color
 - Elevation is soft and wide: `--sh-1` 0 2 8, `--sh-2` 0 8 24, `--sh-3` 0 24 48. Cards only lift when clickable.
 - Borders are 1px light grey. Focus on inputs is a 2px black border.
 - Primary button hover goes graphite #2A2A2A (white in dark mode goes #E5E5E5), never transparent.
-- Toast: #282828, white text, 16px radius, white check in a circle, large soft shadow.
+- Toast: centered at the bottom of the page, 64px above the footer. Inverted so it stands out: black with white text in light mode, white with dark text in dark mode. 16px radius, 14px text, a check in a small circle of the opposite color, large soft shadow (a 1px light ring in dark mode). Appears for 2.6 seconds with a short slide up, never blocks clicks (`pointer-events:none`) and is announced to screen readers (`role="status"`).
 - Selection card: 16px radius, 1px border, check mark top right when chosen.
 - Dimensions: icon and label sit 8px apart inside 12px padding.
 
 ## Type
-DM Sans for UI and headlines, JetBrains Mono for tickers, prices and codes. Headlines go big and tight. Body 14 to 16px, labels 12 to 13px. Sentence case everywhere.
+DM Sans for UI and headlines. Headlines go big and tight. Body 14 to 16px, labels 12 to 13px. Sentence case everywhere.
+
+### Numbers are mono
+Every number is set in Roboto Mono with tabular figures, so columns line up and values do not jitter when they update. This covers table cells, cards and stat tiles, form values and number inputs, counts, badges, chips (1M, 3M, 1Y), tickers, prices, percentages, ranks, SIDs, dates in numeric form, timestamps, codes and OTP boxes.
+- Exception: jumbo numbers. Anything at 28px or larger (hero card figures, big stat numbers, the challenge prize) stays in DM Sans with tight tracking, because at that size the number is a headline.
+- In code: add `className="num"` (or `mono`) where you can. The app also scans the page and tags any element whose text is only a number with `data-n`, and `data-n="j"` for jumbo ones, so dynamic values are covered too. Use the `.jumbo` class to force DM Sans.
+- Mixed text (a sentence containing a number) stays DM Sans. Put the number alone in a `<span className="num">` if it needs to stand out.
+- Weight 500, letter spacing -0.01em, no slashed zero.
+- Deck: numbers use `<span class="n">`; `.big` figures and h1/h2 are exempt. Slide footers are mono.
 
 ## Space and shape
 4px grid: `--sp-1..12` = 4, 8, 12, 16, 20, 24, 32, 48. Radius: `--r-sm` 8, `--r-md` 12 (cards), `--r-lg` 16, `--r-pill` (buttons, chips). Elevation `--sh-1..3` is used only for hover and overlays.

@@ -1,6 +1,7 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
 import {AVC} from '../data/data';
 import {up} from './shell';
+import {QSTAT} from '../lib/quotes';
 const P={
 shield:'M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6z',card:'M3 6h18v12H3zM3 10h18M7 15h4',mail:'M3 5h18v14H3zM3 7l9 6 9-6',keyboard:'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10',key:'M14 8a4 4 0 1 1 1.2 2.8L11 15v2H9v2H6v-2.5l6.2-6.2A4 4 0 0 1 14 8z',phone:'M7 3h10v18H7zM11 18h2',
 home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',trend:'M3 17l6-6 4 4 8-8M15 7h6v6',terminal:'M4 17l6-6-6-6M12 19h8',
@@ -25,7 +26,10 @@ const Busy=({on,label,children})=>on?<><Loader s={16}/>{label}</>:children;
 const Icon=({n,s=18,sw=1.8,fill,color})=><svg className="ico" style={{width:s,height:s,...(color?{color}:null)}} width={s} height={s} viewBox="0 0 24 24" fill={fill||'none'} stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]}/></svg>;
 /* Wordmark: type only, no icon (Uber-style). Heavy weight, tight tracking. "S" alone is used when the sidebar is collapsed. */
 /* Relative freshness label: starts at 5 min and ticks up every minute */
-const Ago=()=>{const [m,setM]=React.useState(5);React.useEffect(()=>{const t=setInterval(()=>setM(x=>x+1),60000);return ()=>clearInterval(t)},[]);return <span>{m} mins ago</span>};
+const Ago=()=>{const [m,setM]=React.useState(5);const [,r]=React.useState(0);React.useEffect(()=>{const t=setInterval(()=>{setM(x=>x+1);r(x=>x+1)},15000);return ()=>clearInterval(t)},[]);
+  if(QSTAT.mode==='live'&&QSTAT.at){const sec=Math.max(0,Math.round((Date.now()-QSTAT.at)/1000));return <span>{sec<45?'seconds':Math.round(sec/60)+' min'} ago (live)</span>}
+  if(QSTAT.mode==='snapshot')return <span>{QSTAT.asof||'the last snapshot'} (snapshot)</span>;
+  return <span>{m} mins ago</span>};
 const Wordmark=({size=28,inv,short})=><span className="wm" style={{fontSize:size,color:inv?'#fff':'var(--fg)'}} role="img" aria-label="Stockr">{short?'S':'Stockr'}</span>;
 const CoLogo=({c,cls=''})=><span className={'logo alt '+cls}>{c.sym.replace(/[0-9]/g,'').slice(0,2)||c.sym.slice(0,2)}</span>;
 const Avatar=({u,s=36})=>{const [bad,setBad]=useState(false);const ph=u.photo&&!bad&&/^https:\/\//.test(u.photo)?u.photo:null;   // profile photo (from Google sign-in), falling back to initials

@@ -5,16 +5,16 @@ import {up} from '../components/shell';
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const price=c=>SYM[c.ccy]+fmt(c.price,c.price>=1000?0:2);
 const pct=n=>n==null?'—':(n>=0?'+':'−')+Math.abs(n).toFixed(2)+'%';
-// Leagues, lowest to highest. Everyone starts in Green with a $1,000 simulated account. The league is set by realized return on it
-// (profit and loss from closed trades, as a % of the $1,000). Returns are calculated by the server, never editable by the user.
-const SIM_START=1000;
+// Leagues, lowest to highest. Everyone starts in Green with a $5,000 simulated account. The league is set by realized return on it
+// (profit and loss from closed trades, as a % of the $5,000). Returns are calculated by the server, never editable by the user.
+const SIM_START=5000;
 const LEAGUES=[
- {k:'green',n:'Green',min:-Infinity,rng:'2% or less',ic:'lgGreen',col:'#1f9d55',note:'Where every trader starts'},
- {k:'bronze',n:'Bronze',min:3,rng:'3% to 25%',ic:'lgBronze',col:'#b5651d',note:'Learning the ropes'},
+ {k:'green',n:'Green',min:-Infinity,rng:'2% or less',ic:'lgGreen',col:'#53AD68',note:'Where every trader starts'},
+ {k:'bronze',n:'Bronze',min:3,rng:'3% to 25%',ic:'lgBronze',col:'#C77B30',note:'Learning the ropes'},
  {k:'silver',n:'Silver',min:26,rng:'26% to 50%',ic:'lgSilver',col:'#8a94a0',note:'Steady and consistent'},
  {k:'gold',n:'Gold',min:51,rng:'51% to 100%',ic:'lgGold',col:'#d99a00',note:'A trusted voice in the Hub'},
- {k:'iridium',n:'Iridium',min:101,rng:'101% to 150%',ic:'lgIridium',col:'#6c4fe0',note:'Rare, hard-earned form'},
- {k:'diamond',n:'Diamond',min:151,rng:'151% or more',ic:'lgDiamond',col:'#1b86f0',note:'The top of the ladder'}];
+ {k:'iridium',n:'Iridium',min:101,rng:'101% to 150%',ic:'lgIridium',col:'#8B4FD6',note:'Rare, hard-earned form'},
+ {k:'diamond',n:'Diamond',min:151,rng:'151% or more',ic:'lgDiamond',col:'#4A86EE',note:'The top of the ladder'}];
 const leagueOf=ret=>{let i=0;LEAGUES.forEach((l,j)=>{if((ret||0)>=l.min)i=j});return i};
 const rp=n=>(n>=0?'+':'−')+Math.abs(n).toFixed(1)+'%';
 // ---- History: one timeline of everything a trader did: buys, sells (with realized %) and rewards (streaks, league promotions, join bonus).
@@ -35,7 +35,7 @@ function historyFor(u){
     if(r()<(star?.85:.55)){const pl=r()<w?+((star?4:1)+r()*(star?36:14)).toFixed(1):-+(1+r()*(star?4:8)).toFixed(1);add(Math.max(0,ago-1-Math.floor(r()*18)),Math.floor(r()*1440),{t:'sell',sym,qty,px:+(px*(1+pl/100)).toFixed(2),plPct:pl})}}
   const st=streakFor(u,false);[7,14,30,60].forEach(m=>{if(m<=st.best)add(Math.floor(r()*80),Math.floor(r()*1440),{t:'reward',title:m+'-day streak',detail:'Streak badge earned'})});
   const lg=leagueOf(u.ret);for(let i=1;i<=lg;i++)add(Math.floor(r()*70),Math.floor(r()*1440),{t:'reward',title:'Promoted to '+LEAGUES[i].n,detail:'Return reached '+LEAGUES[i].rng.replace(' or more','+')});
-  add(95+Math.floor(r()*60),Math.floor(r()*1440),{t:'reward',title:'Joined Stockr',detail:'$1,000 simulated cash credited'});
+  add(95+Math.floor(r()*60),Math.floor(r()*1440),{t:'reward',title:'Joined Stockr',detail:'$5,000 simulated cash credited'});
   ev.sort((a,b)=>a.ago-b.ago||a.min-b.min);return HIST[u.handle]=ev}
 // Winning trades: a trader's closed trades with a gain, best first. Each has an entry and exit price so it can be copied at today's price.
 function winningTrades(u){return historyFor(u).filter(e=>e.t==='sell'&&e.plPct>0).sort((a,b)=>b.plPct-a.plPct).slice(0,5).map(e=>({...e,entry:+(e.px/(1+e.plPct/100)).toFixed(2)}))}
@@ -70,4 +70,26 @@ function findSyms(t){const out=[];const add=q=>{if(COMP[q]&&!out.includes(q))out
   (t.match(/\b[A-Za-z]{2,5}\b/g)||[]).forEach(w=>{const u=w.toUpperCase();if(COMP[u]&&(w===u||w.length>=3)&&!['IT','AI','ANT'].includes(u)||(u==='ANT'&&w==='ANT'))add(u)});
   const l=t.toLowerCase().replace(/[.,'\u2019]/g,'');const NI=NAMEIDX();Object.keys(NI).forEach(k=>{if(k.length>=4&&new RegExp('\\b'+k.replace(/[-\/\\^$*+?.()|[\]{}]/g,'\\$&')+'\\b').test(l))add(NI[k])});
   if(/\banthropic\b/i.test(t))add('ANT');return out}
-export {DAYS, HIST, LEAGUES, MON, NAMEIDX, SIM_START, SOCIALS, TODAY, _NI, cap, cleanSocial, dayLabel, dir, dv, findSyms, fmt, historyFor, labelAt, leagueOf, pct, pe1, price, rangeData, ret1y, rp, usd, winningTrades};
+
+/* Numbers are set in mono. Leaf elements whose text is a number get data-n; jumbo numbers (28px and up) get data-j and keep DM Sans. */
+const MONO_RE=/^[\s$\u20ac\u00a3\u00a5+\-\u2212\u2013~\u2248<>.,%()\d\/:xX\u00d7KMBTkmbt\u2191\u2193\u25b2\u25bc#]*\d[\s$\u20ac\u00a3\u00a5+\-\u2212\u2013~\u2248<>.,%()\d\/:xX\u00d7KMBTkmbt\u2191\u2193\u25b2\u25bc#]*$/;
+function monoScan(root){
+  if(!root||root.nodeType!==1)return;
+  const els=[root,...root.querySelectorAll('td,th,span,b,strong,div,p,small,em,i,li,a,button,label,dd,dt,output,text,tspan')];
+  for(const el of els){
+    if(el.childElementCount>0&&!(el.children.length===1&&!el.textContent.trim().replace(el.children[0].textContent,'')))continue;
+    const t=el.textContent;if(!t||t.length>24)continue;
+    const ok=MONO_RE.test(t.trim());
+    if(ok){if(!el.hasAttribute('data-n')){const fs=parseFloat(getComputedStyle(el).fontSize)||0;el.setAttribute('data-n',fs>=28?'j':'')}}
+    else if(el.hasAttribute('data-n'))el.removeAttribute('data-n');
+  }
+}
+function installMono(){
+  if(typeof MutationObserver==='undefined'||window.__monoOn)return;window.__monoOn=true;
+  const q=new Set();let raf=0;
+  const flush=()=>{raf=0;const a=[...q];q.clear();a.forEach(n=>{if(n.isConnected)monoScan(n)})};
+  const add=n=>{if(n&&n.nodeType===3)n=n.parentElement;if(n&&n.nodeType===1){q.add(n);if(!raf)raf=requestAnimationFrame(flush)}};
+  new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')add(m.target.parentElement);else m.addedNodes.forEach(add)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
+  add(document.body);
+}
+export {DAYS, HIST, LEAGUES, MON, MONO_RE, NAMEIDX, SIM_START, SOCIALS, TODAY, _NI, cap, cleanSocial, dayLabel, dir, dv, findSyms, fmt, historyFor, installMono, labelAt, leagueOf, monoScan, pct, pe1, price, rangeData, ret1y, rp, usd, winningTrades};

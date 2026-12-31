@@ -8,7 +8,8 @@ import {Sponsored} from './ui';
 import {Trending} from '../pages/pages';
 import {up} from './shell';
 import {AUTH} from '../lib/auth';
-function Footer(){const {setModal,go,openLegal}=useS();return <footer className="foot"><button className="btn xs out" onClick={()=>setModal({t:'advertise'})}><Icon n="spark" s={12}/>Advertise</button><span className="muted">Stockr · Illustrative data. Not investment advice.</span><span className="sp"/><span className="muted" style={{fontSize:12}}><button className="legal-link" onClick={()=>openLegal('terms')}>Terms</button> · <button className="legal-link" onClick={()=>openLegal('privacy')}>Privacy</button></span></footer>}
+import {QuoteStatus} from '../lib/quotes';
+function Footer(){const {setModal,go,openLegal}=useS();return <footer className="foot"><button className="btn xs out" onClick={()=>setModal({t:'advertise'})}><Icon n="spark" s={12}/>Advertise</button><span className="muted">Stockr · <QuoteStatus/>. Not investment advice.</span><span className="sp"/><span className="muted" style={{fontSize:12}}><button className="legal-link" onClick={()=>openLegal('terms')}>Terms</button> · <button className="legal-link" onClick={()=>openLegal('privacy')}>Privacy</button></span></footer>}
 const AD_PACKS=[['featured','Featured company showcase'],['promoted','Promoted profile'],['sponsored','Sponsored slot in Trending']];
 function AdvertiseForm({close}){const {toast,me}=useS();
   const [f,setF]=useState({company:'',symbol:'',price:'',target:'',website:'',linkedin:'',x:'',telegram:'',discord:'',email:me.email||'',pack:'featured',pitch:'',ok:false});

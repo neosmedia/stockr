@@ -1,8 +1,8 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
 import {COMP, POSTS, SYM, SYMS, mulberry} from './data/data';
-import {SIM_START, cap, dv, fmt, pct, pe1, price, rp, usd} from './lib/helpers';
+import {SIM_START, cap, dv, fmt, installMono, pct, pe1, price, rp, usd} from './lib/helpers';
 import {Icon, P, Wordmark} from './components/icons';
-import {Ctx} from './lib/context';
+import {Ctx, SITE} from './lib/context';
 import {Chat, plan, planSmart} from './components/chat';
 import {LegalPage} from './components/legal';
 import {PublicCompany, PublicProfile, ROUTES, metaFor, parsePath, pushPath, setPageMeta} from './components/routes';
@@ -13,7 +13,9 @@ import {GuestBar, HomePanel, Hub, Markets, Portfolio, Premium, Profile, Terminal
 import {Modals, ScreensMenu, Settings, Sidebar, Tape, TopBar, up} from './components/shell';
 import {AUTH, blankMe, rowToMe} from './lib/auth';
 import {Onboarding} from './pages/onboarding';
+import {useQuoteFeed} from './lib/quotes';
 function App(){
+  useEffect(()=>{installMono()},[]);
   const first=useRef(undefined);if(first.current===undefined)first.current=(ROUTES&&parsePath())||null;
   if(first.current&&first.current.t==='ref'){try{localStorage.setItem('stockr.ref',first.current.code)}catch(e){}try{history.replaceState(null,'','/')}catch(e){}first.current=null}   // a referral link: remember who sent them, then show the normal sign-up page   // the page the address asked for
   const [legal,setLegalRaw]=useState(first.current&&first.current.t==='legal'?first.current.doc:null);   // 'terms' | 'privacy' | null: full-page legal view over everything
@@ -44,6 +46,7 @@ function App(){
   const [watch,setWatch]=useState(['NVDA','MCD','ANT','SPCX']);const [fav,setFav]=useState(['MCD','NVDA','ANT','SPCX']);const [following,setFollowing]=useState(['tyler_ltd']);
   const [holdings,setHoldings]=useState({});const [cash,setCash]=useState(SIM_START);const [realPL,setRealPL]=useState(0);const [acct,setAcct]=useState('sim');  // $5,000 simulated account; realPL = profit and loss from closed trades, in USD
   const simRet=+(realPL/SIM_START*100).toFixed(2);const [tick,setTick]=useState(0);
+  useQuoteFeed([route&&route.sym,...watch,...fav].filter(Boolean),()=>setTick(t=>t+1));
   // Prototype only: quotes are static, so this moves every price so a demo trader can book a profit or loss. Replaced by a live feed in the MVP.
   const fastForward=()=>{SYMS.forEach(q=>{const c=COMP[q];const r=mulberry(tick*97+q.charCodeAt(0)*13+q.length)();const m=1+(r-.35)*.7;c.price=+(c.price*m).toFixed(2);c.chg=+((m-1)*100).toFixed(2)});setTick(t=>t+1);toast('Prototype: market moved forward one month')};
   const [copied,setCopied]=useState([]);const [posts,setPosts]=useState(POSTS);
@@ -77,7 +80,7 @@ function App(){
   // Agent turn: plan locally (grounded in Stockr data), animate the work steps, then stream the answer. In live mode a real LLM
   // writes the opening paragraph (AUTH.agent); if it is slow or fails we fall back to the local text, so the chat never hangs.
   const send=text=>{const lim=SHIELD.rate('chat',12,60000);if(!lim.ok){toast('You are sending messages very fast. Try again in '+lim.wait+'s');return}const id=idc.current++;const lastAi=[...msgs].reverse().find(m=>m.role==='ai'&&m.syms&&m.syms.length);
-    const p=planSmart(text,{last:lastAi&&lastAi.syms,focus:route.page==='terminal'?(route.sym||'MCD'):null,holdings,cash,simRet,name:me.name,simLeague:leagueFor(me,true,simRet),credits:me.credits,ref:me.ref?'stockr.ai/r/'+me.ref:''});const t0=Date.now();
+    const p=planSmart(text,{last:lastAi&&lastAi.syms,focus:route.page==='terminal'?(route.sym||'MCD'):null,holdings,cash,simRet,name:me.name,simLeague:leagueFor(me,true,simRet),credits:me.credits,ref:me.ref?SITE.domain+'/r/'+me.ref:''});const t0=Date.now();
     const llm=AUTH.live?Promise.race([AUTH.agent({text,history:msgs.slice(-8).map(m=>({role:m.role==='u'?'user':'assistant',text:m.role==='u'?m.text:(m.blocks.find(b=>b.t==='p')||{}).x||''})),syms:p.syms,context:agentContext(p.syms,{cash,simRet,holdings})}),new Promise(r=>setTimeout(()=>r(null),9000))]).catch(()=>null):null;
     setMsgs(m=>[...m,{id:'u'+id,role:'u',text},{id:'a'+id,role:'ai',prompt:text,steps:p.steps,blocks:p.blocks,follow:p.follow,syms:p.syms,fresh:true,stepIdx:0,shown:0,phase:'think',secs:0}]);
     const upd=f=>setMsgs(m=>m.map(x=>x.id==='a'+id?f(x):x));
@@ -106,7 +109,7 @@ function App(){
   if(pub&&stage!=='app'&&pub.t==='challenge')return <Ctx.Provider value={S}><PublicChallenge nav={nav} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}}/></Ctx.Provider>;
   if(pub&&stage!=='app'&&pub.t==='user')return <Ctx.Provider value={S}><PublicProfile handle={pub.handle} nav={nav} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}}/></Ctx.Provider>;
   if(pub&&stage!=='app')return <Ctx.Provider value={S}><PublicCompany sym={pub.sym} missing={pub.t==='missing'} nav={nav} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}}/></Ctx.Provider>;
-  if(stage==='onb')return <Ctx.Provider value={S}><Onboarding key={onbStep} setModal={setModal} start={onbStep} me={me} setMe={u=>setMe(u)} setPremium={setPremium} onAuthed={routeAuth} onDone={()=>{setMe(demo);setStage('app');if(AUTH.live)AUTH.touchStreak().then(t=>t&&setMe(m=>({...m,streak:t.streak,best:t.best})))}}/><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t:'none'}/>{toastMsg&&<div className="toast"><Icon n="check" s={16}/>{toastMsg}</div>}</Ctx.Provider>;
+  if(stage==='onb')return <Ctx.Provider value={S}><Onboarding key={onbStep} setModal={setModal} start={onbStep} me={me} setMe={u=>setMe(u)} setPremium={setPremium} onAuthed={routeAuth} onDone={()=>{setMe(demo);setStage('app');if(AUTH.live)AUTH.touchStreak().then(t=>t&&setMe(m=>({...m,streak:t.streak,best:t.best})))}}/><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t:'none'}/>{toastMsg&&<div className="toast" role="status" aria-live="polite"><Icon n="check" s={14}/>{toastMsg}</div>}</Ctx.Provider>;
   const pg=route.page;const ctxSym=pg==='terminal'?(route.sym||'MCD'):null;
   const Page=pg==='home'?HomePanel:pg==='markets'?Markets:pg==='terminal'?Terminal:pg==='watchlist'?Watchlist:pg==='portfolio'?Portfolio:pg==='trending'?Trending:pg==='hub'?Hub:pg==='profile'?Profile:pg==='settings'?Settings:pg==='challenge'?ChallengePage:HomePanel;
   return <Ctx.Provider value={S}><div className={'app'+(collapsed?' col':'')}><Sidebar/><div className="main"><TopBar/>{guest&&<GuestBar/>}<Tape/><div className="body">
