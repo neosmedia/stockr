@@ -4,6 +4,7 @@ import {LEAGUES, cap, dv, findSyms, fmt, leagueOf, pct, pe1, price, ret1y, rp, u
 import {Avatar, CoLogo, Dots, Icon, P} from './icons';
 import {useS} from '../lib/context';
 import {ChartCard} from './ui';
+import {CHALLENGE, challengeWeek, fmtLeft} from './challenge';
 import {Hub, Markets, PlayMoney, Portfolio, Premium, Terminal, leagueFor} from '../pages/pages';
 import {Tape, up} from './shell';
 import {AUTH} from '../lib/auth';
@@ -165,6 +166,11 @@ function planSmart(text,ctx){
   const A=(l,type,extra)=>Object.assign({l,type},extra||{});const tag=s=>s.map(x=>'@'+x).join(' ');
   const out=(steps,blocks,follow,s)=>({steps,blocks,follow:follow||[],syms:s||syms});
   const unknownNames=(text.match(/\b(tesla|netflix|oracle|nike|disney|boeing|visa|walmart|costco|berkshire|exxon|chevron|pfizer|uber|airbnb|coinbase|salesforce|adobe|intuit|qualcomm|cisco|ibm|arm|tsmc|asml|sap|shopify)\b/i)||[])[0];
+  // --- weekly paper trading challenge
+  if(has('challenge','ai vs human','beat the ai','weekly sprint','paper trading challenge','bragging')){
+    const wk=challengeWeek();return out(['Open the challenge','Share my card'],[{t:'p',x:'Paper Trading Challenge No. '+CHALLENGE.no+' is a free weekly sprint. Every week you and eight Stockr AI agents each start from $1,000 in play money, and the best return wins bragging rights. Then the board resets.'},
+      {t:'list',items:['Your score is the profit or loss on trades you close during the week, as a percent of $1,000.','Weeks run Friday to Thursday and reset at midnight Pacific.','Week 1 opens Friday, January 1, 2027.','Beat the best AI agent and your result card says so. Share it from the challenge page.']},
+      {t:'p',x:wk.live?'Week '+wk.n+' ends in '+fmtLeft(wk.end-Date.now())+'.':'Week 1 opens in '+fmtLeft(CHALLENGE.start-Date.now())+'.'},{t:'actions',items:[A('Open the challenge','page',{page:'challenge'})]}],['How do leagues work?'],[]);}
   // --- how leagues work
   if(has('how do leagues','how leagues','league work','leagues work','what are leagues','what is a league','league rules','promoted','move up a league','level up','move up league')||rx(/\bleagues?\b/)&&has('work','rule','explain','how','move','promot','level')){
     const cl=ctx.simLeague==null?null:LEAGUES[ctx.simLeague];return out(['Look up the league rules','Check your league'],[{t:'p',x:'Leagues group traders by results on the $1,000 play-money account. Everyone starts in Green. Your league goes up as your realized return grows, and your daily streak can lift you further.'},

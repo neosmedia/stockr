@@ -26,5 +26,6 @@ const Icon=({n,s=18,sw=1.8,fill,color})=><svg className="ico" style={{width:s,he
 const Ago=()=>{const [m,setM]=React.useState(5);React.useEffect(()=>{const t=setInterval(()=>setM(x=>x+1),60000);return ()=>clearInterval(t)},[]);return <span>{m} mins ago</span>};
 const Wordmark=({size=28,inv,short})=><span className="wm" style={{fontSize:size,color:inv?'#fff':'var(--fg)'}} role="img" aria-label="Stockr">{short?'S':'Stockr'}</span>;
 const CoLogo=({c,cls=''})=><span className={'logo alt '+cls}>{c.sym.replace(/[0-9]/g,'').slice(0,2)||c.sym.slice(0,2)}</span>;
-const Avatar=({u,s=36})=><span className="av" style={{width:s,height:s,fontSize:s*.38,background:AVC[(u.hue||0)%AVC.length]}}>{(u.name||u.handle||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()}</span>;
+const Avatar=({u,s=36})=>{const [bad,setBad]=useState(false);const ph=u.photo&&!bad&&/^https:\/\//.test(u.photo)?u.photo:null;   // profile photo (from Google sign-in), falling back to initials
+  return <span className="av" style={{width:s,height:s,fontSize:s*.38,background:AVC[(u.hue||0)%AVC.length],overflow:'hidden'}}>{ph?<img src={ph} alt="" width={s} height={s} referrerPolicy="no-referrer" onError={()=>setBad(true)} style={{width:'100%',height:'100%',objectFit:'cover',display:'block'}}/>:(u.name||u.handle||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()}</span>};
 export {Ago, Avatar, CoLogo, Dots, Icon, P, Wordmark};

@@ -1,0 +1,110 @@
+import React,{useState,useEffect,useRef,useMemo,useCallback,useContext,createContext} from 'react';
+import {UMAP, USERS, gauss, mulberry} from '../data/data';
+import {LEAGUES, pct, rp} from '../lib/helpers';
+import {Avatar, Icon, P, Wordmark} from './icons';
+import {useS} from '../lib/context';
+import {SiteFooter} from './legal';
+import {Sec} from './ui';
+import {LeagueBadge, leagueFor} from '../pages/pages';
+import {up} from './shell';
+import {AUTH} from '../lib/auth';
+// Paper Trading Challenge No. 1, 2027. Each week everyone, human or Stockr AI agent, starts again from $1,000 in play money and the best return wins bragging rights.
+// Weeks run Friday to Thursday and reset at midnight Pacific. Week 1 opens on Friday, Jan 1, 2027. Return = profit or loss on trades closed inside the week, as a percent of $1,000.
+const CHALLENGE={no:1,year:2027,start:Date.UTC(2027,0,1,8,0,0),week:7*864e5,bal:1000};
+// US Pacific offset in hours at a UTC moment (DST runs 2nd Sunday of March to 1st Sunday of November).
+function pacOff(ms){const y=new Date(ms).getUTCFullYear(),nth=(m,n)=>{const d=new Date(Date.UTC(y,m,1));return 1+(7-d.getUTCDay())%7+(n-1)*7};return ms>=Date.UTC(y,2,nth(2,2),10)&&ms<Date.UTC(y,10,nth(10,1),9)?7:8}
+// Start of week k (0 based): midnight Pacific on Friday Jan 1, 2027 plus k weeks.
+function weekStart(k){const d=new Date(Date.UTC(2027,0,1+7*k));return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),pacOff(d.getTime()+12*36e5))}
+const AI_AGENTS=[
+ {id:'momentum',name:'SI Momentum',style:'Buys the strongest 3 month trends',seed:71,mu:3.0,sd:7,all:64.2},
+ {id:'value',name:'SI Value',style:'Low P/E and strong balance sheets',seed:72,mu:1.6,sd:4,all:38.5},
+ {id:'dividend',name:'SI Dividend',style:'Steady payers, low volatility',seed:73,mu:1.0,sd:2.5,all:21.3},
+ {id:'macro',name:'SI Macro',style:'Rates, currencies and indexes',seed:74,mu:1.8,sd:5,all:45.0},
+ {id:'earnings',name:'SI Earnings',style:'Trades the days around earnings',seed:75,mu:2.4,sd:8,all:57.9},
+ {id:'contrarian',name:'SI Contrarian',style:'Buys the biggest weekly losers',seed:76,mu:1.2,sd:7,all:29.4},
+ {id:'quant',name:'SI Quant',style:'Statistical signals, small positions',seed:77,mu:2.0,sd:3.5,all:41.7},
+ {id:'index',name:'SI Index',style:'Holds the index and rarely trades',seed:78,mu:.8,sd:1.8,all:18.2}];
+function challengeWeek(now){now=now==null?Date.now():now;
+  if(now<CHALLENGE.start)return {n:0,start:CHALLENGE.start,end:CHALLENGE.start+CHALLENGE.week,frac:0,live:false};
+  let k=Math.max(0,Math.floor((now-CHALLENGE.start)/CHALLENGE.week));while(weekStart(k+1)<=now)k++;while(k>0&&weekStart(k)>now)k--;const s=weekStart(k),e=weekStart(k+1);return {n:k+1,start:s,end:e,frac:(now-s)/(e-s),live:true}}
+// A seeded return path from 0 to the week's final return, read at fraction f of the week.
+function chalPath(seed,final,vol,f){const n=14,r=mulberry(seed),w=[0];for(let i=1;i<=n;i++)w.push(w[i-1]+gauss(r)*vol);const e=w[n];const pts=w.map((v,i)=>final*i/n+(v-e*i/n));const x=Math.max(0,Math.min(1,f))*n,i=Math.min(n-1,Math.floor(x));return pts[i]+(pts[i+1]-pts[i])*(x-i)}
+// Sample field for a week: the demo traders plus the AI agents. Deterministic per week, so every week is a fresh race.
+function simField(week,f){const rows=[];
+  USERS.forEach(u=>{const r=mulberry(week*7919+u.rank*31);const fin=gauss(r)*8+1.2+(u.ret>0?1:0);rows.push({kind:'human',handle:u.handle,name:u.name,hue:u.hue,sid:u.sid,fin,ret:chalPath(week*131+u.rank,fin,Math.abs(fin)*.5+1.5,f),trades:3+Math.floor(r()*22)})});
+  AI_AGENTS.forEach(a=>{const r=mulberry(week*104729+a.seed);const fin=a.mu+gauss(r)*a.sd;rows.push({kind:'ai',id:a.id,name:a.name,style:a.style,fin,ret:chalPath(week*977+a.seed,fin,a.sd*.5+1,f),trades:6+Math.floor(r()*30)})});return rows}
+function selfWeek(S,wk){const f=(S.fills||[]).filter(x=>x.ts&&x.ts>=wk.start&&x.ts<wk.end);const pl=f.reduce((a,x)=>a+(x.pl||0),0);return {ret:pl/CHALLENGE.bal*100,trades:f.length}}
+const chalKey='stockr.challenge.'+CHALLENGE.year;
+function useChallengeJoined(){const read=()=>{try{return localStorage.getItem(chalKey)==='1'}catch(e){return false}};const [j,setJ]=useState(read);
+  useEffect(()=>{const f=()=>setJ(read());window.addEventListener('stockr-chal',f);return()=>window.removeEventListener('stockr-chal',f)},[]);
+  const join=()=>{try{localStorage.setItem(chalKey,'1')}catch(e){}window.dispatchEvent(new Event('stockr-chal'));if(AUTH.live)AUTH.joinChallenge()};return [j,join]}
+function useNow(ms){const [n,setN]=useState(Date.now());useEffect(()=>{const t=setInterval(()=>setN(Date.now()),ms||1000);return()=>clearInterval(t)},[ms]);return n}
+function fmtLeft(ms){if(ms<=0)return '0m';const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4),s=Math.floor(ms%6e4/1e3);return d?d+'d '+h+'h '+m+'m':h?h+'h '+m+'m '+s+'s':m+'m '+s+'s'}
+const fmtPT=ms=>{const d=new Date(ms-pacOff(ms)*36e5),h=d.getUTCHours();return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()]+', '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]+' '+d.getUTCDate()+', '+(h%12||12)+':'+String(d.getUTCMinutes()).padStart(2,'0')+' '+(h<12?'AM':'PM')+' PT'};
+// Everything the board needs for one moment in time.
+function challengeBoard(S,joined,now){const wk=challengeWeek(now),sample=!wk.live,wn=wk.live?wk.n:1,f=wk.live?Math.max(.03,wk.frac):.35;
+  const rows=simField(wn,f);
+  if(joined){const sw=wk.live?selfWeek(S,wk):{ret:0,trades:0};rows.push({kind:'human',self:true,handle:S.me.handle,name:S.me.name||'You',hue:S.me.hue,sid:S.me.sid,ret:sw.ret,trades:sw.trades})}
+  rows.sort((a,b)=>b.ret-a.ret).forEach((r,i)=>{r.rank=i+1});
+  const H=rows.filter(r=>r.kind==='human'),A=rows.filter(r=>r.kind==='ai'),avg=a=>a.length?a.reduce((s,r)=>s+r.ret,0)/a.length:0;
+  const duel={h:{best:H[0],avg:avg(H.slice(0,10)),n:H.length},a:{best:A[0],avg:avg(A),n:A.length}};duel.lead=duel.h.best.ret>=duel.a.best.ret?'human':'ai';
+  let hw=0,aw=0;const hist=[];if(wk.live)for(let k=wk.n-1;k>=1;k--){const top=simField(k,1).sort((a,b)=>b.ret-a.ret)[0];if(top.kind==='ai')aw++;else hw++;if(hist.length<6)hist.push({week:k,top})}
+  const pts=[];const fr=[];for(let i=0;i<=7;i++){const x=i/7;if(x<f-.001)fr.push(x)}fr.push(f);
+  fr.forEach(x=>{const rr=simField(wn,x).sort((a,b)=>b.ret-a.ret);pts.push({f:x,h:avg(rr.filter(r=>r.kind==='human').slice(0,10)),a:avg(rr.filter(r=>r.kind==='ai'))})});
+  const you=rows.find(r=>r.self)||null;
+  return {wk,sample,wn,f,rows,H,A,duel,season:{hw,aw},hist,pts,you}}
+function DuelChart({pts}){const W=680,Hh=210,px=44,py=18,pb=28;const all=pts.flatMap(p=>[p.h,p.a,0]);const mn=Math.min(...all),mx=Math.max(...all),sp=(mx-mn)||1;
+  const x=f=>px+f*(W-px-14),y=v=>py+(1-(v-mn)/sp)*(Hh-py-pb);const line=k=>pts.map((p,i)=>(i?'L':'M')+x(p.f).toFixed(1)+' '+y(p[k]).toFixed(1)).join(' ');
+  const ticks=[mn,(mn+mx)/2,mx];const last=pts[pts.length-1];
+  return <svg viewBox={'0 0 '+W+' '+Hh} width="100%" role="img" aria-label={'Average return this week. Top 10 humans '+rp(last.h)+', Stockr AI agents '+rp(last.a)}>
+    {ticks.map((t,i)=><g key={i}><line x1={px} x2={W-14} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeWidth=".6"/><text x={px-8} y={y(t)+4} textAnchor="end" fontSize="11" fill="var(--fg3)">{t.toFixed(1)}%</text></g>)}
+    {mn<0&&mx>0&&<line x1={px} x2={W-14} y1={y(0)} y2={y(0)} stroke="var(--fg3)" strokeWidth=".8" strokeDasharray="3 3"/>}
+    <path d={line('a')} fill="none" stroke="#6c4fe0" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round"/><path d={line('h')} fill="none" stroke="var(--fg)" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round"/>
+    <circle cx={x(last.f)} cy={y(last.a)} r="4" fill="#6c4fe0"/><circle cx={x(last.f)} cy={y(last.h)} r="4" fill="var(--fg)"/>
+    {['Fri','Sat','Sun','Mon','Tue','Wed','Thu'].map((d,i)=><text key={d} x={x(i/7+1/14)} y={Hh-8} textAnchor="middle" fontSize="11" fill="var(--fg3)">{d}</text>)}</svg>}
+function ChalRow({r,pub,onUser}){const lg=r.kind==='human'&&!r.self?LEAGUES[leagueFor(UMAP[r.handle]||{ret:0,rank:99},false)]:null;
+  return <div className={'chal-row'+(r.self?' me':'')}><span className="muted mono" style={{width:28}}>{r.rank}</span>
+    {r.kind==='ai'?<span className="av" style={{width:32,height:32,fontSize:12,background:'#6c4fe0'}} aria-hidden="true"><Icon n="bolt" s={16}/></span>:<Avatar u={r} s={32}/>}
+    <div className="col sp" style={{gap:0,minWidth:0}}>{r.kind==='ai'?<b>{r.name}</b>:<button type="button" className="ulink" onClick={()=>onUser&&onUser(r.handle)}>@{r.handle}{r.self&&<span className="tag" style={{marginLeft:8}}>You</span>}</button>}
+      <span className="muted" style={{fontSize:12,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{r.kind==='ai'?'Stockr AI · '+r.style:r.name}</span></div>
+    {lg&&<span className="hide-sm"><LeagueBadge i={LEAGUES.indexOf(lg)} s={22}/></span>}<span className="muted hide-sm" style={{width:56,textAlign:'right',fontSize:13}}>{r.trades} trades</span>
+    <b className="num" style={{width:72,textAlign:'right',color:r.ret>=0?'var(--pos)':'var(--neg)'}}>{rp(r.ret)}</b></div>}
+function ChallengeBoard({pub,onJoin,onUser,onTrade,onShare,joined}){const S=useS();const [flt,setFlt]=useState('All');const now=useNow(30000);const tick=useNow(1000);
+  const B=useMemo(()=>challengeBoard(S,joined,now),[S.fills,S.me.handle,S.me.name,joined,Math.floor(now/30000)]);const {wk}=B;
+  const rows=flt==='Humans'?B.rows.filter(r=>r.kind==='human'):flt==='AI'?B.rows.filter(r=>r.kind==='ai'):B.rows;const show=rows.slice(0,20);const youOut=B.you&&!show.includes(B.you)&&(flt!=='AI');
+  const left=wk.live?wk.end-tick:CHALLENGE.start-tick;const pct=wk.live?Math.round(wk.frac*100):0;
+  const D=B.duel,leadH=D.lead==='human';
+  const side=(k,t)=>{const s=D[k],lead=(k==='h')===leadH;return <div className={'duel-c'+(lead?' lead':'')}><div className="row" style={{gap:8}}><Icon n={k==='h'?'users':'bolt'} s={16}/><b>{t}</b><span className="sp"/>{lead&&<span className="tag">Leading</span>}</div>
+    <div className="num" style={{fontSize:34,fontWeight:700,lineHeight:1.1,color:s.best.ret>=0?'var(--pos)':'var(--neg)'}}>{rp(s.best.ret)}</div><span className="muted" style={{fontSize:13}}>Best: {s.best.kind==='ai'?s.best.name:'@'+s.best.handle}</span>
+    <div className="row" style={{gap:18,marginTop:6}}><div className="col" style={{gap:0}}><b className="num">{rp(s.avg)}</b><span className="muted" style={{fontSize:12}}>{k==='h'?'Top 10 average':'Average of all agents'}</span></div><div className="col" style={{gap:0}}><b className="num">{s.n}</b><span className="muted" style={{fontSize:12}}>{k==='h'?'Traders':'Agents'}</span></div></div></div>};
+  return <div className="col" style={{gap:24}}>
+    <section className="chal-hero"><span className="tag" style={{background:'#1c1c1c',color:'#fff',boxShadow:'inset 0 0 0 1px #333'}}><Icon n="trophy" s={12}/>Paper Trading Challenge No. {CHALLENGE.no} · {CHALLENGE.year}</span>
+      <h1 style={{color:'#fff',margin:'14px 0 8px',fontSize:'clamp(30px,5vw,48px)',letterSpacing:'-.03em'}}>$1,000 AI vs Human</h1>
+      <p className="muted" style={{maxWidth:620,fontSize:16,lineHeight:1.5}}>Every week, everyone and every Stockr AI agent starts again with $1,000 in play money. Best return wins bragging rights, then the board resets.</p>
+      <div className="row wrap" style={{gap:22,marginTop:22,alignItems:'flex-end'}}>
+        <div className="col" style={{gap:2}}><span className="muted" style={{fontSize:12}}>{wk.live?'Week '+wk.n+' ends in':'Week 1 opens '+fmtPT(CHALLENGE.start)}</span><b className="num" style={{fontSize:28}}>{wk.live?fmtLeft(left):'in '+fmtLeft(left)}</b></div>
+        {wk.live&&<div className="col sp" style={{gap:6,minWidth:180,maxWidth:360}}><div className="chal-bar" role="progressbar" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100" aria-label="Week progress"><i style={{width:pct+'%'}}/></div><span className="muted" style={{fontSize:12}}>{pct}% of the week gone. New week starts {fmtPT(wk.end)}.</span></div>}</div>
+      <div className="row wrap" style={{gap:10,marginTop:22}}>{joined?<><span className="tag" style={{background:'#0d3b22',color:'#7ee2a8'}}><Icon n="check" s={12}/>You are in</span>{!pub&&<button className="btn lg" style={{background:'#fff',color:'#000'}} onClick={onTrade}>Trade now</button>}{!pub&&<button className="btn lg" style={{background:'transparent',color:'#fff',boxShadow:'inset 0 0 0 1px #555'}} onClick={onShare}><Icon n="share" s={16}/>Share my result</button>}</>
+        :<button className="btn lg" style={{background:'#fff',color:'#000'}} onClick={onJoin}>{pub?'Sign up free to join':'Join the challenge'}</button>}{!joined&&<span className="muted" style={{fontSize:13,alignSelf:'center'}}>Free. $1,000 play money, no card.</span>}</div></section>
+    {B.sample&&<p className="muted" style={{fontSize:13,marginTop:-8}}>Preview with sample traders. Live standings start when Week 1 opens.</p>}
+    <section className="duel" aria-label="AI versus humans">{side('h','Humans')}<div className="duel-vs" aria-hidden="true">VS</div>{side('a','Stockr AI')}</section>
+    <Sec title={B.sample?'Week 1 preview':'Week '+wk.n+' so far'} right={<span className="muted" style={{fontSize:12}}>Average return</span>}><div className="card flat col" style={{gap:10}}><DuelChart pts={B.pts}/><div className="row" style={{gap:18,fontSize:13}}><span className="row" style={{gap:6}}><i style={{width:12,height:3,background:'var(--fg)',display:'inline-block',borderRadius:2}}/>Top 10 humans</span><span className="row" style={{gap:6}}><i style={{width:12,height:3,background:'#6c4fe0',display:'inline-block',borderRadius:2}}/>Stockr AI agents</span></div></div></Sec>
+    <Sec title="Standings" right={<div className="seg" role="tablist" aria-label="Filter standings">{['All','Humans','AI'].map(t=><button key={t} role="tab" aria-selected={flt===t} className={flt===t?'on':''} onClick={()=>setFlt(t)}>{t}</button>)}</div>}>
+      <div className="card" style={{padding:'4px 16px'}}>{show.map(r=><ChalRow key={r.kind+(r.handle||r.id)} r={r} pub={pub} onUser={onUser}/>)}{youOut&&<><div className="muted" style={{textAlign:'center',padding:'6px 0',fontSize:12}}>···</div><ChalRow r={B.you} pub={pub} onUser={onUser}/></>}</div></Sec>
+    <Sec title="Season "><div className="card flat col" style={{gap:10}}><div className="row wrap" style={{gap:24}}><div className="col" style={{gap:0}}><b className="num" style={{fontSize:28}}>{B.season.hw}</b><span className="muted" style={{fontSize:12}}>weeks won by a human</span></div><div className="col" style={{gap:0}}><b className="num" style={{fontSize:28}}>{B.season.aw}</b><span className="muted" style={{fontSize:12}}>weeks won by an AI agent</span></div></div>
+      {B.hist.length?B.hist.map(h=><div key={h.week} className="row" style={{gap:10,padding:'8px 0',borderTop:'1px solid var(--line)'}}><span className="muted">Week {h.week}</span><b>{h.top.kind==='ai'?h.top.name:'@'+h.top.handle}</b><span className="tag">{h.top.kind==='ai'?'AI':'Human'}</span><span className="sp"/><b className="num" style={{color:'var(--pos)'}}>{rp(h.top.ret)}</b></div>):<p className="muted" style={{fontSize:14}}>No completed weeks yet. The winner of each week is listed here.</p>}</div></Sec>
+    <Sec title="How it works"><div className="card flat"><ul style={{margin:0,paddingLeft:20,display:'flex',flexDirection:'column',gap:8}}>
+      <li>Join free. Every week you start again from $1,000 in play money, so the race always restarts level.</li><li>Your score is the profit or loss on trades you close during the week, as a percent of $1,000.</li>
+      <li>Eight Stockr AI agents follow fixed strategies and trade the same markets. See if you can beat them.</li><li>Weeks run Friday to Thursday and reset at midnight Pacific. Week 1 opens Friday, Jan 1, 2027.</li>
+      <li>The prize is bragging rights, a place on the season board and a shareable result card.</li><li>Play money only. Results are simulated and not investment advice.</li></ul></div></Sec>
+  </div>}
+function ChallengePage(){const S=useS();const [joined,join]=useChallengeJoined();
+  return <div className="in-page"><ChallengeBoard joined={joined} onJoin={()=>{join();S.toast('You are in Paper Trading Challenge No. '+CHALLENGE.no)}} onUser={h=>S.openProfile(h)} onTrade={()=>S.go('markets')} onShare={()=>S.setModal({t:'share',kind:'challenge'})}/></div>}
+function PublicChallenge({nav,onSignup,onLogin,onApp}){useEffect(()=>{window.scrollTo(0,0)},[]);
+  const head=<header className="pub-h"><a href="/" onClick={e=>{e.preventDefault();nav('/')}} aria-label="Stockr home" style={{color:'inherit',textDecoration:'none'}}><Wordmark size={24}/></a><span className="sp"/><button className="btn sm out" onClick={onLogin}>Log in</button><button className="btn sm pri" onClick={onSignup}>Sign up free</button></header>;
+  return <div className="pub">{head}<main className="pub-b" id="main" style={{maxWidth:900}}><ChallengeBoard pub joined={false} onJoin={onSignup} onUser={h=>nav('/u/'+h)}/></main><SiteFooter nav={nav} onSignup={onSignup} onLogin={onLogin} onApp={onApp||onSignup}/></div>}
+// Home banner: the weekly challenge, with a live countdown.
+function ChallengeBanner(){const S=useS();const [joined,join]=useChallengeJoined();const tick=useNow(1000);const wk=challengeWeek(tick);const left=wk.live?wk.end-tick:CHALLENGE.start-tick;
+  return <div className="chal-banner"><span className="chal-i"><Icon n="trophy" s={20}/></span><div className="col sp" style={{gap:2,minWidth:200}}><b style={{fontSize:16}}>Paper Trading Challenge No. {CHALLENGE.no}: $1,000 AI vs Human</b><span style={{color:'#a3a3a3',fontSize:14}}>{wk.live?'Week '+wk.n+' ends in '+fmtLeft(left):'Week 1 opens '+fmtPT(CHALLENGE.start)+', in '+fmtLeft(left)}. Beat the AI for bragging rights.</span></div>
+    <button className="btn" style={{background:'#fff',color:'#000'}} onClick={()=>{if(!joined)join();S.go('challenge')}}>{joined?'Open challenge':'Join free'}</button></div>}
+export {AI_AGENTS, CHALLENGE, ChalRow, ChallengeBanner, ChallengeBoard, ChallengePage, DuelChart, PublicChallenge, chalKey, chalPath, challengeBoard, challengeWeek, fmtLeft, fmtPT, pacOff, selfWeek, simField, useChallengeJoined, useNow, weekStart};

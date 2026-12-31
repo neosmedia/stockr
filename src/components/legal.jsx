@@ -30,11 +30,11 @@ const LEGAL={
   ['Security','Sign-in uses one-time codes. Secret keys stay on our servers and never in the app. No system is perfectly secure, so use a strong email password and tell us if something looks wrong.'],
   ['Changes and contact','We may update this policy and will post the new date here. Questions: privacy@stockr.ai.']]}};
 function SiteFooter({nav,signedIn,onSignup,onLogin,onApp,setDoc}){
-  const A=({to,children})=><a href={to} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();setDoc?setDoc(to.slice(1)):nav(to)}}>{children}</a>;
+  const A=({to,children})=><a href={to} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();(setDoc&&/^\/(terms|privacy)$/.test(to))?setDoc(to.slice(1)):nav?nav(to):location.assign(to)}}>{children}</a>;
   const B=({page,children})=><button type="button" onClick={()=>onApp(page)}>{children}</button>;
   const cols=[['Product',[['markets','Markets'],['terminal','Terminal'],['watchlist','Watchlist'],['portfolio','Portfolio'],['trending','Trending']]],['Community',[['leaderboard','Leaderboard'],['copy','Copy trades'],['hub','Community hub'],['advertise','Advertise']]]];
   return <footer className="sfoot" aria-label="Site"><div className="sfoot-in"><div className="sfoot-top"><div className="col" style={{gap:10,maxWidth:340}}><Wordmark size={30} inv/><p className="sfoot-tag">Every market. Around the clock.</p><p className="sfoot-sm">Research with agents, compare companies on one chart and practise trading on a simulated account.</p></div>
-    <nav className="sfoot-cols" aria-label="Site map">{cols.map(([h,l])=><div key={h} className="sfoot-col"><h3>{h}</h3>{l.map(([k,t])=><B key={k} page={k}>{t}</B>)}</div>)}
+    <nav className="sfoot-cols" aria-label="Site map">{cols.map(([h,l])=><div key={h} className="sfoot-col"><h3>{h}</h3>{l.map(([k,t])=><B key={k} page={k}>{t}</B>)}{h==='Community'&&<A to="/challenge">Weekly challenge</A>}</div>)}
       <div className="sfoot-col"><h3>Account</h3>{signedIn?<B page="settings">Settings</B>:<><button type="button" onClick={onSignup}>Sign up</button><button type="button" onClick={onLogin}>Log in</button></>}<B page="premium">Stockr Premium</B></div>
       <div className="sfoot-col"><h3>Legal</h3><A to="/terms">Terms</A><A to="/privacy">Privacy</A></div></nav></div>
     <div className="sfoot-bot"><span>© 2026 Stockr. Illustrative data. Not investment advice.</span>{!signedIn&&<span className="row" style={{gap:8}}><button type="button" className="btn sm" style={{background:'#fff',color:'#000'}} onClick={onSignup}>Sign up free</button><button type="button" className="btn sm out sfoot-out" onClick={onLogin}>Log in</button></span>}</div></div></footer>}

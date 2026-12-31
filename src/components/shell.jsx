@@ -8,6 +8,7 @@ import {Block, Chat, desk, plan} from './chat';
 import {Screens, Startups} from './discover';
 import {AdvertiseForm} from './advertise';
 import {Empty} from './ui';
+import {ShareCardModal} from './sharecard';
 import {CopyTradeForm, Hub, ImportTrades, Markets, OrderTicket, Portfolio, Premium, Profile, Terminal, Trending, Watchlist} from '../pages/pages';
 import {AUTH} from '../lib/auth';
 import {Onboarding} from '../pages/onboarding';
@@ -333,7 +334,7 @@ function Sidebar(){const S=useS();const {route,go,collapsed,setCollapsed,fav,me,
     {nav.map(([p,l,i])=><button key={p} className={'nav'+(on(p)?' on':'')} onClick={()=>go(p)} title={l}><Icon n={i} s={20}/><span className="lbl">{l}</span></button>)}
     <div className="sec">Favs</div>{!fav.length&&<div className="muted lbl" style={{fontSize:12,padding:'4px 12px'}}>Star a company to pin it here</div>}{fav.slice(0,4).map(s=>{const c=COMP[s];return <button key={s} className="fav" onClick={()=>go('terminal',{sym:s})} title={s}><CoLogo c={c} cls="sm"/><b>{s}</b><span className="sp meta"/><span className={'num meta '+dir(c.chg)} style={{fontSize:12}}>{c.ipo?'IPO':pct(c.chg)}</span></button>})}
     <div className="sec">Trending</div><button className={'nav'+(route.page==='trending'&&S.mode==='panel'?' on':'')} style={{height:38}} onClick={()=>go('trending')} title="Trending"><Icon n="flame" s={18}/><span className="lbl">Trending companies</span></button>
-    <div className="sec">Hub</div>{[['Feed','msg'],['Leaderboard','trophy'],['Copy trades','copy']].map(([t,i])=><button key={t} className={'nav'+(route.page==='hub'&&hubTab===t&&S.mode==='panel'?' on':'')} style={{height:38}} onClick={()=>{setHubTab(t);go('hub')}} title={t}><Icon n={i} s={18}/><span className="lbl">{t}</span></button>)}
+    <div className="sec">Hub</div>{[['Feed','msg'],['Leaderboard','trophy'],['Copy trades','copy']].map(([t,i])=><button key={t} className={'nav'+(route.page==='hub'&&hubTab===t&&S.mode==='panel'?' on':'')} style={{height:38}} onClick={()=>{setHubTab(t);go('hub')}} title={t}><Icon n={i} s={18}/><span className="lbl">{t}</span></button>)}<button className={'nav'+(route.page==='challenge'&&S.mode==='panel'?' on':'')} style={{height:38}} onClick={()=>go('challenge')} title="Weekly challenge"><Icon n="trophy" s={18}/><span className="lbl">Challenge</span></button>
     <span className="sp"/>
     {!premium&&<div className="card upsell col" style={{padding:14,gap:8,marginTop:12,background:'var(--bg)'}}><div className="row"><span className="tag inv dia">Premium</span></div><b style={{fontSize:13}}>Copy the top 100 traders</b><button className="btn sm pri" onClick={()=>openPremium()}>Try free for 14 days</button></div>}
     <div className="row" style={{padding:'12px 4px 4px',borderTop:'1px solid var(--line)',marginTop:12}}><button className="row sp" style={{textAlign:'left',minWidth:0}} onClick={()=>S.openProfile(me.handle)}><Avatar u={me} s={36}/><div className="col lbl" style={{gap:0,minWidth:0}}><b style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{me.name}</b><span className="muted mono" style={{fontSize:11}}>{me.sid}</span></div></button><button className={'ib sm lbl'+(route.page==='settings'?' on':'')} aria-label="Settings" title="Settings" onClick={()=>go('settings')}><Icon n="gear" s={18}/></button></div></nav>}
@@ -382,6 +383,7 @@ function Modals(){const S=useS();const m=S.modal;
   const close=S.closeModal;
   let body=null,wide=false;
   if(m.t==='trade')body=<><div className="row" style={{marginBottom:16}}><h2 className="sp">Place order</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div><OrderTicket sym={m.sym} side={side} setSide={setSide} onDone={close}/></>;
+  if(m.t==='share'){wide=true;body=<ShareCardModal init={m} close={close}/>}
   if(m.t==='copytrade'){body=<CopyTradeForm handle={m.handle} t={m.trade} close={close}/>}
   if(m.t==='advertise'){wide=true;body=<AdvertiseForm close={close}/>}
   if(m.t==='import'){wide=true;body=<ImportTrades close={close}/>}

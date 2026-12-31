@@ -7,7 +7,8 @@ const CFG=(typeof window!=='undefined'&&window.STOCKR_CONFIG)||{};
 const SB=(/^https?:/.test(CFG.supabaseUrl||'')&&/^[\w.-]{20,}$/.test(CFG.supabaseAnonKey||'')&&typeof window!=='undefined'&&window.supabase)?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 // Shape of the signed-in user. rowToMe maps a Supabase `profiles` row onto it; blankMe is the demo/new-user default.
 const blankMe=()=>({socials:{},streak:0,best:0,name:'',handle:'',hue:2,pub:true,bio:'',sid:String(1+Math.floor(Math.random()*60)).padStart(6,'0'),rank:0});
-const rowToMe=(r,u)=>({...blankMe(),name:(r&&r.name)||(u&&u.user_metadata&&(u.user_metadata.full_name||u.user_metadata.name))||'',handle:(r&&r.handle)||'',bio:(r&&r.bio)||'',hue:r&&r.hue!=null?r.hue:2,pub:r?r.pub!==false:true,sid:(r&&r.sid)||blankMe().sid,ref:(r&&r.referral_code)||'',credits:(r&&r.copy_credits)||0,premUntil:(r&&r.premium_until)||null,email:(u&&u.email)||'',socials:{linkedin:(r&&r.linkedin)||'',x:(r&&r.x_handle)||'',telegram:(r&&r.telegram)||'',discord:(r&&r.discord)||''},streak:(r&&r.streak)||0,best:(r&&r.best_streak)||0});
+const ssoPhoto=u=>{const m=u&&u.user_metadata||{};return m.avatar_url||m.picture||''};
+const rowToMe=(r,u)=>({...blankMe(),photo:r&&r.avatar_url!=null?r.avatar_url:ssoPhoto(u),sso:ssoPhoto(u),name:(r&&r.name)||(u&&u.user_metadata&&(u.user_metadata.full_name||u.user_metadata.name))||'',handle:(r&&r.handle)||'',bio:(r&&r.bio)||'',hue:r&&r.hue!=null?r.hue:2,pub:r?r.pub!==false:true,sid:(r&&r.sid)||blankMe().sid,ref:(r&&r.referral_code)||'',credits:(r&&r.copy_credits)||0,premUntil:(r&&r.premium_until)||null,email:(u&&u.email)||'',socials:{linkedin:(r&&r.linkedin)||'',x:(r&&r.x_handle)||'',telegram:(r&&r.telegram)||'',discord:(r&&r.discord)||''},streak:(r&&r.streak)||0,best:(r&&r.best_streak)||0});
 // AUTH: the only place that talks to Supabase (auth, profiles, streaks, ad requests, billing). Every method has a demo-mode fallback so the prototype runs with no keys.
 const AUTH={
   live:!!SB,
@@ -30,7 +31,7 @@ const AUTH={
   // Save profile fields. me = {name,handle,bio,hue,pub} (or null), extra = any other columns.
   async save(me,extra){
     if(!SB)return {ok:true};const ss=await AUTH.session();if(!ss)return {ok:false,error:'Your session expired. Log in again.'};
-    const row={...(me?{name:(me.name||'').trim(),handle:me.handle||null,bio:me.bio||'',hue:me.hue==null?2:me.hue,pub:me.pub!==false}:{}),...(extra||{})};
+    const row={...(me?{name:(me.name||'').trim(),handle:me.handle||null,bio:me.bio||'',hue:me.hue==null?2:me.hue,pub:me.pub!==false,...(me.photo!==undefined?{avatar_url:me.photo||''}:{})}:{}),...(extra||{})};
     const {error}=await SB.from('profiles').update(row).eq('id',ss.user.id);
     if(!error)return {ok:true};
     return {ok:false,error:error.code==='23505'?'That username was just taken. Pick another.':'We could not save your profile. Try again.'}},
@@ -41,6 +42,7 @@ const AUTH={
   // ---- Referrals: each profile has a short code. A link like /r/k7m2xq stores the code in the browser; after sign-up the app asks the database to record it once.
   async claimReferral(){let c=null;try{c=localStorage.getItem('stockr.ref')}catch(e){}if(!SB||!c)return;const {error}=await SB.rpc('claim_referral',{code:c});if(!error){try{localStorage.removeItem('stockr.ref')}catch(e){}}},
   async useCopyCredit(){if(!SB)return true;const {data,error}=await SB.rpc('use_copy_credit');return !error&&!!data},
+  async joinChallenge(){if(!SB)return null;const {error}=await SB.rpc('join_challenge');return !error},
   async myReferrals(){if(!SB)return null;const {data,error}=await SB.rpc('my_referrals');return error?null:(data||[])},
   async handleFree(h){if(!SB)return null;const {data,error}=await SB.rpc('handle_available',{h});return error?null:!!data},
   // ---- Billing (Stripe) ----------------------------------------------------------------------------------
@@ -61,4 +63,4 @@ const AUTH={
   onSignedIn(cb){if(!SB)return ()=>{};const {data}=SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_IN')cb()});return ()=>data.subscription.unsubscribe()},
   onSignedOut(cb){if(!SB)return ()=>{};const {data}=SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')cb()});return ()=>data.subscription.unsubscribe()}
 };
-export {AUTH, CFG, SB, blankMe, rowToMe};
+export {AUTH, CFG, SB, blankMe, rowToMe, ssoPhoto};

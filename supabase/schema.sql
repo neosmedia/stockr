@@ -8,6 +8,7 @@ create table if not exists public.profiles (
                     and lower(handle) not in ('admin','stockr','support','root','official','staff','help')),
   name       text check (char_length(name) <= 40),
   bio        text check (char_length(bio) <= 140),
+  avatar_url text,
   hue        int  not null default 2 check (hue between 0 and 11),        -- avatar colour index
   pub        boolean not null default true,                                -- public profile on the leaderboard
   markets    text[] not null default '{}',
@@ -82,9 +83,9 @@ alter table public.profiles add column if not exists profile_path text generated
 
 -- Public profile card for the /u/username page. Visitors who are not signed in can call this; it returns only the fields a person chose to make public (nothing when their profile is private).
 create or replace function public.public_profile(h text)
-returns table (handle text, name text, sid text, bio text, hue int, streak int, best_streak int)
+returns table (handle text, name text, sid text, bio text, hue int, streak int, best_streak int, avatar_url text)
 language sql stable security definer set search_path = public as $$
-  select p.handle, p.name, p.sid, p.bio, p.hue, p.streak, p.best_streak
+  select p.handle, p.name, p.sid, p.bio, p.hue, p.streak, p.best_streak, nullif(p.avatar_url,'')
   from public.profiles p where lower(p.handle) = lower(h) and p.pub and p.handle is not null limit 1
 $$;
 revoke all on function public.public_profile(text) from public;

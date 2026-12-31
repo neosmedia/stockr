@@ -13,6 +13,7 @@ const ROUTES=typeof window!=='undefined'&&!!window.STOCKR_ROUTES;
 const parsePath=path=>{const p=((path||location.pathname).replace(/\/+$/,'')||'/');
   if(p==='/terms')return {t:'legal',doc:'terms'};if(p==='/privacy')return {t:'legal',doc:'privacy'};
   const rm=p.match(/^\/r\/([A-Za-z0-9]{4,12})$/);if(rm)return {t:'ref',code:rm[1].toLowerCase()};
+  if(p==='/challenge')return {t:'challenge'};
   const um=p.match(/^\/u\/([A-Za-z0-9_]{3,20})$/);if(um)return {t:'user',handle:um[1].toLowerCase()};
   const m=p.match(/^\/company\/([A-Za-z0-9.-]+)$/);if(m){const sy=m[1].toUpperCase();return COMP[sy]?{t:'company',sym:sy}:{t:'missing'}}return null};
 const pushPath=p=>{if(!ROUTES)return;try{if(location.pathname!==p)history.pushState(null,'',p)}catch(e){}};
@@ -22,6 +23,7 @@ const setPageMeta=(title,desc)=>{if(!ROUTES)return;const set=(q,a,v)=>{const el=
 const metaFor=r=>{if(!r)return {title:HOME_META.title,desc:HOME_META.desc};
   if(r.t==='legal')return r.doc==='terms'?{title:'Terms of Service | Stockr',desc:'The terms for using Stockr: simulated trading, community content, advertising and your account.'}:{title:'Privacy Policy | Stockr',desc:'What Stockr collects, how it is used and the choices you have. We collect as little as we can.'};
   if(r.t==='company'){const c=COMP[r.sym];return {title:c.name+' ('+c.ex+': '+r.sym+'): profile, due diligence and trading | Stockr',desc:c.name+' ('+r.sym+') on '+c.ex+'. '+(c.blurb||'')+' Research '+r.sym+' with agentic due diligence, compare it with other companies on one chart and practise trading on a simulated account.'}}
+  if(r.t==='challenge')return {title:'Paper Trading Challenge No. 1: $1,000 AI vs Human | Stockr',desc:'A free weekly paper-trading challenge. Start every week with $1,000 in play money and try to beat eight Stockr AI agents. Week 1 opens January 1, 2027.'};
   if(r.t==='user'){const u=UMAP[r.handle];return u?{title:'@'+u.handle+' on Stockr: rank, league and trading history',desc:(u.name||'@'+u.handle)+' (@'+u.handle+') is ranked #'+u.rank+' on the Stockr leaderboard. See their league, win rate and best trade, then follow them or copy their trades.'}:{title:'@'+r.handle+' on Stockr',desc:'Public profile on Stockr: trading leagues, leaderboard rank and copy trades.'}}
   return {title:'Page not found | Stockr',desc:'This page does not exist.'}};
 function PublicProfile({handle,nav,onSignup,onLogin,onApp}){
@@ -30,7 +32,7 @@ function PublicProfile({handle,nav,onSignup,onLogin,onApp}){
   useEffect(()=>{window.scrollTo(0,0);setLive(undefined);if(!known)AUTH.publicProfile(handle).then(r=>setLive(r||null))},[handle]);
   const head=<header className="pub-h"><a href="/" onClick={e=>{e.preventDefault();nav('/')}} aria-label="Stockr home" style={{color:'inherit',textDecoration:'none'}}><Wordmark size={24}/></a><span className="sp"/><button className="btn sm out" onClick={onLogin}>Log in</button><button className="btn sm pri" onClick={onSignup}>Sign up free</button></header>;
   const foot=<SiteFooter nav={nav} onSignup={onSignup} onLogin={onLogin} onApp={onApp||onSignup}/>;
-  const u=known||(live&&{handle:live.handle,name:live.name||'',sid:live.sid,bio:live.bio||'',hue:live.hue==null?2:live.hue,streak:live.streak,best:live.best_streak,real:true});
+  const u=known||(live&&{handle:live.handle,name:live.name||'',sid:live.sid,bio:live.bio||'',hue:live.hue==null?2:live.hue,photo:live.avatar_url||'',streak:live.streak,best:live.best_streak,real:true});
   if(!known&&live===undefined)return <div className="pub">{head}<main className="pub-b" id="main"><p className="muted">Loading profile…</p></main>{foot}</div>;
   if(!u)return <div className="pub">{head}<main className="pub-b" id="main"><h1>Profile not found</h1><p className="muted" style={{marginTop:12}}>There is no public profile for @{handle}. The person may have made it private.</p><div className="pub-cta"><div className="col sp" style={{gap:4}}><b style={{fontSize:18}}>Claim your username</b><span className="muted">Free to join. Start with $1k in play money.</span></div><button className="btn lg pri" onClick={onSignup}>Create your free account</button></div></main>{foot}</div>;
   const li=u.real?null:leagueFor(u,false);const L=li==null?null:LEAGUES[li];const best=u.real?null:winningTrades(u)[0];const st=u.real?{n:u.streak||0,best:u.best||0}:streakFor(u,false);
