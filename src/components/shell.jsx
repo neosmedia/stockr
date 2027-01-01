@@ -1,14 +1,15 @@
 import React,{useState,useEffect,useRef} from 'react';
 import {COMP, INDICES, SESS, SYMS, UMAP, USERS} from '../data/data';
-import {SIM_START, copyText, dir, fmt, pct, price, rp, usd} from '../lib/helpers';
+import {SIM_START, copyText, dir, errMsg, fmt, pct, price, rp, usd} from '../lib/helpers';
 import {Avatar, CoLogo, Icon, Loader, P, Wordmark} from './icons';
 import {SITE, useS} from '../lib/context';
+import {SHIELD} from './shield';
 import {AdvertiseForm} from './advertise';
-import {Empty, RedDot} from './ui';
+import {Empty, Hint, RedDot} from './ui';
 import {ShareCardModal} from '../lib/lazy';
 import {BellMenu} from './network';
 import {CopyTradeForm, ImportTrades, OrderTicket, Premium} from '../lib/lazy';
-import {AUTH} from '../lib/auth';
+import {AUTH, SB} from '../lib/auth';
 import {REMOTE, ensureCompany, searchSecurities} from '../lib/quotes';
 /* =====================================================================
    SETTINGS
@@ -338,6 +339,33 @@ function Workspaces(){const S=useS();const [,bump]=useState(0);const [edit,setEd
         <div className="row" style={{gap:12,fontSize:12}}>{w.id!==start&&<button className="link" onClick={()=>{PREFS.wsStart=w.id;bump(n=>n+1);S.toast(w.name+' will open at start')}}>Open at start</button>}<button className="link neg" onClick={()=>del(w)}>Delete</button></div></div></div>)}
     <div className="row wrap" style={{gap:10,paddingTop:8}}><input className="in" style={{maxWidth:260,height:38}} aria-label="New workspace name" placeholder="Name this layout" value={newName} onChange={e=>setNewName(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')save()}}/><button className="btn sm pri" onClick={save}><Icon n="plus" s={14}/>Save current layout</button><span className="muted" style={{fontSize:12}}>Saves the page you are on now</span></div></div>}
 
+function FeedbackForm({close}){const S=useS();const [kind,setKind]=useState('idea');const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);const [err,setErr]=useState('');const [done,setDone]=useState(false);
+  const send=async()=>{const t=msg.trim();if(t.length<3){setErr('Write a few words so we can act on it.');return}
+    const lim=SHIELD.rate('feedback',5,3600000);if(!lim.ok){setErr('You have sent several messages. Try again in '+Math.ceil(lim.wait/60)+' minutes.');return}
+    setErr('');setBusy(true);
+    if(AUTH.live){try{const {error}=await SB.from('feedback').insert({kind,message:t,page:S.route.page||'',ua:String(navigator.userAgent||'').slice(0,200)});if(error){setBusy(false);setErr(errMsg(error.message)||'We could not send your feedback. Try again.');return}}catch(e){setBusy(false);setErr('We could not send your feedback. Check your connection and try again.');return}}
+    setBusy(false);setDone(true)};
+  if(done)return <div className="col" style={{gap:14,alignItems:'flex-start'}}><div className="row" style={{width:'100%'}}><h2 className="sp">Thank you</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div><p className="muted">We read every message. If you asked for a feature, we will add it to the list.</p><button className="btn pri" onClick={close}>Done</button></div>;
+  return <div className="col" style={{gap:14}}><div className="row"><h2 className="sp">Send feedback</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div>
+    <p className="muted">Tell us what to build, fix or change.</p>
+    <div className="seg" role="radiogroup" aria-label="Feedback type">{[['idea','Idea'],['bug','Something broke'],['other','Other']].map(([k,l])=><button key={k} role="radio" aria-checked={kind===k} className={kind===k?'on':''} onClick={()=>setKind(k)}>{l}</button>)}</div>
+    <div><label className="l" htmlFor="fbmsg">{kind==='bug'?'What happened?':kind==='idea'?'What would you like to see?':'Your message'}</label><textarea id="fbmsg" className="in" rows={5} maxLength={2000} value={msg} onChange={e=>{setMsg(e.target.value);setErr('')}} placeholder={kind==='bug'?'What you did, what you expected and what happened instead':'Write here'} style={{resize:'vertical',height:'auto',padding:12}}/><div className="muted" style={{fontSize:12,textAlign:'right',marginTop:4}}>{msg.length>1800?msg.length+' / 2000':''}</div></div>
+    {err&&<Hint t={err}/>}
+    <div className="row"><span className="sp"/><button className="btn out" onClick={close}>Cancel</button><button className="btn pri" disabled={busy} onClick={send}>{busy?<><Loader/>Sending…</>:'Send feedback'}</button></div></div>}
+function ProfileMenu(){const S=useS();const {me,go,route}=S;const [open,setOpen]=useState(false);const [pos,setPos]=useState(null);const btn=useRef(null);const box=useRef(null);
+  const toggle=()=>{if(open){setOpen(false);return}const r=btn.current.getBoundingClientRect();setPos({left:Math.max(8,Math.min(r.left,window.innerWidth-256)),bottom:window.innerHeight-r.top+8});setOpen(true)};
+  useEffect(()=>{if(!open)return;const off=e=>{if(box.current&&!box.current.contains(e.target)&&btn.current&&!btn.current.contains(e.target))setOpen(false)};const esc=e=>{if(e.key==='Escape')setOpen(false)};document.addEventListener('mousedown',off);document.addEventListener('touchstart',off);document.addEventListener('keydown',esc);return()=>{document.removeEventListener('mousedown',off);document.removeEventListener('touchstart',off);document.removeEventListener('keydown',esc)}},[open]);
+  const item=(ic,l,fn,extra)=><button role="menuitem" className="pm-i" onClick={()=>{setOpen(false);fn()}}><Icon n={ic} s={18}/><span className="sp">{l}</span>{extra}</button>;
+  return <><button ref={btn} className="row sp pm-btn" aria-haspopup="menu" aria-expanded={open} onClick={toggle} title={S.gemNew||S.claimable?'Account: new rewards':'Account'}><span className="has-dot" style={{display:'inline-flex'}}><Avatar u={me} s={36}/><RedDot on={S.gemNew||S.claimable}/></span><div className="col lbl" style={{gap:0,minWidth:0,flex:1}}><b style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{me.name}</b><span className="muted mono" style={{fontSize:11}}>{me.sid}</span></div><span className="lbl pm-chev"><Icon n="chev" s={14}/></span></button>
+  {open&&pos&&<div ref={box} className="pm" role="menu" aria-label="Account" style={{left:pos.left,bottom:pos.bottom}}>
+    <div className="pm-h">{S.guest?'Guest':(me.email||(me.handle?'@'+me.handle:me.name))}</div>
+    {item('user','Profile',()=>S.openProfile(me.handle))}
+    {item('gear','Settings',()=>go('settings'),<span className="muted pm-k">⌘ ,</span>)}
+    {item('help','Tour',()=>S.startTour())}
+    {item('msg','Feedback',()=>S.setModal({t:'feedback'}))}
+    <div className="pm-sep"/>
+    {S.guest?item('user','Create account',()=>S.guestSignup()):item('out','Log out',()=>S.logout())}
+  </div>}</>}
 function Sidebar(){const S=useS();const {route,go,collapsed,setCollapsed,fav,me,premium,openPremium,hubTab,setHubTab}=S;const on=p=>route.page===p&&S.mode==='panel'||(p==='home'&&S.mode==='agent'&&route.page==='home');
   const nav=[['home','Home','home'],['markets','Markets','trend'],['terminal','Terminal','terminal'],['watchlist','Watchlist','star'],['portfolio','Portfolio','pie']];
   return <nav className="sb" aria-label="Main"><div className="row" style={{padding:'4px 4px 12px'}}><button onClick={()=>go('home')} aria-label="Stockr home" className="wmbtn"><span className="lbl"><Wordmark size={24}/></span>{collapsed&&<Wordmark size={26} short/>}</button><span className="sp lbl"/><button className="ib sm lbl" onClick={()=>setCollapsed(true)} aria-label="Collapse sidebar"><Icon n="panel" s={16}/></button></div>
@@ -348,7 +376,7 @@ function Sidebar(){const S=useS();const {route,go,collapsed,setCollapsed,fav,me,
     <div className="sec">Hub</div>{[['Feed','msg'],['Network','users'],['Leaderboard','trophy'],['Copy trades','copy']].map(([t,i])=><button key={t} data-tour={'hub-'+t} className={'nav'+(route.page==='hub'&&hubTab===t&&S.mode==='panel'?' on':'')} style={{height:38}} onClick={()=>{setHubTab(t);go('hub')}} title={t}><Icon n={i} s={18}/><span className="lbl">{t}</span></button>)}<button data-tour="nav-challenge" className={'nav'+(route.page==='challenge'&&S.mode==='panel'?' on':'')} style={{height:38}} onClick={()=>go('challenge')} title="Weekly challenge"><Icon n="trophy" s={18}/><span className="lbl">Challenge</span></button>
     <span className="sp"/>
     {!premium&&<div className="card upsell col" style={{padding:14,gap:8,marginTop:12,background:'var(--bg)'}}><div className="row"><span className="tag inv dia">Premium</span></div><b style={{fontSize:13}}>Copy the top 100 traders</b><button className="btn sm pri" onClick={()=>openPremium()}>Try free for 14 days</button></div>}
-    <div className="row" style={{padding:'12px 4px 4px',borderTop:'1px solid var(--line)',marginTop:12}}><button className="row sp" style={{textAlign:'left',minWidth:0}} onClick={()=>S.openProfile(me.handle)} title={S.gemNew||S.claimable?'Profile: new rewards':undefined}><span className="has-dot" style={{display:'inline-flex'}}><Avatar u={me} s={36}/><RedDot on={S.gemNew||S.claimable}/></span><div className="col lbl" style={{gap:0,minWidth:0}}><b style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{me.name}</b><span className="muted mono" style={{fontSize:11}}>{me.sid}</span></div></button><button className={'ib sm lbl'+(route.page==='settings'?' on':'')} aria-label="Settings" title="Settings" onClick={()=>go('settings')}><Icon n="gear" s={18}/></button></div></nav>}
+    <div className="row" style={{padding:'12px 4px 4px',borderTop:'1px solid var(--line)',marginTop:12}}><ProfileMenu/></div></nav>}
 /* Ticker tape: Bloomberg-style scrolling quotes under the top bar. Pauses on hover; static when motion is reduced. */
 function Tape(){const {go}=useS();
   const items=[...INDICES.map(i=>({k:i.n,p:fmt(i.v),c:i.c})),...SYMS.filter(s=>!COMP[s].ipo&&COMP[s].chg!=null).map(s=>({k:s,p:price(COMP[s]),c:COMP[s].chg,s}))];
@@ -362,7 +390,7 @@ function TopBar(){const S=useS();const {mode,setMode,theme,setTheme,dock,setDock
     <button className="balchip" data-tour="balance" onClick={()=>S.go('portfolio')} aria-label={'Cash balance '+usd(S.cash==null?SIM_START:S.cash)+'. Open portfolio'} title="Cash balance"><span className="bl">Cash</span><b className="num">{usd(S.cash==null?SIM_START:S.cash)}</b></button>
     {mode==='panel'&&<button className={'btn sm'+(dock?' pri':' out si')} onClick={()=>setDock(!dock)}><Icon n="spark" s={14}/><span className="asktxt">Ask SI</span></button>}
     <button className="ib" data-tour="search" onClick={openSearch} aria-label="Search"><Icon n="search" s={21}/></button><button className="ib" onClick={()=>openPremium()} aria-label="Premium"><Icon n="gem" s={19}/></button><button className="ib hide-sm" onClick={openGift} aria-label="Invite friends"><Icon n="gift" s={19}/></button><BellMenu/>
-    <button className="ib show-sm" onClick={()=>S.go('settings')} aria-label="Settings"><Icon n="gear" s={20}/></button><button className="ib" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label="Toggle theme" title="Light or dark"><Icon n={theme==='dark'?'sun':'moon'} s={21}/></button></header>}
+    <button className="ib" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label="Toggle theme" title="Light or dark"><Icon n={theme==='dark'?'sun':'moon'} s={21}/></button></header>}
 /* ---- Command bar: Bloomberg-style function codes -------------------------------------------
    Type a company then a code in search, for example  NVDA GP  or  MCD COMP NVDA  or  PORT.
    CMDS maps a code to [description, needsCompany, action(S, company, secondCompany)].       */
@@ -400,6 +428,7 @@ function Modals(){const S=useS();const m=S.modal;
   let body=null,wide=false;
   if(m.t==='trade')body=<><div className="row" style={{marginBottom:16}}><h2 className="sp">Place order</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div><OrderTicket sym={m.sym} side={side} setSide={setSide} onDone={close}/></>;
   if(m.t==='share'){wide=true;body=<ShareCardModal init={m} close={close}/>}
+  if(m.t==='feedback'){body=<FeedbackForm close={close}/>}
   if(m.t==='copytrade'){body=<CopyTradeForm handle={m.handle} t={m.trade} close={close}/>}
   if(m.t==='advertise'){wide=true;body=<AdvertiseForm close={close}/>}
   if(m.t==='import'){wide=true;body=<ImportTrades close={close}/>}
@@ -412,4 +441,4 @@ function Modals(){const S=useS();const m=S.modal;
     const lone=cmdOn&&/^\S+\s$/.test(q)?SYMS.find(s=>s.toUpperCase()===q.trim().toUpperCase()):null;   // "NVDA " shows the codes you can add
     body=<><div className="row"><Icon n="search"/><input id="gs" className="in" autoFocus placeholder={cmdOn?'Search, or type a function: NVDA GP':'Search companies, traders or a Stockr ID'} value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&cmd&&cmd.code!=='HELP')run(cmd);else if(e.key==='Enter'&&!cmd&&q.trim().length>2&&(q.trim().split(/\s+/).length>=3||/\?$/.test(q.trim()))){close();S.askAgent(q.trim())}}} style={{background:'transparent'}}/><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div>{!cmd&&q.trim().split(/\s+/).length>=3&&<button className="row" style={{padding:'12px 4px',marginTop:8,textAlign:'left',gap:10,width:'100%'}} onClick={()=>{close();S.askAgent(q.trim())}}><span className="logo sm"><Icon n="spark" s={12}/></span><span className="sp"><b>Ask SI</b> <span className="muted">{q.trim()}</span></span><span className="kbd">Enter</span></button>}{cmd&&<><div className="muted gh" style={{fontSize:11,fontWeight:700,margin:'14px 0 4px',textTransform:'uppercase'}}>Function</div>{cmd.code==='HELP'?<table className="tbl ref"><tbody>{Object.entries(CMDS).map(([k,v])=><tr key={k}><td style={{textAlign:'left'}}><span className="kbd">{k}</span></td><td style={{textAlign:'left'}}>{v[0]}</td><td className="muted" style={{textAlign:'left',fontSize:12}}>{v[1]?'NVDA '+k:k}</td></tr>)}</tbody></table>:<button className="row cmdrow" style={{width:'100%',padding:'10px 8px',textAlign:'left'}} onClick={()=>run(cmd)}><span className="logo alt sm"><Icon n="bolt" s={15}/></span><b className="mono">{cmd.a?cmd.a+' ':''}{cmd.code}{cmd.b?' '+cmd.b:''}</b><span className="muted sp">{CMDS[cmd.code][0]}{cmd.a?' for '+COMP[cmd.a].name:''}{cmd.b?' vs '+COMP[cmd.b].name:''}</span><span className="kbd">⏎</span></button>}</>}{lone&&<div className="row wrap" style={{margin:'12px 0 0'}}>{['GP','DES','FA','ERN','DVD','ANR','N','COMP'].map(k=><button key={k} className="chip line" onClick={()=>setQ(lone+' '+k)}><span className="mono">{k}</span><span className="muted">{CMDS[k][0]}</span></button>)}</div>}{!cmd&&!cs.length&&!us.length&&!rem.length&&<Empty compact icon="search" title={'No matches for "'+q+'"'} text="Try a ticker like NVDA, a company name, a username or a Stockr ID."/>}{!!cs.length&&<div className="gh muted" style={{fontSize:11,fontWeight:700,margin:'14px 0 4px',textTransform:'uppercase'}}>Companies</div>}{cs.map(s=><button key={s} className="row" style={{width:'100%',padding:'8px 4px',textAlign:'left'}} onClick={()=>{close();S.go('terminal',{sym:s})}}><CoLogo c={COMP[s]} cls="sm"/><b>{s}</b><span className="muted sp">{COMP[s].name}</span><span className="muted" style={{fontSize:12}}>{COMP[s].ex}</span></button>)}{!cmd&&!!rem.length&&<div className="gh muted" style={{fontSize:11,fontWeight:700,margin:'14px 0 4px',textTransform:'uppercase'}}>More companies</div>}{!cmd&&rem.map(x=><button key={x.sym} className="row" style={{width:'100%',padding:'8px 4px',textAlign:'left'}} disabled={!!opening} onClick={()=>openRemote(x.sym)}><span className="logo alt sm">{x.sym.slice(0,2)}</span><b>{x.sym}</b><span className="muted sp">{x.name}</span>{opening===x.sym?<Loader s={14} cls="mono"/>:<span className="muted" style={{fontSize:12}}>{x.kind==='etf'?'ETF · ':''}{x.ex}</span>}</button>)}{!!us.length&&<div className="muted" style={{fontSize:11,fontWeight:700,margin:'14px 0 4px',textTransform:'uppercase'}}>Traders</div>}{us.map(u=><button key={u.handle} className="row" style={{width:'100%',padding:'8px 4px',textAlign:'left'}} onClick={()=>{close();S.openProfile(u.handle)}}><Avatar u={u} s={22}/><b>@{u.handle}</b><span className="muted sp mono" style={{fontSize:12}}>{u.sid}</span></button>)}</>}
   return <div className="scrim" onMouseDown={e=>{if(e.target===e.currentTarget)close()}}><div className={'modal'+(wide?' wide':'')} role="dialog" aria-modal="true" style={m.t==='premium'?{maxWidth:720}:{}}>{body}</div></div>}
-export {CMDS, JUMPS, KeyCap, Modals, PREFS, SDESC, SET, SGROUPS, ScreensMenu, Settings, Sidebar, Tape, TopBar, WS0, Workspaces, applyPref, parseCmd, up};
+export {CMDS, FeedbackForm, JUMPS, KeyCap, Modals, PREFS, ProfileMenu, SDESC, SET, SGROUPS, ScreensMenu, Settings, Sidebar, Tape, TopBar, WS0, Workspaces, applyPref, parseCmd, up};
