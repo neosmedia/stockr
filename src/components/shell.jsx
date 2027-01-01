@@ -67,7 +67,7 @@ const SET=[
   {k:'rstat',l:'Real funds',h:'Where your real-funds account stands. It opens once a brokerage partner is live.',c:'rstat'}]},
  {t:'Feature switches (prototype preview)',r:[
   {k:'fl1',l:'Paper money',h:'Global switch. Off hides play money for everyone.',c:'flag',f:'paper_money'},
-  {k:'fl2',l:'Weekly reload',h:'A new $5,000 each season, claimed by hand.',c:'flag',f:'weekly_reload'},
+  {k:'fl2',l:'Weekly reload',h:'A new $5,000 each week, claimed by hand.',c:'flag',f:'weekly_reload'},
   {k:'fl3',l:'Leagues',h:'League badges, cards and promotions.',c:'flag',f:'leagues'},
   {k:'fl5',l:'Streaks',h:'Daily streak counter and streak badges.',c:'flag',f:'streaks'},
   {k:'fl6',l:'League webhooks',h:'Send league, gem, streak and reload events to webhook endpoints.',c:'flag',f:'league_webhooks'},

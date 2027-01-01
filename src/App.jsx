@@ -10,7 +10,7 @@ import {PublicCompany, PublicProfile, ROUTES, metaFor, parsePath, pushPath, setP
 import {SHIELD} from './components/shield';
 import {Footer} from './components/advertise';
 import {StatusBanner, WarnIcon, isWarn, useOnline} from './components/ui';
-import {ChallengePage, GEMS_PER_LEVEL, GEM_CASH_COST, PublicChallenge, challengeWeek} from './components/challenge';
+import {ChallengePage, GEMS_PER_LEVEL, GEM_CASH_COST, PublicChallenge, challengeWeek, reviewYear, seasonAt} from './components/challenge';
 import {LeagueBadge, applyTrades, leagueFor} from './components/league';
 import {TOUR_STEPS, Tour, TourOffer, tourMark} from './components/tour';
 import {useSocial} from './components/network';
@@ -76,7 +76,7 @@ function App(){
   const [modal,setModal]=useState(null);const [toastMsg,setToastMsg]=useState(null);const [toastLg,setToastLg]=useState(null);const [msgs,setMsgs]=useState([]);
   const idc=useRef(1);const tt=useRef(null);
   const toastMs=m=>Math.min(9000,Math.max(3200,String(m).length*60+(isWarn(m)?2000:0)));const toast=(m,lg)=>{setToastMsg(m);setToastLg(lg==null?null:lg);clearTimeout(tt.current);tt.current=setTimeout(()=>setToastMsg(null),toastMs(m))};const toastHold=()=>clearTimeout(tt.current);const toastRelease=()=>{clearTimeout(tt.current);tt.current=setTimeout(()=>setToastMsg(null),2500)};const toastClose=()=>{clearTimeout(tt.current);setToastMsg(null)};
-  // Gems: 10 for every league level-up. Weekly reload: a new $5,000 each season, claimed by hand. Old balance is cleared, it never carries over.
+  // Gems: 10 for every league level-up. Weekly reload: a new $5,000 each week, claimed by hand. Old balance is cleared, it never carries over.
   const [gems,setGems]=useState(0);const [gemLg,setGemLg]=useState(0);const [gemNew,setGemNew]=useState(false);
   const DAILY_MS=864e5;const dayKey=()=>new Date().toLocaleDateString('en-CA');const [lastClaim,setLastClaim]=useState(0);const [pending,setPending]=useState(0);const [vouchers,setVouchers]=useState(0);const [today,setToday]=useState(dayKey());
   useEffect(()=>{const t=setInterval(()=>setToday(dayKey()),15000);return()=>clearInterval(t)},[]);const dailyReady=pending>0||Date.now()>=lastClaim+DAILY_MS;
@@ -86,9 +86,12 @@ function App(){
   // Once the first screen is up, fetch the lazy route chunks in the background so later navigation is instant.
   useEffect(()=>{const id=window.requestIdleCallback?window.requestIdleCallback(preloadAll,{timeout:3000}):setTimeout(preloadAll,1500);return()=>{window.cancelIdleCallback?window.cancelIdleCallback(id):clearTimeout(id)}},[]);
   const FF=useFeatureFlags(stage);const {flags,setFlag,paperOn,setPaperOn,realStatus,setRealStatus,paper,gemsOn,reloadOn}=FF;
-  // wkN is the current season (0 before week 1 opens, plus the demo skip). The reload is claimable once wkN passes the last week claimed.
+  // wkN is the current week (0 before week 1 opens, plus the demo skip). The reload is claimable once wkN passes the last week claimed.
   const wkN=wkReal+wkSkip;const claimable=reloadOn&&wkN>claimedWk;
-  const rlSeen=useRef(0);useEffect(()=>{if(claimable&&rlSeen.current!==wkN){rlSeen.current=wkN;social.pushNotif('reload','Season '+wkN+' reload is ready. Claim your new $5,000 in Portfolio')}},[claimable,wkN]);
+  const rlSeen=useRef(0);useEffect(()=>{if(claimable&&rlSeen.current!==wkN){rlSeen.current=wkN;social.pushNotif('reload','Week '+wkN+' reload is ready. Claim your new $5,000 in Portfolio')}},[claimable,wkN]);
+  // Winners at each reset: tell the player once when a new season has started, and once when the year in review opens.
+  useEffect(()=>{const chk=()=>{try{const sn=seasonAt().n,k='stockr.seasonSeen',last=+localStorage.getItem(k)||0;if(sn>0){if(last&&sn>last)social.pushNotif('reload','Season '+(sn-1)+' winners are in. Season '+sn+' starts fresh, see the challenge');localStorage.setItem(k,String(sn))}
+    const ry=reviewYear(),k2='stockr.yearSeen';if(ry&&(+localStorage.getItem(k2)||0)<ry){social.pushNotif('reload','Your '+ry+' in review is ready. See the challenge');localStorage.setItem(k2,String(ry))}}catch(e){}};chk();const t=setInterval(chk,60000);return()=>clearInterval(t)},[]);
   // Limit orders rest until the price reaches the limit, then fill at the limit price. One order per pass, so cash and holdings are never read stale.
   useEffect(()=>{const o=orders.find(x=>{const c=COMP[x.sym];return c&&(x.side==='buy'?c.price<=x.px:c.price>=x.px)});if(!o||tradeBlock)return;
     const c=COMP[o.sym];const need=o.qty*o.px*c.fx;const held=holdings[o.sym]?holdings[o.sym].sh:0;
@@ -96,7 +99,7 @@ function App(){
     if(o.side==='buy'&&need>cash+0.005){social.pushNotif('order','Limit buy for '+o.qty+' '+o.sym+' was cancelled: not enough buying power');toast('Limit buy for '+o.sym+' cancelled: not enough buying power');return}
     if(o.side==='sell'&&held<o.qty){social.pushNotif('order','Limit sell for '+o.qty+' '+o.sym+' was cancelled: you no longer hold enough shares');toast('Limit sell for '+o.sym+' cancelled: not enough shares');return}
     trade(o.sym,o.qty,o.px,o.side,{src:'order'});social.pushNotif('order','Limit '+o.side+' filled: '+o.qty+' '+o.sym+' at '+o.px)},[tick,orders]);
-  // Live accounts: load the saved gem state once after sign-in, so a refresh keeps gems, the daily claim, paper-cash vouchers and the last claimed season.
+  // Live accounts: load the saved gem state once after sign-in, so a refresh keeps gems, the daily claim, paper-cash vouchers and the last claimed week.
   useEffect(()=>{if(!AUTH.live||stage!=='app')return;AUTH.myFlags().then(r=>{const m=r&&r.me;if(!m)return;if(Number.isFinite(m.gems))setGems(m.gems);if(Number.isFinite(m.gem_league))setGemLg(m.gem_league);if(Number.isFinite(m.cash_vouchers))setVouchers(m.cash_vouchers);if(m.last_gem_claim_at){const t=Date.parse(m.last_gem_claim_at);if(Number.isFinite(t))setLastClaim(t)}else if(m.last_gem_claim){const t=Date.parse(String(m.last_gem_claim).slice(0,10)+'T00:00:00');if(Number.isFinite(t))setLastClaim(t)}if(Number.isFinite(m.pending_gems))setPending(m.pending_gems);if(Number.isFinite(m.claimed_week))setClaimedWk(m.claimed_week)})},[stage]);
   // Level-up: 10 gems per base league reached (return only, never the streak boost). gemLg remembers the highest league already paid, so a drop and a climb never pays twice.
   useEffect(()=>{if(!gemsOn)return;const lg=leagueOf(simRet);if(lg>gemLg){const add=(lg-gemLg)*GEMS_PER_LEVEL;setGems(g=>g+add);setGemLg(lg);setGemNew(true);toast('Promoted to '+LEAGUES[lg].n+'. +'+add+' gems',lg);if(AUTH.live)AUTH.callRpc('award_league_gems')}},[simRet,gemsOn]);
@@ -116,7 +119,7 @@ function App(){
     if(AUTH.live)AUTH.callRpc('claim_spin_gems',{}).then(r=>{if(!r.ok){setPending(n);setGems(g=>g-n);toast(r.error);return}if(r.data&&Number.isFinite(r.data.gems))setGems(r.data.gems)})};
   const buyCash=()=>{if(gems<GEM_CASH_COST){toast('You need '+GEM_CASH_COST+' gems. You have '+gems);return}setGems(g=>g-GEM_CASH_COST);setVouchers(v=>v+1);toast('Bought '+usd(SIM_START)+' paper cash for '+GEM_CASH_COST+' gems. Add it to your balance any time');social.pushNotif('gem','Bought '+usd(SIM_START)+' paper cash for '+GEM_CASH_COST+' gems. Add it to your balance any time');if(AUTH.live)AUTH.callRpc('buy_paper_cash').then(r=>{if(!r.ok){setGems(g=>g+GEM_CASH_COST);setVouchers(v=>Math.max(0,v-1));toast(r.error)}})};
   const redeemCash=()=>{if(vouchers<1)return;setVouchers(v=>v-1);setCash(c=>c+SIM_START);toast('Added '+usd(SIM_START)+' to your balance');if(AUTH.live)AUTH.callRpc('redeem_paper_cash').then(r=>{if(!r.ok){setVouchers(v=>v+1);setCash(c=>c-SIM_START);toast(r.error)}})};
-  const claimWeek=()=>{if(!claimable)return;setCash(SIM_START);setHoldings({});setOrders([]);setCopied([]);setClaimedWk(wkN);if(copied.length)social.pushNotif('copy','Your copy of '+copied.map(c=>'@'+c.handle).join(', ')+' ended with the old balance');if(AUTH.live)AUTH.callRpc('claim_weekly_reload').then(r=>{if(!r.ok){setClaimedWk(wkN-1);toast(r.error);loadSim()}});toast('Claimed $5,000 for season '+wkN+'. Last week\u2019s balance was reset')};
+  const claimWeek=()=>{if(!claimable)return;setCash(SIM_START);setHoldings({});setOrders([]);setCopied([]);setClaimedWk(wkN);if(copied.length)social.pushNotif('copy','Your copy of '+copied.map(c=>'@'+c.handle).join(', ')+' ended with the old balance');if(AUTH.live)AUTH.callRpc('claim_weekly_reload').then(r=>{if(!r.ok){setClaimedWk(wkN-1);toast(r.error);loadSim()}});toast('Claimed $5,000 for week '+wkN+'. Last week\u2019s balance was reset')};
   const skipWeek=()=>setWkSkip(k=>k+1);
   // Paper money on or off. Off means real funds only, so it needs real funds to be live for this account. Otherwise the person joins the waitlist.
   const setPaperMoney=on=>{if(on){if(!flags.paper_money){toast('Paper money is turned off for everyone right now');return}setPaperOn(true);setAcct('sim');if(AUTH.live)AUTH.callRpc('set_paper_money',{p_on:true});toast('Paper money is on');return}
