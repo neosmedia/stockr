@@ -483,8 +483,12 @@ const NEWS=[
 {h:'SpaceX shares edge up 0.63% in a quiet session',s:'Stockr Wire',t:'8h',c:['SPCX']},
 {h:'Analysts keep Buy ratings on SpaceX into year-end',s:'Markets Desk',t:'12h',c:['SPCX']}];
 const POSTS=[
-{u:'alpha_ren',t:'38m',x:'Adding to @NVDA after the rebound. Watching how @ANT trades into the Nasdaq-100 inclusion this week.',l:214,c:31},
-{u:'dax_dan',t:'1h',x:'@SPCX is the only IPO on my list this month. Watching the New York open.',l:96,c:18},
-{u:'nikkei_nora',t:'3h',x:'Tokyo is the first major market to open. @NVDA is up in early trade while US futures drift.',l:143,c:22},
-{u:'divi_dave',t:'5h',x:'Dividend screen for 2027: @KO, @MCD and @JPM all pay above 2%. Compare yield and payout in the agent.',l:77,c:12}];
+{id:'p1',u:USERS[3].handle,h:.6,x:'Adding to @NVDA after the rebound. Watching how @ANT trades into the Nasdaq-100 inclusion this week.',l:214,c:31,rp:18},
+{id:'c1',u:USERS[3].handle,h:1.2,x:'Earnings run-up. Adding before the print.',call:{sym:'NVDA',dir:'up',by:'Friday close'},up:812,dn:190,l:96,c:14,rp:6},
+{id:'p2',u:USERS[5].handle,h:1.8,x:'@SPCX is the only IPO on my list this month. Watching the New York open.',l:96,c:18,rp:4},
+{id:'c2',u:USERS[5].handle,h:2.6,x:'New listings usually give back the first pop.',call:{sym:'SPCX',dir:'down',by:'Today close'},up:240,dn:390,l:58,c:9,rp:2},
+{id:'p3',u:USERS[8].handle,h:3,x:'Tokyo is the first major market to open. @NVDA is up in early trade while US futures drift.',l:143,c:22,rp:9},
+{id:'c3',u:USERS[12].handle,h:4.5,x:'Staples hold up when rates stay put.',call:{sym:'KO',dir:'up',by:'Month end'},up:301,dn:88,l:77,c:12,rp:5},
+{id:'p4',u:USERS[12].handle,h:5,x:'Dividend screen for 2027: @KO, @MCD and @JPM all pay above 2%. Compare yield and payout in the agent.',l:77,c:12,rp:7},
+{id:'c4',u:USERS[8].handle,h:7,x:'Quiet tape into year end.',call:{sym:'AAPL',dir:'up',by:'Friday close'},up:520,dn:260,l:41,c:6,rp:1}];
 export {AVC, BAY, COMP, ETFX, FACTS, FILES, FIRST, FX, HANDLES, INDICES, META, NEWS, POSTS, PRIVATE, PRIVATE_RAW, RAW, REPORTS, SESS, SYM, SYMS, TGREAL, TOP100, UMAP, USERS, bridge, gauss, mkComp, mulberry, rankFor, walk};

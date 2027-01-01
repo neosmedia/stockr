@@ -12,6 +12,7 @@ import {Footer} from './components/advertise';
 import {WarnIcon, isWarn} from './components/ui';
 import {ChallengePage, GEMS_PER_LEVEL, PublicChallenge, challengeWeek} from './components/challenge';
 import {LeagueBadge, applyTrades, leagueFor} from './components/league';
+import {useSocial} from './components/network';
 import {GuestBar, HomePanel, Hub, Markets, Portfolio, Profile, Terminal, Trending, Watchlist} from './lib/lazy';
 import {Modals, ScreensMenu, Settings, Sidebar, Tape, TopBar} from './components/shell';
 import {AUTH, blankMe, rowToMe} from './lib/auth';
@@ -89,7 +90,7 @@ function App(){
   // Promotions and demotions: your league follows your return both ways. A drop below a band moves you down (no gems are taken back); climbing again moves you up, and gems pay only the first time each level is reached.
   useEffect(()=>{if(!flags.leagues)return;const lg=leagueOf(simRet);const prev=curLg.current;curLg.current=lg;if(prev===null||prev===lg)return;
     const mv=dir=>setLgMoves(m=>[{dir,lg,from:prev,ts:Date.now()},...m].slice(0,50));
-    if(lg<prev){mv('down');toast('Moved down to '+LEAGUES[lg].n+'. Close winning trades to climb back')}
+    if(lg<prev){mv('down');toast('Moved down to '+LEAGUES[lg].n+'. Close winning trades to climb back',lg)}
     else if(lg<=gemLg){mv('up');toast('Back up to '+LEAGUES[lg].n+'. No new gems, you already earned this level',lg)}
     else mv('up');
     if(AUTH.live)AUTH.callRpc('sync_league')},[simRet,flags.leagues]);
@@ -103,6 +104,7 @@ function App(){
   const go=(page,o={})=>{setRoute({page,...o});setMode(page==='home'?'agent':'panel');if(page==='markets'&&o.sub)setSub(o.sub);if(page==='hub'&&o.tab)setHubTab(o.tab)};
   const openProfile=h=>{setModal(null);go('profile',{user:h})};
   const toggleWatch=s=>{const had=watch.includes(s);setWatch(had?watch.filter(x=>x!==s):[...watch,s]);toast(had?'Removed '+s+' from watchlist':'Added '+s+' to watchlist')};
+  const social=useSocial({me,toast,posts,setPosts});
   const toggleFollow=h=>{const had=following.includes(h);setFollowing(had?following.filter(x=>x!==h):[...following,h]);toast(had?'Unfollowed @'+h:'Following @'+h)};
   const toggleFav=s=>setFav(fav.includes(s)?fav.filter(x=>x!==s):[...fav,s]);
   const trade=(sym,qty,p,side,meta)=>{if(!paper){toast('Paper money is off for this account');return}const lim=SHIELD.rate('order',10,60000);if(!lim.ok){toast('Slow down: too many orders. Try again in '+lim.wait+'s');return}const c=COMP[sym];const val=qty*p*c.fx;const hh=holdings[sym];const pl=side==='sell'&&hh?(p-hh.avg)*qty*c.fx:null;const plPct=side==='sell'&&hh&&hh.avg?(p/hh.avg-1)*100:null;
@@ -119,7 +121,7 @@ function App(){
   const startCopy=h=>{if(!premium&&!(me.credits>0)&&!copied.some(c=>c.handle===h)){openPremium('Copy trades');return}if(copied.some(c=>c.handle===h)){setCopied(copied.filter(c=>c.handle!==h));toast('Stopped copying @'+h);return}setModal({t:'copy',handle:h})};
   const spendCredit=()=>{if(premium)return '';AUTH.useCopyCredit();const left=Math.max(0,(me.credits||0)-1);setMe(m=>({...m,credits:left}));return ' Used 1 copy trade credit, '+left+' left.'};   // Premium members never spend credits
   const confirmCopy=(h,amt)=>{const note=spendCredit();setCopied([...copied,{handle:h,amt}]);setCash(cash-amt);toast('Now copying @'+h+'.'+note)};
-  const addPost=x=>{setPosts([{u:me.handle,t:'now',x,l:0,c:0},...posts]);toast('Posted to Hub')};
+  const addPost=(x,call)=>{setPosts(ps=>[{id:'m'+Date.now(),u:me.handle,h:0,x,l:0,c:0,rp:0,...(call?{call,up:0,dn:0}:{})},...ps]);toast(call?'Call posted. Others can vote on it':'Posted to Hub');social.engage(call?'call':'post')};
   // Facts the model may use: quotes and basics for the matched companies, plus the user's simulated account.
   const agentContext=(sy,a)=>(sy||[]).slice(0,3).map(q=>{const c=COMP[q];return `${q} ${c.name}: price ${price(c)}, day ${pct(c.chg)}${c.ytd!=null?', 2026 YTD '+pct(c.ytd):''}, market cap ${cap(c.mcap)}, P/E ${pe1(c)}, dividend yield ${dv(c)}, sector ${c.sector}, CEO ${c.ceo}. ${c.blurb}`}).join('\n')+`\nUser simulated account: cash ${usd(a.cash)}, realized return ${rp(a.simRet)}, positions: ${Object.keys(a.holdings).join(', ')||'none'}.`;
   // Agent turn: plan locally (grounded in Stockr data), animate the work steps, then stream the answer. In live mode a real LLM
@@ -139,7 +141,7 @@ function App(){
   const act=a=>{if(a.type==='term')go('terminal',{sym:a.sym,cmp:a.cmp,tab:a.tab});else if(a.type==='watch'){const add=a.syms.filter(s=>!watch.includes(s));setWatch([...watch,...add]);toast(add.length?'Added '+add.join(', ')+' to watchlist':'Already on your watchlist')}else if(a.type==='trade')openTrade(a.sym,a.side);else if(a.type==='page')go(a.page);else toast(a.m||'Done')};
   useEffect(()=>{const k=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();setModal({t:'search'})}if(e.key==='Escape')setModal(null)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[]);
   const S={me,setMe,logout,premium,setPremium,route,go,mode,setMode,dock,setDock,collapsed,setCollapsed,sub,setSub,hubTab,setHubTab,watch,fav,toggleWatch,toggleFav,following,toggleFollow,holdings,cash,realPL,simRet,copyTrade,fastForward,acct,setAcct,gems,gemNew,setGemNew,lgMoves,claimable,flags,setFlag,paper,paperOn,gemsOn,reloadOn,realStatus,setRealStatus,setPaperMoney,claimedWk,wkN,claimWeek,skipWeek,copied,posts,modal,msgs,theme,setTheme,fills,orders,addOrder,cancelOrder,importTrades,
-    jumpOnb:null,toast,trade,openTrade,openPremium,startCopy,confirmCopy,addPost,send,askAgent,act,openProfile,closeModal:()=>setModal(null),openSearch:()=>setModal({t:'search'}),openGift:()=>setModal({t:'gift'}),openLegal:setLegal};
+    jumpOnb:null,...social,toast,trade,openTrade,openPremium,startCopy,confirmCopy,addPost,send,askAgent,act,openProfile,closeModal:()=>setModal(null),openSearch:()=>setModal({t:'search'}),openGift:()=>setModal({t:'gift'}),openLegal:setLegal};
   /* Screen jumper helpers: restart onboarding at any step, or leave it with a demo profile filled in */
   const demo=m=>({...m,credits:m.credits==null?3:m.credits,name:m.name||'Alex Morgan',handle:m.handle||'alex_morgan',bio:m.bio||'',hue:m.hue==null?2:m.hue});
   // Guest mode: the full app with a local $5,000 play-money account and no sign-up. Nothing is saved until the person signs up.
