@@ -32,7 +32,7 @@ h3{font-size:14px;font-weight:600}
 .seg{display:inline-flex;background:var(--bg3);border-radius:999px;padding:3px;gap:2px}
 .seg button{height:30px;padding:0 14px;border-radius:999px;font-weight:600;font-size:13px;color:var(--fg2)}
 .seg button{display:inline-flex;align-items:center;gap:6px}
-.viewbar{display:flex;justify-content:center;padding:14px 20px 0;flex:none}
+.viewbar{display:flex;justify-content:center;padding:14px 20px 0;flex:none}.viewbar.dvb{padding:0;margin-top:-14px}@media (max-width:900px){.viewbar.dvb{margin-top:-6px}}@media (max-width:700px){.viewbar.dvb{margin-top:-2px}}
 .seg button.on{background:var(--bg);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.18)}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
 .tabs button{height:44px;padding:0 14px;font-weight:600;color:var(--fg3);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
