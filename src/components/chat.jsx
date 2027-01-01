@@ -6,7 +6,6 @@ import {SITE, useS} from '../lib/context';
 import {ChartCard} from './ui';
 import {CHALLENGE, challengeWeek, fmtLeft} from './challenge';
 import {leagueFor} from './league';
-import {PlayMoney} from '../lib/lazy';
 import {up} from './shell';
 import {REMOTE, ensureCompany, searchSecurities} from '../lib/quotes';
 function Chip({tok,flat}){const {go,openProfile}=useS();const u=UMAP[tok];const c=COMP[tok.toUpperCase()];
@@ -61,7 +60,7 @@ function Composer({onSend,ctxSym,placeholder='Ask SI to research, compare or tra
     const miss=REMOTE?[...new Set((t.match(/@[A-Za-z]{1,6}(?:\.[A-Za-z])?\b/g)||[]).map(x=>x.slice(1).toUpperCase()).filter(x=>!COMP[x]&&!UMAP[x.toLowerCase()]))].slice(0,3):[];
     if(miss.length)await Promise.all(miss.map(ensureCompany));onSend(t);setText('');setAtt([])};
   useEffect(()=>{if(ref.current){ref.current.style.height='auto';ref.current.style.height=Math.min(ref.current.scrollHeight,160)+'px'}},[text]);
-  useEffect(()=>{if(autoFocus&&ref.current)ref.current.focus()},[]);
+  useEffect(()=>{if(autoFocus&&ref.current&&!(window.matchMedia&&matchMedia('(pointer:coarse)').matches))ref.current.focus({preventScroll:true})},[]);
   return <div className={'composer edge'+(live?' work':'')} data-tour="composer">
     {(att.length>0||ctxSym)&&<div className="row wrap" style={{marginBottom:6}}>{ctxSym&&<span className="tag info" title="Page context">Context: {ctxSym}</span>}{att.map(a=><span key={a} className="chip" style={{height:28}}><Icon n="file" s={13}/>{a}<button onClick={()=>setAtt(att.filter(x=>x!==a))} aria-label="Remove"><Icon n="x" s={12}/></button></span>)}</div>}
     <textarea ref={ref} id="composer-input" rows={1} value={text} placeholder={placeholder} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if((e.key==='Enter'&&!e.shiftKey||e.key==='Tab')&&items.length){e.preventDefault();pick(items[0])}else if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submit()}}}/>
@@ -79,7 +78,7 @@ function Composer({onSend,ctxSym,placeholder='Ask SI to research, compare or tra
 const WORKFLOWS=[
  {id:'research',l:'Research',i:'search',p:'Run a research brief on @NVDA'},
  {id:'dd',l:'Due diligence',i:'file',p:'Run due diligence on @ANT'},
- {id:'div',l:'Dividends',i:'gem',p:'Compare dividends for @KO @MCD @JPM'},
+ {id:'div',l:'Dividends',i:'pct',p:'Compare dividends for @KO @MCD @JPM'},
  {id:'bs',l:'Balance sheet',i:'building',p:'Show the balance sheet for @MSFT'},
  {id:'mcap',l:'Market cap',i:'pie',p:'Rank the largest companies by market cap'},
  {id:'earn',l:'Last earnings',i:'bolt',p:'Summarize last earnings for @MCD @NVDA'},
@@ -89,10 +88,10 @@ const SUGG=['How is the market today?','Read the tape on @NVDA: levels, trend an
    Internally "panel" = dashboard, "agent" = full-screen chat. */
 function ViewSwitch(){const {mode,setMode,go}=useS();return <div className="seg" role="tablist" aria-label="Home view"><button role="tab" aria-selected={mode==='panel'} className={mode==='panel'?'on':''} onClick={()=>{go('home');setMode('panel')}}><Icon n="home" s={14}/>Dashboard</button><button role="tab" aria-selected={mode==='agent'} className={mode==='agent'?'on':''} onClick={()=>setMode('agent')}><Icon n="spark" s={14}/>Chat</button></div>}
 function Chat({full,ctxSym}){const S=useS();const {msgs,send}=S;const end=useRef(null);
-  useEffect(()=>{end.current&&end.current.scrollIntoView({block:'end'})},[msgs]);
+  useEffect(()=>{const b=end.current&&end.current.parentElement;if(b&&msgs.length)b.scrollTop=b.scrollHeight},[msgs]);
   const empty=msgs.length===0;const live=msgs.some(m=>m.role!=='u'&&m.phase==='think');
   if(empty&&full)return <div className="chat full"><div className="viewbar"><ViewSwitch/></div><div className="hero">
-    <div className="col" style={{alignItems:'center',gap:10}}><h1>{S.guest?'Welcome, guest':'Ready when you are'}</h1>{S.guest?<PlayMoney/>:!S.fills.length&&<PlayMoney/>}<p className="muted">Ask about any company on NASDAQ, NYSE, XETRA, TSE and more, any hour of the day.</p></div>
+    <div className="col" style={{alignItems:'center',gap:10}}><h1>{S.guest?'Welcome, guest':'Ready when you are'}</h1><p className="muted">Ask about any company on NASDAQ, NYSE, XETRA, TSE and more, any hour of the day.</p></div>
     <div style={{width:'100%',maxWidth:760}}><Composer onSend={send} autoFocus placeholder="Ask anything about the markets" live={live}/>
       <div className="row wrap" style={{marginTop:14,justifyContent:'center'}}>{WORKFLOWS.map(w=><button key={w.id} className="chip line" onClick={()=>send(w.p)}><Icon n={w.i} s={14}/>{w.l}</button>)}</div></div>
     <div className="sugg">{SUGG.map((s,i)=><button key={i} onClick={()=>send(s)}><span className="sp"><Inline text={s} flat/></span><Icon n="right" s={16}/></button>)}</div></div></div>;

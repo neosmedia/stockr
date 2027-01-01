@@ -1,6 +1,6 @@
 import React,{useState,useEffect,useRef} from 'react';
 import {COMP, INDICES, SESS, SYMS, UMAP, USERS} from '../data/data';
-import {copyText, dir, fmt, pct, price, rp, usd} from '../lib/helpers';
+import {SIM_START, copyText, dir, fmt, pct, price, rp, usd} from '../lib/helpers';
 import {Avatar, CoLogo, Icon, Loader, P, Wordmark} from './icons';
 import {SITE, useS} from '../lib/context';
 import {AdvertiseForm} from './advertise';
@@ -359,6 +359,7 @@ function TopBar(){const S=useS();const {mode,setMode,theme,setTheme,dock,setDock
   return <header className="top">
     <button className="wmbtn show-sm" onClick={()=>S.go('home')} aria-label="Stockr home"><Wordmark size={22}/></button>
     <span className={'tag hide-sm'+(n?' pos':'')}><span className={'dot'+(n?'':' off')}/>{n} of 6 markets open</span><span className="sp"/>
+    <button className="balchip" data-tour="balance" onClick={()=>S.go('portfolio')} aria-label={'Cash balance '+usd(S.cash==null?SIM_START:S.cash)+'. Open portfolio'} title="Cash balance"><span className="bl">Cash</span><b className="num">{usd(S.cash==null?SIM_START:S.cash)}</b></button>
     {mode==='panel'&&<button className={'btn sm'+(dock?' pri':' out si')} onClick={()=>setDock(!dock)}><Icon n="spark" s={14}/><span className="asktxt">Ask SI</span></button>}
     <button className="ib" data-tour="search" onClick={openSearch} aria-label="Search"><Icon n="search" s={21}/></button><button className="ib" onClick={()=>openPremium()} aria-label="Premium"><Icon n="gem" s={19}/></button><button className="ib hide-sm" onClick={openGift} aria-label="Invite friends"><Icon n="gift" s={19}/></button><BellMenu/>
     <button className="ib show-sm" onClick={()=>S.go('settings')} aria-label="Settings"><Icon n="gear" s={20}/></button><button className="ib" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label="Toggle theme" title="Light or dark"><Icon n={theme==='dark'?'sun':'moon'} s={21}/></button></header>}
