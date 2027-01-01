@@ -22,7 +22,9 @@ const AUTH={
     const {error}=await SB.auth.verifyOtp({email,token:code,type:'email'});
     if(!error)return {ok:true};
     return {ok:false,error:/rate|too many/i.test(error.message||'')?'rate':'wrong'}},  // Supabase reports wrong and expired codes with the same message
-  async google(){const {error}=await SB.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});return {ok:!error}},
+  async oauth(provider){const {error}=await SB.auth.signInWithOAuth({provider,options:{redirectTo:location.origin+location.pathname}});return {ok:!error}},
+  google(){return AUTH.oauth('google')},
+  github(){return AUTH.oauth('github')},
   async session(){if(!SB)return null;const {data}=await SB.auth.getSession();return data.session},
   async profile(){const ss=await AUTH.session();if(!ss)return null;const {data}=await SB.from('profiles').select('*').eq('id',ss.user.id).maybeSingle();return data},
   // Save profile fields. me = {name,handle,bio,hue,pub} (or null), extra = any other columns.

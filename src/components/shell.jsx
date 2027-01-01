@@ -185,7 +185,7 @@ const SET=[
 
 {id:'security',l:'Security and account',i:'lock',g:[
  {t:'Sign in',r:[
-  {c:'prov',rows:[['mail','Email','One-time code to tyler@example.com','Enabled','Email sign-in is on'],['G','Google','Sign in with your Google account','Enabled','Google is connected'],['A','Apple','Coming soon','Disabled','Prototype: Apple sign-in not wired'],['key','Passkeys','Use Face ID, Touch ID or a security key','Beta','Prototype: passkeys not wired']]},
+  {c:'prov',rows:[['mail','Email','One-time code to tyler@example.com','Enabled','Email sign-in is on'],['G','Google','Sign in with your Google account','Enabled','Google is connected'],['GH','GitHub','Sign in with your GitHub account','Enabled','GitHub is available'],['A','Apple','Coming soon','Disabled','Prototype: Apple sign-in not wired'],['key','Passkeys','Use Face ID, Touch ID or a security key','Beta','Prototype: passkeys not wired']]},
   {k:'2fa',l:'Two-factor authentication',h:'Required for trading and withdrawals',c:'tog',d:true},
   {k:'loginalert',l:'Alert me about new sign-ins',c:'tog',d:true}]},
  {t:'Bot protection',r:[

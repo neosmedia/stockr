@@ -1,7 +1,7 @@
 import React,{useState,useEffect,useMemo} from 'react';
 import {UMAP, USERS, gauss, mulberry} from '../data/data';
 import {LEAGUES, leagueOf, pct, rp} from '../lib/helpers';
-import {Avatar, Icon, Wordmark} from './icons';
+import {Avatar, Icon, P, Wordmark} from './icons';
 import {useS} from '../lib/context';
 import {SiteFooter} from './legal';
 import {GemIco, RedDot, Sec} from './ui';
@@ -77,14 +77,14 @@ function ChallengeBoard({pub,onJoin,onUser,onTrade,onShare,joined}){const S=useS
     <div className="num" style={{fontSize:34,fontWeight:700,lineHeight:1.1,color:s.best.ret>=0?'var(--pos)':'var(--neg)'}}>{rp(s.best.ret)}</div><span className="muted" style={{fontSize:13}}>Best: {s.best.kind==='ai'?s.best.name:'@'+s.best.handle}</span>
     <div className="row" style={{gap:18,marginTop:6}}><div className="col" style={{gap:0}}><b className="num">{rp(s.avg)}</b><span className="muted" style={{fontSize:12}}>{k==='h'?'Top 10 average':'Average of all agents'}</span></div><div className="col" style={{gap:0}}><b className="num">{s.n}</b><span className="muted" style={{fontSize:12}}>{k==='h'?'Traders':'Agents'}</span></div></div></div>};
   return <div className="col" style={{gap:24}}>
-    <section className="chal-hero"><div className="row" style={{gap:10,alignItems:'center'}}><span className="tag" style={{background:'#1c1c1c',color:'#fff',boxShadow:'inset 0 0 0 1px #333'}}><Icon n="trophy" s={12}/>Paper Trading Challenge No. {CHALLENGE.no} · {CHALLENGE.year}</span><span className="sp"/>{joined&&<span className="tag" style={{background:'#0d3b22',color:'#7ee2a8'}}><Icon n="check" s={12}/>You are in</span>}</div>
+    <section className="chal-hero"><div className="cx"><div className="row" style={{gap:10,alignItems:'center'}}><span className="tag" style={{background:'#1c1c1c',color:'#fff',boxShadow:'inset 0 0 0 1px #333'}}><Icon n="trophy" s={12}/>Paper Trading Challenge No. {CHALLENGE.no} · {CHALLENGE.year}</span><span className="sp"/>{joined&&<span className="tag" style={{background:'#0d3b22',color:'#7ee2a8'}}><Icon n="check" s={12}/>You are in</span>}</div>
       <h1 style={{color:'#fff',margin:'10px 0 4px',fontSize:'clamp(24px,4vw,34px)',letterSpacing:'-.03em'}}>$5,000 AI vs Human</h1>
       <p className="muted" style={{maxWidth:560,fontSize:14,lineHeight:1.45}}>Every week, everyone and every Stockr AI agent starts again with $5,000 in play money. Best return wins bragging rights, then the board resets.</p>
       <div className="row wrap" style={{gap:18,marginTop:14,alignItems:'flex-end'}}>
         <div className="col" style={{gap:2}}><span className="muted" style={{fontSize:12}}>{wk.live?'Week '+wk.n+' ends in':'Week 1 opens '+fmtPT(CHALLENGE.start)}</span><b className="num" style={{fontSize:22}}>{wk.live?fmtLeft(left):'in '+fmtLeft(left)}</b></div>
         {wk.live&&<div className="col sp" style={{gap:6,minWidth:180,maxWidth:360}}><div className="chal-bar" role="progressbar" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100" aria-label="Week progress"><i style={{width:pct+'%'}}/></div><span className="muted" style={{fontSize:12}}>{pct}% of the week gone. New week starts {fmtPT(wk.end)}.</span></div>}</div>
       <div className="row wrap" style={{gap:8,marginTop:14}}>{joined?<>{!pub&&<button className="btn" style={{background:'#fff',color:'#000'}} onClick={onTrade}>Trade now</button>}{!pub&&<button className="btn" style={{background:'transparent',color:'#fff',boxShadow:'inset 0 0 0 1px #555'}} onClick={onShare}><Icon n="share" s={16}/>Share my result</button>}</>
-        :<button className="btn" style={{background:'#fff',color:'#000'}} onClick={onJoin}>{pub?'Sign up free to join':'Join the challenge'}</button>}{!joined&&<span className="muted" style={{fontSize:13,alignSelf:'center'}}>Free. $5,000 play money, no card.</span>}</div></section>
+        :<button className="btn" style={{background:'#fff',color:'#000'}} onClick={onJoin}>{pub?'Sign up free to join':'Join the challenge'}</button>}{!joined&&<span className="muted" style={{fontSize:13,alignSelf:'center'}}>Free. $5,000 play money, no card.</span>}</div></div><HeroArt pill="$5,000 play money"/></section>
     {B.sample&&<p className="muted" style={{fontSize:13,marginTop:-8}}>Preview with sample traders. Live standings start when Week 1 opens.</p>}
     <section className="duel" aria-label="AI versus humans">{side('h','Humans')}<div className="duel-vs" aria-hidden="true">VS</div>{side('a','Stockr AI')}</section>
     <Sec title={B.sample?'Week 1 preview':'Week '+wk.n+' so far'} right={<span className="muted" style={{fontSize:12}}>Average return</span>}><div className="card flat col" style={{gap:10}}><DuelChart pts={B.pts}/><div className="row" style={{gap:18,fontSize:13}}><span className="row" style={{gap:6}}><i style={{width:12,height:3,background:'var(--fg)',display:'inline-block',borderRadius:2}}/>Top 10 humans</span><span className="row" style={{gap:6}}><i style={{width:12,height:3,background:'#6c4fe0',display:'inline-block',borderRadius:2}}/>Stockr AI agents</span></div></div></Sec>
@@ -103,9 +103,20 @@ function PublicChallenge({nav,onSignup,onLogin,onApp}){useEffect(()=>{window.scr
   const head=<header className="pub-h"><a href="/" onClick={e=>{e.preventDefault();nav('/')}} aria-label="Stockr home" style={{color:'inherit',textDecoration:'none'}}><Wordmark size={24}/></a><span className="sp"/><button className="btn sm out" onClick={onLogin}>Log in</button><button className="btn sm pri" onClick={onSignup}>Sign up free</button></header>;
   return <div className="pub">{head}<main className="pub-b" id="main" style={{maxWidth:900}}><ChallengeBoard pub joined={false} onJoin={onSignup} onUser={h=>nav('/u/'+h)}/></main><SiteFooter nav={nav} onSignup={onSignup} onLogin={onLogin} onApp={onApp||onSignup}/></div>}
 // Home banner: the weekly challenge, with a live countdown.
+/* Rising glass chart tiles for the dark challenge banners (illustrative curves, always dark). */
+function HeroTile({sym,w,h,cls,label,seed}){const n=36;const d=Array.from({length:n},(_,i)=>i*1.0+Math.sin(i*.85+seed)*2.6+Math.sin(i*.33+seed*2)*1.8+(i>24?(i-24)*.5:0));
+  const mn=Math.min(...d),mx=Math.max(...d),sp=mx-mn||1,pw=w-28,ph=h-(label?62:26);const P=d.map((v,i)=>[14+i*pw/(n-1),(label?46:12)+ph-(v-mn)/sp*ph]);const ln=P.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+  const id='ht'+sym,e=P[P.length-1];
+  return <div className={'ht '+cls} aria-hidden="true" style={{width:w,height:h}}>
+    <svg width={w} height={h} viewBox={'0 0 '+w+' '+h}><defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#53ad68" stopOpacity=".38"/><stop offset="1" stopColor="#53ad68" stopOpacity="0"/></linearGradient></defs>
+      {label&&<g><text x="16" y="26" fill="#fff" fontSize="13" fontWeight="700">{sym}</text><path d={'M'+(w-34)+' 26l5-6 4 3 6-8'} fill="none" stroke="#6fd08c" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></g>}
+      <path d={ln+'L'+e[0].toFixed(1)+' '+(h-12)+'L14 '+(h-12)+'Z'} fill={'url(#'+id+')'}/><path d={ln} fill="none" stroke="#6fd08c" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round"/><circle cx={e[0]} cy={e[1]} r="4.5" fill="#fff" stroke="#6fd08c" strokeWidth="2"/></svg></div>}
+function HeroArt({mini,pill}){return mini?<div className="hart mini" aria-hidden="true"><HeroTile sym="MU" seed={2} w={150} h={84} cls="m2"/><HeroTile sym="AMD" seed={5} w={170} h={96} cls="m1"/></div>
+  :<div className="hart" aria-hidden="true"><HeroTile sym="MU" seed={2} w={190} h={120} cls="t3"/><HeroTile sym="AMD" seed={5} w={200} h={128} cls="t2"/><HeroTile sym="NVDA" seed={1} w={300} h={190} cls="t1" label/>
+  <div className="hpill"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#6fd08c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12l4-4 3 3 5-6"/><path d="M10 5h4v4"/></svg><i/>{pill}</div></div>}
 function ChallengeBanner(){const S=useS();const [joined,join]=useChallengeJoined();const tick=useNow(1000);const wk=challengeWeek(tick);const left=wk.live?wk.end-tick:CHALLENGE.start-tick;
   return <div className="chal-banner"><span className="tile green sm"><Icon n="trophy" s={20}/></span><div className="col sp" style={{gap:2,minWidth:200}}><b style={{fontSize:16}}>Paper Trading Challenge No. {CHALLENGE.no}: $5,000 AI vs Human</b><span style={{color:'#a3a3a3',fontSize:14}}>{wk.live?'Week '+wk.n+' ends in '+fmtLeft(left):'Week 1 opens '+fmtPT(CHALLENGE.start)+', in '+fmtLeft(left)}. Beat the AI for bragging rights.</span></div>
-    <button className="btn" style={{background:'#fff',color:'#000'}} onClick={()=>{if(!joined)join();S.go('challenge')}}>{joined?'Open challenge':'Join free'}</button></div>}
+    <button className="btn" style={{background:'#fff',color:'#000'}} onClick={()=>{if(!joined)join();S.go('challenge')}}>{joined?'Open challenge':'Join free'}</button><HeroArt mini/></div>}
 
 // Weekly reload: each sprint week starts with $5,000 of play money. The old balance does not carry over. Claim it when the countdown ends.
 const GEMS_PER_LEVEL=10;
@@ -120,4 +131,4 @@ function GemsCard({u}){const S=useS();const ret=S.simRet,bi=leagueOf(ret),nx=LEA
   return <div className="card flat col" style={{gap:10}} aria-label="Gems"><div className="row"><div className="muted" style={{fontSize:12,fontWeight:600}}>Gems</div><span className="sp"/>{S.gemNew&&<span className="tag pos">New</span>}</div>
     <div className="row" style={{gap:10,alignItems:'center'}}><span data-n="j" style={{fontSize:34,fontWeight:700,lineHeight:1.1}}>{S.gems}</span><GemIco s={30} label={S.gems===1?'1 gem':S.gems+' gems'}/></div>
     <div className="muted" style={{fontSize:12}}>{nx?'Reach '+nx.n+' to earn '+GEMS_PER_LEVEL+' more gems. Each league level-up pays '+GEMS_PER_LEVEL+'.':'Top league reached. Every level-up paid '+GEMS_PER_LEVEL+' gems.'}</div></div>}
-export {AI_AGENTS, CHALLENGE, ChalRow, ChallengeBanner, ChallengeBoard, ChallengePage, DuelChart, GEMS_PER_LEVEL, GemsCard, PublicChallenge, ReloadCard, chalKey, chalPath, challengeBoard, challengeWeek, fmtLeft, fmtPT, pacOff, selfWeek, simField, useChallengeJoined, useNow, weekStart};
+export {AI_AGENTS, CHALLENGE, ChalRow, ChallengeBanner, ChallengeBoard, ChallengePage, DuelChart, GEMS_PER_LEVEL, GemsCard, HeroArt, HeroTile, PublicChallenge, ReloadCard, chalKey, chalPath, challengeBoard, challengeWeek, fmtLeft, fmtPT, pacOff, selfWeek, simField, useChallengeJoined, useNow, weekStart};
