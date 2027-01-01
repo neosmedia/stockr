@@ -91,4 +91,16 @@ function installMono(){
   new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')add(m.target.parentElement);else m.addedNodes.forEach(add)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
   add(document.body);
 }
-export {DAYS, HIST, LEAGUES, MON, MONO_RE, NAMEIDX, SIM_START, SOCIALS, TODAY, _NI, cap, cleanSocial, dayLabel, dir, dv, findSyms, fmt, historyFor, installMono, labelAt, leagueOf, monoScan, pct, pe1, price, rangeData, ret1y, rp, usd, winningTrades};
+
+
+// Plain-language text for server and network errors. Never shows raw database messages to people.
+function errMsg(raw){const t=String(raw&&raw.message||raw||'');
+  const M=[[/failed to fetch|networkerror|load failed|network request failed|fetch failed/i,'Cannot reach Stockr. Check your connection and try again.'],[/not signed in|jwt|session|expired/i,'Your session expired. Sign in again.'],
+    [/not enough buying power/i,'Not enough buying power for that order.'],[/not enough shares/i,'You do not hold enough shares to sell that many.'],[/price moved/i,'Price moved. Refresh and try again.'],[/too many orders/i,'Slow down: too many orders. Try again in a minute.'],
+    [/not enough gems/i,'You need 10 gems for that.'],[/no paper cash/i,'You have no paper cash to add.'],[/already copying/i,'You are already copying that trader.'],[/not copying/i,'You are not copying that trader.'],
+    [/nothing to claim/i,'Nothing to claim yet. The next sprint has not started.'],[/weekly reload is off/i,'The weekly reload is off right now.'],[/paper money is off/i,'Paper money is off for this account.'],[/rate limit|429|too many requests/i,'Too many requests. Wait a moment and try again.'],[/bad order|bad copy|bad side/i,'That order is not valid. Check the quantity and price.']];
+  for(const [r,m] of M)if(r.test(t))return m;return 'Something went wrong. Try again.'}
+// Copy to the clipboard with a fallback for browsers that block it. Resolves true when copied.
+async function copyText(text){try{await navigator.clipboard.writeText(text);return true}catch(e){}
+  try{const a=document.createElement('textarea');a.value=text;a.setAttribute('readonly','');a.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');document.body.removeChild(a);return !!ok}catch(e){return false}}
+export {DAYS, HIST, LEAGUES, MON, MONO_RE, NAMEIDX, SIM_START, SOCIALS, TODAY, _NI, cap, cleanSocial, copyText, dayLabel, dir, dv, errMsg, findSyms, fmt, historyFor, installMono, labelAt, leagueOf, monoScan, pct, pe1, price, rangeData, ret1y, rp, usd, winningTrades};

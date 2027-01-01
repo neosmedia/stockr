@@ -279,7 +279,7 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 .onb .brand{background:#000;color:#fff;padding:40px 48px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
 .onb .r{overflow:auto;display:flex;flex-direction:column;padding:28px 40px 40px}
 /* header (progress + Skip) shares the form's 440px column so everything is centred as one block */
-.top .ib{flex:none}
+.top .ib{flex:none}.top .ib.hide-sm{display:grid}
 @media (max-width:360px){.top .asktxt{display:none}.top .btn{width:36px;padding:0;justify-content:center}}
 /* .ico is forced to 18px in CSS, so optical size is tuned here: wide glyphs (gem, gift) a little smaller than round ones */
 .top .ib .ico{width:19px;height:19px}.top .ib[aria-label=Settings] .ico{width:18px;height:18px}.top .ib[aria-label=Search] .ico,.top .ib[aria-label="Toggle theme"] .ico{width:21px;height:21px}.top .ib[aria-label=Premium] .ico,.top .ib[aria-label="Invite friends"] .ico{width:19px;height:19px}
@@ -304,7 +304,7 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 .chk{width:20px;height:20px;border-radius:4px;border:1.5px solid var(--line2);display:grid;place-items:center;flex:none;margin-top:1px}.on>.chk{background:var(--fg);border-color:var(--fg);color:var(--bg)}
 @media (max-width:900px){.onb{grid-template-columns:1fr}.onb .brand{display:none}.onb .r{padding:20px}}
 .rdot{position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--bg);pointer-events:none}
-.has-dot{position:relative}.sb .nav .rdot{top:9px;left:30px;right:auto;box-shadow:0 0 0 2px var(--bg2)}
+.has-dot{position:relative}.top .ib .rdot{top:9px;right:9px}.sb .nav .rdot{top:9px;left:30px;right:auto;box-shadow:0 0 0 2px var(--bg2)}
 .rdot.pulse{animation:rdp 1.8s ease-out infinite}@keyframes rdp{0%{box-shadow:0 0 0 2px var(--bg),0 0 0 2px color-mix(in srgb,var(--red) 55%,transparent)}100%{box-shadow:0 0 0 2px var(--bg),0 0 0 9px transparent}}
 @media (prefers-reduced-motion:reduce){.rdot.pulse{animation:none}}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--pos);display:inline-block}.dot.off{background:var(--line2)}
@@ -723,6 +723,9 @@ div.chal-banner{position:relative;overflow:hidden;padding-right:300px;min-height
 :root[data-theme="dark"] .toast{box-shadow:0 16px 40px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.12)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .toast{box-shadow:0 16px 40px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.12)}}
 @media (max-width:760px){.toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+@keyframes toastinr{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@media (min-width:761px){.toast{left:auto;right:24px;top:106px;bottom:auto;transform:none;animation:toastinr var(--dur-base) var(--ease-out) both;max-width:min(420px,calc(100vw - 48px))}}
+
 
 /* ===== Visual pass: hero numbers, colored range pills, light data note, mobile trade bar (Robinhood / Wealthsimple style) ===== */
 .hero-v{font-size:44px;font-weight:700;letter-spacing:-.025em;line-height:1.05}
@@ -758,6 +761,7 @@ div.chal-banner{position:relative;overflow:hidden;padding-right:300px;min-height
 @media(max-width:600px){.npanel{position:fixed;left:8px;right:8px;top:56px;width:auto}}
 .blur{filter:blur(5px);user-select:none}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sbanner{display:flex;gap:8px;align-items:center;justify-content:center;padding:8px 16px;font-size:13px;font-weight:500;background:var(--ambbg);color:var(--amb);border-bottom:1px solid var(--ambb)}
 /* Guided tour */
 .tour-shield{position:fixed;inset:0;z-index:90;background:transparent}.tour-shield.dim{background:rgba(0,0,0,.45)}
 .tour-ring{position:fixed;z-index:91;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.45),0 0 0 2px var(--bg);pointer-events:none;transition:left .2s,top .2s,width .2s,height .2s}

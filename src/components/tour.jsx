@@ -44,7 +44,7 @@ function Tour(){const S=useS();const i=S.tour;const st=i!=null?TOUR_STEPS[i]:nul
 // One-time offer after sign-up. Never forced.
 function TourOffer(){const S=useS();const [show,setShow]=useState(false);
   useEffect(()=>{if(tourSeen()||S.tour!=null)return;const t=setTimeout(()=>setShow(true),1800);return()=>clearTimeout(t)},[]);
-  if(!show||S.tour!=null||tourSeen())return null;
+  if(!show||S.tour!=null||S.modal||S.route.page!=='home'||tourSeen())return null;   // only on Home, so it never covers order tickets or forms
   return <div className="tour-offer card col" role="region" aria-label="Quick tour"><b>Want a one minute tour?</b><span className="muted" style={{fontSize:13}}>We will point out the main spots. You can skip it.</span>
     <div className="row" style={{gap:8}}><button className="btn xs pri" onClick={()=>{setShow(false);S.startTour()}}>Show me around</button><button className="btn xs out" onClick={()=>{tourMark('skip');setShow(false)}}>No thanks</button></div></div>}
 export {TOUR_KEY, TOUR_STEPS, Tour, TourOffer, tourMark, tourSeen};

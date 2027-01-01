@@ -9,7 +9,7 @@ import {LegalPage} from './components/legal';
 import {PublicCompany, PublicProfile, ROUTES, metaFor, parsePath, pushPath, setPageMeta} from './components/routes';
 import {SHIELD} from './components/shield';
 import {Footer} from './components/advertise';
-import {WarnIcon, isWarn} from './components/ui';
+import {StatusBanner, WarnIcon, isWarn, useOnline} from './components/ui';
 import {ChallengePage, GEMS_PER_LEVEL, GEM_CASH_COST, PublicChallenge, challengeWeek} from './components/challenge';
 import {LeagueBadge, applyTrades, leagueFor} from './components/league';
 import {TOUR_STEPS, Tour, TourOffer, tourMark} from './components/tour';
@@ -18,7 +18,7 @@ import {GuestBar, HomePanel, Hub, Markets, Portfolio, Profile, Terminal, Trendin
 import {Modals, ScreensMenu, Settings, Sidebar, Tape, TopBar} from './components/shell';
 import {AUTH, blankMe, rowToMe} from './lib/auth';
 import {Onboarding} from './pages/onboarding';
-import {REMOTE, ensureCompany, useQuoteFeed} from './lib/quotes';
+import {QSTAT, REMOTE, ensureCompany, useQuoteFeed} from './lib/quotes';
 // Feature switches. In production these live in the database (feature_flags, per-user overrides in user_flags). real_funds stays off until a brokerage partner is live.
 const FLAG_DEFAULTS={paper_money:true,weekly_reload:true,leagues:true,streaks:true,league_webhooks:true,real_funds:false};
 // Feature flags, read once per signed-in session. Real accounts load them from the database (my_flags); the prototype starts from FLAG_DEFAULTS
@@ -88,6 +88,14 @@ function App(){
   const FF=useFeatureFlags(stage);const {flags,setFlag,paperOn,setPaperOn,realStatus,setRealStatus,paper,gemsOn,reloadOn}=FF;
   // wkN is the current sprint week (0 before week 1 opens, plus the demo skip). The reload is claimable once wkN passes the last week claimed.
   const wkN=wkReal+wkSkip;const claimable=reloadOn&&wkN>claimedWk;
+  const rlSeen=useRef(0);useEffect(()=>{if(claimable&&rlSeen.current!==wkN){rlSeen.current=wkN;social.pushNotif('reload','Sprint '+wkN+' reload is ready. Claim your new $5,000 in Portfolio')}},[claimable,wkN]);
+  // Limit orders rest until the price reaches the limit, then fill at the limit price. One order per pass, so cash and holdings are never read stale.
+  useEffect(()=>{const o=orders.find(x=>{const c=COMP[x.sym];return c&&(x.side==='buy'?c.price<=x.px:c.price>=x.px)});if(!o||tradeBlock)return;
+    const c=COMP[o.sym];const need=o.qty*o.px*c.fx;const held=holdings[o.sym]?holdings[o.sym].sh:0;
+    setOrders(x=>x.filter(y=>y.id!==o.id));
+    if(o.side==='buy'&&need>cash+0.005){social.pushNotif('order','Limit buy for '+o.qty+' '+o.sym+' was cancelled: not enough buying power');toast('Limit buy for '+o.sym+' cancelled: not enough buying power');return}
+    if(o.side==='sell'&&held<o.qty){social.pushNotif('order','Limit sell for '+o.qty+' '+o.sym+' was cancelled: you no longer hold enough shares');toast('Limit sell for '+o.sym+' cancelled: not enough shares');return}
+    trade(o.sym,o.qty,o.px,o.side,{src:'order'});social.pushNotif('order','Limit '+o.side+' filled: '+o.qty+' '+o.sym+' at '+o.px)},[tick,orders]);
   // Live accounts: load the saved gem state once after sign-in, so a refresh keeps gems, the daily claim, paper-cash vouchers and the last claimed sprint.
   useEffect(()=>{if(!AUTH.live||stage!=='app')return;AUTH.myFlags().then(r=>{const m=r&&r.me;if(!m)return;if(Number.isFinite(m.gems))setGems(m.gems);if(Number.isFinite(m.gem_league))setGemLg(m.gem_league);if(Number.isFinite(m.cash_vouchers))setVouchers(m.cash_vouchers);if(m.last_gem_claim)setDailyDay(String(m.last_gem_claim).slice(0,10));if(Number.isFinite(m.claimed_week))setClaimedWk(m.claimed_week)})},[stage]);
   // Level-up: 10 gems per base league reached (return only, never the streak boost). gemLg remembers the highest league already paid, so a drop and a climb never pays twice.
@@ -100,10 +108,10 @@ function App(){
     else mv('up');
     if(AUTH.live)AUTH.callRpc('sync_league')},[simRet,flags.leagues]);
   // Claim: cash back to $5,000 and open positions and orders cleared. The old balance never carries over. Return, league, gems and fills stay. Copy-trade allocations are not touched.
-  const claimDaily=()=>{if(!dailyReady)return;setDailyDay(today);setGems(g=>g+1);setGemNew(true);if(AUTH.live)AUTH.callRpc('claim_daily_gem',{p_day:today});toast('Daily gem claimed. +1 gem')};
-  const buyCash=()=>{if(gems<GEM_CASH_COST){toast('You need '+GEM_CASH_COST+' gems. You have '+gems);return}setGems(g=>g-GEM_CASH_COST);setVouchers(v=>v+1);if(AUTH.live)AUTH.callRpc('buy_paper_cash');toast('Bought '+usd(SIM_START)+' paper cash for '+GEM_CASH_COST+' gems. Add it to your balance any time')};
-  const redeemCash=()=>{if(vouchers<1)return;setVouchers(v=>v-1);setCash(c=>c+SIM_START);if(AUTH.live)AUTH.callRpc('redeem_paper_cash');toast('Added '+usd(SIM_START)+' to your balance')};
-  const claimWeek=()=>{if(!claimable)return;setCash(SIM_START);setHoldings({});setOrders([]);setCopied([]);setClaimedWk(wkN);if(AUTH.live)AUTH.callRpc('claim_weekly_reload');toast('Claimed $5,000 for sprint '+wkN+'. Last week\u2019s balance was reset')};
+  const claimDaily=()=>{if(!dailyReady)return;setDailyDay(today);setGems(g=>g+1);setGemNew(true);toast('Daily gem claimed. +1 gem');if(AUTH.live)AUTH.callRpc('claim_daily_gem',{p_day:today}).then(r=>{if(!r.ok){setDailyDay('');setGems(g=>Math.max(0,g-1));toast(r.error)}else if(r.data&&r.data.claimed===false){if(Number.isFinite(r.data.gems))setGems(r.data.gems);toast('You already claimed today\u2019s gem on another device')}})};
+  const buyCash=()=>{if(gems<GEM_CASH_COST){toast('You need '+GEM_CASH_COST+' gems. You have '+gems);return}setGems(g=>g-GEM_CASH_COST);setVouchers(v=>v+1);toast('Bought '+usd(SIM_START)+' paper cash for '+GEM_CASH_COST+' gems. Add it to your balance any time');social.pushNotif('gem','Bought '+usd(SIM_START)+' paper cash for '+GEM_CASH_COST+' gems. Add it to your balance any time');if(AUTH.live)AUTH.callRpc('buy_paper_cash').then(r=>{if(!r.ok){setGems(g=>g+GEM_CASH_COST);setVouchers(v=>Math.max(0,v-1));toast(r.error)}})};
+  const redeemCash=()=>{if(vouchers<1)return;setVouchers(v=>v-1);setCash(c=>c+SIM_START);toast('Added '+usd(SIM_START)+' to your balance');if(AUTH.live)AUTH.callRpc('redeem_paper_cash').then(r=>{if(!r.ok){setVouchers(v=>v+1);setCash(c=>c-SIM_START);toast(r.error)}})};
+  const claimWeek=()=>{if(!claimable)return;setCash(SIM_START);setHoldings({});setOrders([]);setCopied([]);setClaimedWk(wkN);if(copied.length)social.pushNotif('copy','Your copy of '+copied.map(c=>'@'+c.handle).join(', ')+' ended with the old balance');if(AUTH.live)AUTH.callRpc('claim_weekly_reload').then(r=>{if(!r.ok){setClaimedWk(wkN-1);toast(r.error);loadSim()}});toast('Claimed $5,000 for sprint '+wkN+'. Last week\u2019s balance was reset')};
   const skipWeek=()=>setWkSkip(k=>k+1);
   // Paper money on or off. Off means real funds only, so it needs real funds to be live for this account. Otherwise the person joins the waitlist.
   const setPaperMoney=on=>{if(on){if(!flags.paper_money){toast('Paper money is turned off for everyone right now');return}setPaperOn(true);setAcct('sim');if(AUTH.live)AUTH.callRpc('set_paper_money',{p_on:true});toast('Paper money is on');return}
@@ -113,6 +121,10 @@ function App(){
   const openProfile=h=>{setModal(null);go('profile',{user:h})};
   const toggleWatch=s=>{const had=watch.includes(s);setWatch(had?watch.filter(x=>x!==s):[...watch,s]);toast(had?'Removed '+s+' from watchlist':'Added '+s+' to watchlist')};
   const social=useSocial({me,toast,posts,setPosts});
+  // Connection and price freshness. Live prices count as stale after 3 minutes without an update; the order screens pause until they refresh.
+  const online=useOnline();const [feedStale,setFeedStale]=useState(false);const staleSeen=useRef(false);
+  useEffect(()=>{const id=setInterval(()=>{const st=QSTAT.mode==='live'&&QSTAT.at&&Date.now()-QSTAT.at>180000;setFeedStale(!!st);if(st&&!staleSeen.current){staleSeen.current=true;social.pushNotif('alert','Live prices stopped updating. Trading is paused until they refresh')}else if(!st&&staleSeen.current){staleSeen.current=false;social.pushNotif('alert','Live prices are back. Trading has resumed')}},15000);return()=>clearInterval(id)},[]);
+  const tradeBlock=AUTH.live&&!online?'You are offline. Reconnect to place orders.':feedStale?'Live prices are out of date. Trading resumes when they refresh.':'';
   const [tour,setTour]=useState(null);const startTour=()=>{setModal(null);setTour(0)};const tourGo=d=>setTour(i=>i==null?null:Math.max(0,Math.min(TOUR_STEPS.length-1,i+d)));
   const endTour=done=>{setTour(null);tourMark(done?'done':'skip');if(done)go('home')};
   const toggleFollow=h=>{const had=following.includes(h);setFollowing(had?following.filter(x=>x!==h):[...following,h]);toast(had?'Unfollowed @'+h:'Following @'+h)};
@@ -122,7 +134,7 @@ function App(){
     if(side==='buy'){const h=holdings[sym]||{sh:0,avg:0};setHoldings({...holdings,[sym]:{sh:h.sh+qty,avg:(h.sh*h.avg+qty*p)/(h.sh+qty)}});setCash(cash-val);toast(`Bought ${qty} ${sym} at ${SYM[c.ccy]}${fmt(p)}`)}
     else{const h=holdings[sym];const left=h.sh-qty;const n={...holdings};if(left<=0)delete n[sym];else n[sym]={...h,sh:left};setHoldings(n);setCash(cash+val);toast(`Sold ${qty} ${sym} at ${SYM[c.ccy]}${fmt(p)}`)}
     // Live accounts: the database is the source of truth. The screen updates first; if the server says no (price moved, too many orders) we reload the real account and show why.
-    if(AUTH.live)AUTH.callRpc('sim_trade',{p_sym:sym,p_side:side,p_qty:qty,p_price:+(p*c.fx).toFixed(4),p_src:meta&&meta.src==='copy'?'copy':'order',p_from:meta&&meta.from||null}).then(r=>{if(!r.ok){toast(/price moved/.test(r.error)?'Price moved. Refresh and try again':/too many/.test(r.error)?'Slow down: too many orders. Try again in a minute':'Order not accepted: '+r.error);loadSim()}})};
+    if(AUTH.live)AUTH.callRpc('sim_trade',{p_sym:sym,p_side:side,p_qty:qty,p_price:+(p*c.fx).toFixed(4),p_src:meta&&meta.src==='copy'?'copy':'order',p_from:meta&&meta.from||null}).then(r=>{if(!r.ok){toast(r.error);loadSim()}})};
   // Copy one winning trade from a trader: a market buy at today's price in the simulated account, tagged with who it was copied from.
   const copyTrade=(h,sym,qty)=>{const note=spendCredit();trade(sym,qty,COMP[sym].price,'buy',{src:'copy',from:h});if(note)toast('Trade copied.'+note)};
   const addOrder=o=>{setOrders(x=>[{...o,id:'o'+idc.current++,ts:'Today'},...x]);toast(`Limit ${o.side} placed: ${o.qty} ${o.sym} at ${SYM[COMP[o.sym].ccy]}${fmt(o.px)}`)};
@@ -136,10 +148,10 @@ function App(){
     setFills((d.fills||[]).map(f=>{const c=COMP[f.sym]||{fx:1};const dt=new Date(Number(f.ts));return {id:'f'+f.id,d:dt.toDateString()===new Date().toDateString()?'Today':dt.toLocaleDateString(),sym:f.sym,side:f.side,qty:Number(f.qty),px:Number(f.px)/c.fx,src:f.src||'order',from:f.from||undefined,pl:f.pl==null?null:Number(f.pl),plPct:f.plPct==null?null:Number(f.plPct),ts:Number(f.ts)}}));
     setCopied((d.copies||[]).map(c=>({handle:c.handle,amt:Number(c.amt)})))})};
   useEffect(()=>{if(AUTH.live&&stage==='app')loadSim()},[stage]);
-  const startCopy=h=>{if(!premium&&!(me.credits>0)&&!copied.some(c=>c.handle===h)){openPremium('Copy trades');return}if(copied.some(c=>c.handle===h)){const a=copied.find(c=>c.handle===h);setCopied(copied.filter(c=>c.handle!==h));setCash(c=>c+(a?a.amt:0));if(AUTH.live)AUTH.callRpc('copy_stop',{p_handle:h}).then(r=>{if(!r.ok)loadSim()});toast('Stopped copying @'+h+(a?'. '+usd(a.amt)+' returned to your balance':''));return}setModal({t:'copy',handle:h})};
+  const startCopy=h=>{if(!premium&&!(me.credits>0)&&!copied.some(c=>c.handle===h)){openPremium('Copy trades');return}if(copied.some(c=>c.handle===h)){const a=copied.find(c=>c.handle===h);setCopied(copied.filter(c=>c.handle!==h));setCash(c=>c+(a?a.amt:0));if(AUTH.live)AUTH.callRpc('copy_stop',{p_handle:h}).then(r=>{if(!r.ok){toast(r.error);loadSim()}});toast('Stopped copying @'+h+(a?'. '+usd(a.amt)+' returned to your balance':''));return}setModal({t:'copy',handle:h})};
   const spendCredit=()=>{if(premium)return '';AUTH.useCopyCredit();const left=Math.max(0,(me.credits||0)-1);setMe(m=>({...m,credits:left}));return ' Used 1 copy trade credit, '+left+' left.'};   // Premium members never spend credits
-  const confirmCopy=(h,amt)=>{const note=spendCredit();setCopied([...copied,{handle:h,amt}]);setCash(cash-amt);if(AUTH.live)AUTH.callRpc('copy_start',{p_handle:h,p_amt:amt}).then(r=>{if(!r.ok){toast('Could not start copying: '+r.error);loadSim()}});toast('Now copying @'+h+'.'+note)};
-  const addPost=(x,call)=>{setPosts(ps=>[{id:'m'+Date.now(),u:me.handle,h:0,x,l:0,c:0,rp:0,...(call?{call,up:0,dn:0}:{})},...ps]);toast(call?'Call posted. Others can vote on it':'Posted to Hub');social.engage(call?'call':'post')};
+  const confirmCopy=(h,amt)=>{const note=spendCredit();setCopied([...copied,{handle:h,amt}]);setCash(cash-amt);if(AUTH.live)AUTH.callRpc('copy_start',{p_handle:h,p_amt:amt}).then(r=>{if(!r.ok){setCopied(c=>c.filter(x=>x.handle!==h));toast(r.error);loadSim()}});toast('Now copying @'+h+'.'+note)};
+  const addPost=(x,call)=>{const lim=SHIELD.rate('post',6,60000);if(!lim.ok){toast('Slow down: too many posts. Try again in '+lim.wait+'s');return}setPosts(ps=>[{id:'m'+Date.now(),u:me.handle,h:0,x,l:0,c:0,rp:0,...(call?{call,up:0,dn:0}:{})},...ps]);toast(call?'Call posted. Others can vote on it':'Posted to Hub');social.engage(call?'call':'post')};
   // Facts the model may use: quotes and basics for the matched companies, plus the user's simulated account.
   const agentContext=(sy,a)=>(sy||[]).slice(0,3).map(q=>{const c=COMP[q];return `${q} ${c.name}: price ${price(c)}, day ${pct(c.chg)}${c.ytd!=null?', 2026 YTD '+pct(c.ytd):''}, market cap ${cap(c.mcap)}, P/E ${pe1(c)}, dividend yield ${dv(c)}, sector ${c.sector}, CEO ${c.ceo}. ${c.blurb}`}).join('\n')+`\nUser simulated account: cash ${usd(a.cash)}, realized return ${rp(a.simRet)}, positions: ${Object.keys(a.holdings).join(', ')||'none'}.`;
   // Agent turn: plan locally (grounded in Stockr data), animate the work steps, then stream the answer. In live mode a real LLM
@@ -159,7 +171,7 @@ function App(){
   const act=a=>{if(a.type==='term')go('terminal',{sym:a.sym,cmp:a.cmp,tab:a.tab});else if(a.type==='watch'){const add=a.syms.filter(s=>!watch.includes(s));setWatch([...watch,...add]);toast(add.length?'Added '+add.join(', ')+' to watchlist':'Already on your watchlist')}else if(a.type==='trade')openTrade(a.sym,a.side);else if(a.type==='page')go(a.page);else if(a.type==='tour')startTour();else toast(a.m||'Done')};
   useEffect(()=>{const k=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();setModal({t:'search'})}if(e.key==='Escape')setModal(null)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[]);
   const S={me,setMe,logout,premium,setPremium,route,go,mode,setMode,dock,setDock,collapsed,setCollapsed,sub,setSub,hubTab,setHubTab,watch,fav,toggleWatch,toggleFav,following,toggleFollow,holdings,cash,realPL,simRet,copyTrade,fastForward,acct,setAcct,gems,gemLg,dailyReady,claimDaily,vouchers,buyCash,redeemCash,gemNew,setGemNew,lgMoves,claimable,flags,setFlag,paper,paperOn,gemsOn,reloadOn,realStatus,setRealStatus,setPaperMoney,claimedWk,wkN,claimWeek,skipWeek,copied,posts,modal,msgs,theme,setTheme,fills,orders,addOrder,cancelOrder,importTrades,
-    jumpOnb:null,...social,tour,startTour,tourGo,endTour,toast,trade,openTrade,openPremium,startCopy,confirmCopy,addPost,send,askAgent,act,openProfile,closeModal:()=>setModal(null),openSearch:()=>setModal({t:'search'}),openGift:()=>setModal({t:'gift'}),openLegal:setLegal};
+    jumpOnb:null,...social,online,feedStale,tradeBlock,tour,startTour,tourGo,endTour,toast,trade,openTrade,openPremium,startCopy,confirmCopy,addPost,send,askAgent,act,openProfile,closeModal:()=>setModal(null),openSearch:()=>setModal({t:'search'}),openGift:()=>setModal({t:'gift'}),openLegal:setLegal};
   /* Screen jumper helpers: restart onboarding at any step, or leave it with a demo profile filled in */
   const demo=m=>({...m,credits:m.credits==null?3:m.credits,name:m.name||'Alex Morgan',handle:m.handle||'alex_morgan',bio:m.bio||'',hue:m.hue==null?2:m.hue});
   // Guest mode: the full app with a local $5,000 play-money account and no sign-up. Nothing is saved until the person signs up.
@@ -177,7 +189,7 @@ function App(){
   if(stage==='onb')return <Ctx.Provider value={S}><Onboarding key={onbStep} setModal={setModal} start={onbStep} me={me} setMe={u=>setMe(u)} setPremium={setPremium} onAuthed={routeAuth} onDone={()=>{setMe(demo);setStage('app');if(AUTH.live)AUTH.touchStreak().then(t=>t&&setMe(m=>({...m,streak:t.streak,best:t.best})))}}/><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t:'none'}/>{toastMsg&&<ToastBox m={toastMsg} lg={toastLg}/>}</Ctx.Provider>;
   const pg=route.page;const ctxSym=pg==='terminal'?(route.sym||'MCD'):null;
   const Page=pg==='home'?HomePanel:pg==='markets'?Markets:pg==='terminal'?Terminal:pg==='watchlist'?Watchlist:pg==='portfolio'?Portfolio:pg==='trending'?Trending:pg==='hub'?Hub:pg==='profile'?Profile:pg==='settings'?Settings:pg==='challenge'?ChallengePage:HomePanel;
-  return <Ctx.Provider value={S}><div className={'app'+(collapsed?' col':'')}><Sidebar/><div className="main"><TopBar/>{guest&&<GuestBar/>}<Tape/><div className="body">
+  return <Ctx.Provider value={S}><div className={'app'+(collapsed?' col':'')}><Sidebar/><div className="main"><TopBar/><StatusBanner/>{guest&&<GuestBar/>}<Tape/><div className="body">
     {mode==='agent'?<Chat full/>:<><main className="page" id="main"><Page key={pg+(route.sym||route.user||'')}/></main>{dock&&<aside className="dock" aria-label="Stockr Agent"><div className="row" style={{padding:'12px 16px',borderBottom:'1px solid var(--line)'}}><span className="logo sm"><Icon n="spark" s={12}/></span><b className="sp">Stockr Agent</b><button className="ib sm" onClick={()=>setMsgs([])} aria-label="New chat" title="New chat"><Icon n="plus" s={16}/></button><button className="ib sm" onClick={()=>setDock(false)} aria-label="Close"><Icon n="x" s={16}/></button></div><Chat ctxSym={ctxSym}/></aside>}</>}
     </div><Footer/></div><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t+(modal.sym||modal.handle||''):'none'}/><Tour/><TourOffer/>{toastMsg&&<ToastBox m={toastMsg} lg={toastLg}/>}</div></Ctx.Provider>}
 export {App, FLAG_DEFAULTS, ToastBox, useFeatureFlags};

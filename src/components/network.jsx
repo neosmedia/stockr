@@ -1,10 +1,10 @@
 import React,{useState,useEffect,useRef,useMemo} from 'react';
 import {COMP, HANDLES, UMAP, USERS} from '../data/data';
-import {LEAGUES, dir, rp, usd} from '../lib/helpers';
+import {LEAGUES, copyText, dir, rp, usd} from '../lib/helpers';
 import {Avatar, CoLogo, Icon} from './icons';
 import {SITE, useS} from '../lib/context';
 import {Inline} from './chat';
-import {Empty, RedDot} from './ui';
+import {Empty, Hint, RedDot} from './ui';
 import {LeagueBadge, leagueFor} from './league';
 import {AUTH} from '../lib/auth';
 // Networking layer. Borrowed on purpose:
@@ -19,7 +19,7 @@ const CALL_BY=['Today close','Friday close','Month end'];
 const SKILLS=['Dividends','Semis','Macro','IPOs','Earnings','Asia'];
 const SEED_COMMENTS={p1:[{u:USERS[9].handle,x:'Same view. The inclusion flow should help @ANT.',h:.4},{u:USERS[11].handle,x:'Watching the open interest first.',h:.2}],c1:[{u:USERS[6].handle,x:'Crowded trade. I am sitting this one out.',h:.8}]};
 const SEED_NOTIFS=[{k:'follow',x:'@'+USERS[14].handle+' followed you',h:.3},{k:'like',x:'@'+USERS[3].handle+' and 12 others liked your post',h:1.5},{k:'copy',x:'@'+USERS[9].handle+' started copying your trades',h:5},{k:'call',x:'Your call on @NVDA has 41 votes and 78% agree',h:8},{k:'view',x:'14 people viewed your profile this week',h:26}];
-const NOTIF_ICON={follow:'users',like:'heart',copy:'copy',call:'trend',view:'eye',comment:'msg'};
+const NOTIF_ICON={follow:'users',like:'heart',copy:'copy',call:'trend',view:'eye',comment:'msg',order:'check',gem:'gem',reload:'gift',alert:'bell'};
 
 // Social state lives in App (so every screen shares it). Returns state plus the actions.
 function useSocial({me,toast,posts,setPosts}){
@@ -45,8 +45,8 @@ const Mutual=({u})=>{const S=useS();const m=mutualFor(u,S.following);if(!m)retur
 function ShareMenu({path,text,cardHandle}){const S=useS();const [open,setOpen]=useState(false);const ref=useRef(null);
   useEffect(()=>{if(!open)return;const h=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false)};document.addEventListener('mousedown',h);return()=>document.removeEventListener('mousedown',h)},[open]);
   const url=SITE.url+path;const enc=encodeURIComponent;
-  const out=u=>{try{window.open(u,'_blank','noopener,noreferrer')}catch(e){}setOpen(false)};
-  const items=[['Copy link','link',()=>{try{navigator.clipboard.writeText(url).catch(()=>{})}catch(e){}S.toast('Link copied: '+SITE.domain+path);setOpen(false)}],
+  const out=u=>{let w=null;try{w=window.open(u,'_blank','noopener,noreferrer')}catch(e){}setOpen(false);if(!w)S.toast('Popup blocked. Allow popups for this site, or copy the link instead')};
+  const items=[['Copy link','link',async()=>{setOpen(false);S.toast(await copyText(url)?'Link copied: '+SITE.domain+path:'Could not copy. Your link is '+url)}],
     ['Share as image card','share',()=>{setOpen(false);S.setModal({t:'share',kind:'profile',handle:cardHandle})}],
     ['Post to X','share',()=>out('https://twitter.com/intent/tweet?text='+enc(text)+'&url='+enc(url))],
     ['Post to LinkedIn','share',()=>out('https://www.linkedin.com/sharing/share-offsite/?url='+enc(url))],
@@ -85,13 +85,13 @@ function TrendingCalls(){const S=useS();const top=S.posts.filter(p=>p.call).sort
       <div className="row" style={{alignItems:'baseline',gap:6}}><span className="num" style={{fontSize:26,fontWeight:700}}>{pc}%</span><span className="muted" style={{fontSize:12}}>expect up · {(a+b).toLocaleString()} votes</span></div>
       <div className="cbar"><i style={{width:pc+'%'}}/></div><div className="muted" style={{fontSize:12}}>by {c.by}</div></div>})}</div></div>}
 
-function CallComposer({onDone}){const S=useS();const [sym,setSym]=useState('NVDA');const [dir,setDir]=useState('up');const [by,setBy]=useState(CALL_BY[1]);const [note,setNote]=useState('');const syms=useMemo(()=>Object.keys(COMP).filter(k=>!COMP[k].ipo).sort(),[]);
+function CallComposer({onDone}){const S=useS();const [sym,setSym]=useState('NVDA');const [dir,setDir]=useState('up');const [by,setBy]=useState(CALL_BY[1]);const [note,setNote]=useState('');const syms=useMemo(()=>Object.keys(COMP).filter(k=>!COMP[k].ipo).sort(),[]);const dup=S.posts.some(p=>p.u===S.me.handle&&p.call&&p.call.sym===sym&&p.call.by===by);
   return <div className="card flat col"><b>Make a call</b><p className="muted" style={{fontSize:13}}>Say where a stock closes. Others vote, and your record of right and wrong calls is public on your profile.</p>
     <div className="row wrap" style={{gap:10}}><div><label className="l" htmlFor="cs">Company</label><select id="cs" className="in" value={sym} onChange={e=>setSym(e.target.value)}>{syms.map(s=><option key={s} value={s}>{s}</option>)}</select></div>
       <div><span className="l">Direction</span><div className="seg">{['up','down'].map(d=><button key={d} className={dir===d?'on':''} onClick={()=>setDir(d)}>{d==='up'?'Up':'Down'}</button>)}</div></div>
       <div><label className="l" htmlFor="cb">Resolves</label><select id="cb" className="in" value={by} onChange={e=>setBy(e.target.value)}>{CALL_BY.map(b=><option key={b}>{b}</option>)}</select></div></div>
-    <input className="in" aria-label="Why" placeholder="Why? (optional)" maxLength={200} value={note} onChange={e=>setNote(e.target.value)}/>
-    <div className="row"><span className="muted sp" style={{fontSize:12}}>From {usd(COMP[sym].price)} now. Paper calls only, not investment advice.</span><button className="btn sm out" onClick={onDone}>Cancel</button><button className="btn sm pri" onClick={()=>{S.addPost(note.trim()||('Calling @'+sym+' '+dir+' by '+by.toLowerCase()+'.'),{sym,dir,by,px:COMP[sym].price});onDone()}}>Post call</button></div></div>}
+    <input className="in" aria-label="Why" placeholder="Why? (optional)" maxLength={200} value={note} onChange={e=>setNote(e.target.value)}/>{dup&&<Hint t={'You already have an open call on '+sym+' that resolves at '+by.toLowerCase()+'. Pick a different time or stock.'}/>}
+    <div className="row"><span className="muted sp" style={{fontSize:12}}>From {usd(COMP[sym].price)} now. Paper calls only, not investment advice.</span><button className="btn sm out" onClick={onDone}>Cancel</button><button className="btn sm pri" disabled={dup} onClick={()=>{S.addPost(note.trim()||('Calling @'+sym+' '+dir+' by '+by.toLowerCase()+'.'),{sym,dir,by,px:COMP[sym].price});onDone()}}>Post call</button></div></div>}
 
 function WhoToFollow({n=4}){const S=useS();const list=USERS.filter(u=>!S.following.includes(u.handle)&&u.handle!==S.me.handle).slice(0,n);
   return <div className="card col"><h3>Who to follow</h3>{!list.length&&<p className="muted">You follow everyone on this list.</p>}{list.map(u=><div key={u.handle} className="row" style={{gap:10,alignItems:'flex-start'}}><button onClick={()=>S.openProfile(u.handle)} aria-label={'Open @'+u.handle}><Avatar u={u} s={34}/></button><div className="sp" style={{minWidth:0}}><button className="ulink" onClick={()=>S.openProfile(u.handle)}>@{u.handle}</button><div><Mutual u={u}/></div></div><FollowBtn h={u.handle}/></div>)}</div>}
@@ -100,7 +100,7 @@ function FeedTab(){const S=useS();const {me,posts,following}=S;const [sort,setSo
   const list=useMemo(()=>{const l=posts.filter(p=>flt==='All'||(flt==='Following'&&(following.includes(p.u)||p.u===me.handle))||(flt==='Calls'&&p.call));return [...l].sort((a,b)=>sort==='New'?a.h-b.h:sort==='Top'?(b.l+(S.liked[b.id]?1:0))-(a.l+(S.liked[a.id]?1:0)):hotScore(b)-hotScore(a))},[posts,sort,flt,following,S.liked,me.handle]);
   return <div className="split"><div className="col" style={{gap:12}}>
     <TrendingCalls/>
-    <div className="card col"><div className="row"><Avatar u={me} s={36}/><input id="post" className="in" placeholder="Share an idea. Mention companies with @" value={draft} onChange={e=>setDraft(e.target.value)}/></div><div className="row"><button className="btn sm out" onClick={()=>setMk(!mk)} aria-expanded={mk}><Icon n="trend" s={14}/>Make a call</button><span className="sp"/><button className="btn sm pri" disabled={!draft.trim()} onClick={()=>{S.addPost(draft);setDraft('')}}>Post</button></div></div>
+    <div className="card col"><div className="row"><Avatar u={me} s={36}/><input id="post" className="in" placeholder="Share an idea. Mention companies with @" maxLength={500} value={draft} onChange={e=>setDraft(e.target.value)}/></div><div className="row">{draft.length>=450&&<span className={'muted num'} style={{fontSize:12}} role="status">{draft.length}/500</span>}<button className="btn sm out" onClick={()=>setMk(!mk)} aria-expanded={mk}><Icon n="trend" s={14}/>Make a call</button><span className="sp"/><button className="btn sm pri" disabled={!draft.trim()} onClick={()=>{S.addPost(draft);setDraft('')}}>Post</button></div></div>
     {mk&&<CallComposer onDone={()=>setMk(false)}/>}
     <div className="row wrap" style={{gap:10}}><div className="seg" role="group" aria-label="Sort">{['Hot','New','Top'].map(k=><button key={k} className={sort===k?'on':''} onClick={()=>setSort(k)}>{k}</button>)}</div><div className="seg" role="group" aria-label="Filter">{['All','Following','Calls'].map(k=><button key={k} className={flt===k?'on':''} onClick={()=>setFlt(k)}>{k}</button>)}</div></div>
     {!list.length&&<Empty icon="users" title={flt==='Following'?'Nothing from people you follow yet':'No posts here yet'} text={flt==='Following'?'Follow a few traders and their posts and calls show up here.':'Share an idea or make a call to start.'} action={flt==='Following'?'See everyone':null} onAction={()=>setFlt('All')}/>}

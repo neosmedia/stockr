@@ -1,4 +1,5 @@
 import React from 'react';
+import {errMsg} from './helpers';
 // Real accounts (Supabase) when STOCKR_CONFIG has a URL and anon key; otherwise the demo (code 123456, nothing stored).
 const CFG=(typeof window!=='undefined'&&window.STOCKR_CONFIG)||{};
 const SB=(/^https?:/.test(CFG.supabaseUrl||'')&&/^[\w.-]{20,}$/.test(CFG.supabaseAnonKey||'')&&typeof window!=='undefined'&&window.supabase)?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
@@ -42,7 +43,7 @@ const AUTH={
   async claimReferral(){let c=null;try{c=localStorage.getItem('stockr.ref')}catch(e){}if(!SB||!c)return;const {error}=await SB.rpc('claim_referral',{code:c});if(!error){try{localStorage.removeItem('stockr.ref')}catch(e){}}},
   async useCopyCredit(){if(!SB)return true;const {data,error}=await SB.rpc('use_copy_credit');return !error&&!!data},
   async myFlags(){if(!SB)return null;const {data,error}=await SB.rpc('my_flags');return error?null:data},
-  async callRpc(fn,args){if(!SB)return {ok:true};const {data,error}=await SB.rpc(fn,args||{});return error?{ok:false,error:error.message}:{ok:true,data}},
+  async callRpc(fn,args){if(!SB)return {ok:true};try{const {data,error}=await SB.rpc(fn,args||{});return error?{ok:false,error:errMsg(error.message),raw:error.message}:{ok:true,data}}catch(e){return {ok:false,error:errMsg(e),raw:String(e&&e.message||e)}}},
   async joinChallenge(){if(!SB)return null;const {error}=await SB.rpc('join_challenge');return !error},
   async myReferrals(){if(!SB)return null;const {data,error}=await SB.rpc('my_referrals');return error?null:(data||[])},
   async handleFree(h){if(!SB)return null;const {data,error}=await SB.rpc('handle_available',{h});return error?null:!!data},

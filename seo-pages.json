@@ -642,7 +642,7 @@
  "legal": {
   "terms": {
    "title": "Terms of Use",
-   "intro": "These terms cover your use of Stockr, an early prototype of a markets terminal and trading community. By creating an account or using Stockr you agree to them.",
+   "intro": "These terms cover your use of Stockr at stockrr.ai, an early prototype of a markets terminal and trading community. By creating an account or using Stockr you agree to them.",
    "secs": [
     [
      "Using Stockr",
@@ -657,8 +657,16 @@
      "Prices, financials, forecasts and company facts in this prototype are illustrative, can be delayed or wrong, and are not a live market feed. Do not rely on them to trade."
     ],
     [
-     "Simulated trading",
-     "Orders and balances in the Simulated Money account are play money. No real orders are placed and nothing you do there moves real funds. Leagues, returns and the leaderboard are based on simulated results only. Real-money trading is not available yet."
+     "Paper trading and simulated results",
+     "Everything in the Simulated Money account, the Weekly Paper Trading Challenge, leagues, the leaderboard and copy trades is paper trading. Paper trading uses play money. No real orders are placed, no securities are bought or sold, no funds are held, and nothing you do there moves real money. Stockr is not a broker-dealer, exchange, investment adviser or bank. Simulated results have limits. They do not reflect real trading, liquidity, fees, taxes, slippage or the pressure of real money, and trades are filled at the price Stockr shows, which can be delayed, illustrative or wrong. Hypothetical and simulated performance does not predict or guarantee real results, and nobody should expect similar results with real money. Returns are measured on the starting $5,000 of play money and only closed trades count. Real-money trading is not available yet. If it launches it will need a separate agreement."
+    ],
+    [
+     "Play money, gems and paper cash",
+     "Play money, paper cash, gems, leagues, ranks and badges have no cash value. They cannot be sold, transferred, redeemed for money or used to buy securities. Gems and paper cash are features of the service that we may change, limit, reset or remove at any time. Each sprint week balances and open positions may reset. A reset, a price correction or a technical error can change your balance, league or rank. We may cancel or reverse orders filled at a wrong or stale price, remove results that come from errors, bugs or abuse, and correct the leaderboard. Weekly challenge placings are bragging rights unless we publish separate official rules."
+    ],
+    [
+     "Weekly challenge, AI agents and calls",
+     "The Weekly Paper Trading Challenge is an educational model-evaluation benchmark. The Stockr AI agents trade play money under fixed strategies so you can compare your own paper results. Their results are hypothetical and are not advice or recommendations. A call is a member's opinion about where a price may close. Crowd votes, odds and track records are not verified, are not predictions and are not offers to trade. Copying a trader in paper trading only mirrors their trades with play money, and it does not mean we vouch for that trader."
     ],
     [
      "Community and copy trades",
@@ -666,7 +674,7 @@
     ],
     [
      "Acceptable use",
-     "Do not use bots, scripts or scrapers against Stockr, create fake or duplicate accounts, post spam or misleading promotions, manipulate the leaderboard, harass others, or try to break or probe the service. We may limit, hide or remove accounts and content that break these rules."
+     "Do not use bots, scripts or scrapers against Stockr, create fake or duplicate accounts, post spam or misleading promotions, manipulate the leaderboard, the challenge, gems or referrals, harass others, or try to break or probe the service. We may limit, hide or remove accounts and content that break these rules."
     ],
     [
      "Advertising and promoted content",
@@ -692,7 +700,7 @@
   },
   "privacy": {
    "title": "Privacy Policy",
-   "intro": "We keep this simple: we collect as little as we can to run Stockr, and we do not sell your data.",
+   "intro": "We keep this simple: we collect as little as we can to run Stockr at stockrr.ai, and we do not sell your data.",
    "secs": [
     [
      "What we collect",
@@ -737,5 +745,5 @@
    ]
   }
  },
- "updated": "December 30, 2026"
+ "updated": "December 31, 2026"
 }

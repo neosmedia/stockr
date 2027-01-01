@@ -1,6 +1,6 @@
 import React,{useState,useEffect,useRef,useMemo} from 'react';
 import {AVC, UMAP, USERS, gauss, mulberry} from '../data/data';
-import {LEAGUES, rp, winningTrades} from '../lib/helpers';
+import {LEAGUES, copyText, rp, winningTrades} from '../lib/helpers';
 import {Icon} from './icons';
 import {SITE, useS} from '../lib/context';
 import {AI_AGENTS, CHALLENGE, challengeBoard, challengeWeek} from './challenge';
@@ -68,8 +68,8 @@ function ShareCardModal({init,close}){const S=useS();const me=S.me;const [kind,s
   const link=location.origin+'/u/'+(u.handle||'');
   const caption=kind==='h2h'?`${rp(u.ret)} vs ${opp.name} ${rp(opp.ret)} on Stockr, play money. ${link}`:kind==='trade'&&trade?`${trade.side==='sell'?'Sold':'Bought'} ${trade.sym} ${rp(trade.plPct)} on Stockr, play money. ${link}`:kind==='challenge'?`Week ${ch.week} of Paper Trading Challenge No. ${CHALLENGE.no}: ${rp(ch.ret)}, rank #${ch.rank}. Beat the AI at ${SITE.domain}/challenge`:`${rp(u.ret)} play-money return on Stockr. ${link}`;
   const cp=async()=>{try{const b=await blob();await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);S.toast('Image copied')}catch(e){S.toast('Copy is blocked here. Use Download instead')}};
-  const sh=async()=>{try{const b=await blob();const f=new File([b],fname,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:caption});else if(navigator.share)await navigator.share({text:caption,url:link});else{await navigator.clipboard.writeText(caption);S.toast('Caption copied')}}catch(e){}};
-  const cc=()=>{try{navigator.clipboard.writeText(caption)}catch(e){}S.toast('Caption copied')};
+  const sh=async()=>{try{const b=await blob();const f=new File([b],fname,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:caption});else if(navigator.share)await navigator.share({text:caption,url:link});else{S.toast(await copyText(caption)?'Caption copied':'Could not copy the caption')}}catch(e){}};
+  const cc=async()=>{S.toast(await copyText(caption)?'Caption copied':'Could not copy. Select the caption and copy it yourself')};
   const kinds=[['profile','Profile'],['trade','Best trade'],['h2h','Head to head'],['challenge','Challenge']];
   const Seg=({v,set,items,label})=><div className="seg" role="tablist" aria-label={label}>{items.map(([k,t])=><button key={k} role="tab" aria-selected={v===k} className={v===k?'on':''} onClick={()=>set(k)}>{t}</button>)}</div>;
   return <div className="col" style={{gap:16}}><div className="row" style={{gap:12}}><h2 style={{margin:0,fontSize:22}}>Share my card</h2><span className="sp"/><button className="btn sm out" onClick={close}>Close</button></div>
