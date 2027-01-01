@@ -49,3 +49,11 @@ Stockr IDs count up in sign-up order: 000001, 000002 ... 999999, then 1000000 an
 - **New project:** `supabase/schema.sql` already does this.
 - **Project you already ran the old schema on:** run `supabase/sequential-sid.sql` once in the SQL Editor. It renumbers existing profiles by sign-up time (the oldest becomes 000001). Read the warning at the top of that file first.
 - A number can be skipped if a sign-up fails part-way, but a number is never given out twice.
+
+## Sign in with GitHub and X (optional, free)
+
+**GitHub.** GitHub, Settings, Developer settings, OAuth Apps, New OAuth App. Homepage URL: your site. Callback URL: `https://YOUR-PROJECT.supabase.co/auth/v1/callback`. Copy the Client ID, generate a Client secret, then paste both in Supabase, Authentication, Providers, GitHub, and turn it on.
+
+**X (Twitter).** Create a project and app in the X Developer Portal, and choose OAuth 2.0. Turn on "Request email from users" in the app's authentication settings. Set the callback URL to the one shown in Supabase, Authentication, Providers, "X / Twitter (OAuth 2.0)". Copy the OAuth 2.0 Client ID and Client Secret into that Supabase provider and turn it on. Use the OAuth 2.0 provider (`x`), not the older OAuth 1.0a "Twitter" one.
+
+Client secrets go only in the Supabase dashboard. Never in the repo or a `VITE_` variable.

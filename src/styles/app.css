@@ -593,6 +593,7 @@ h1 .caret{transition:opacity .45s ease}h1 .caret.done{animation:none;opacity:0}
 .sfoot-cols{display:grid;grid-template-columns:repeat(4,minmax(110px,1fr));gap:40px}.sfoot-col{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .sfoot-col h3{font-size:13px;font-weight:600;color:#fff;margin:0 0 4px}.sfoot-col a,.sfoot-col button{font:inherit;font-size:14px;color:#a8a8a8;background:none;border:0;padding:2px 0;cursor:pointer;text-decoration:none;text-align:left}
 .sfoot-col a:hover,.sfoot-col button:hover{color:#fff;text-decoration:underline}.sfoot a:focus-visible,.sfoot button:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:4px}
+.sfoot-disc{margin-top:36px;font-size:13px;line-height:1.5;color:#a3a3a3;max-width:720px}.sfoot-disc+.sfoot-bot{margin-top:20px}
 .sfoot-bot{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:44px;padding-top:20px;border-top:1px solid #2a2a2a;font-size:12px;color:#8a8a8a}
 .sfoot-out{background:transparent!important;color:#fff!important;border:1px solid #555!important}
 @media (max-width:720px){.sfoot-in{padding:40px 20px 24px}.sfoot-cols{grid-template-columns:1fr 1fr;gap:28px;width:100%}.sfoot-top{gap:32px}}

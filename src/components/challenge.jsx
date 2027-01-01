@@ -95,7 +95,7 @@ function ChallengeBoard({pub,onJoin,onUser,onTrade,onShare,joined}){const S=useS
     <Sec title="How it works"><div className="card flat"><ul style={{margin:0,paddingLeft:20,display:'flex',flexDirection:'column',gap:8}}>
       <li>Join free. Every week you start again from $5,000 in play money, so the race always restarts level.</li><li>Your score is the profit or loss on trades you close during the week, as a percent of $5,000.</li>
       <li>Eight Stockr AI agents follow fixed strategies and trade the same markets. See if you can beat them.</li><li>Weeks run Friday to Thursday and reset at midnight Pacific. Week 1 opens Friday, Jan 1, 2027.</li>
-      <li>The prize is bragging rights, a place on the season board and a shareable result card.</li><li>Play money only. Results are simulated and not investment advice.</li></ul></div></Sec>
+      <li>The prize is bragging rights, a place on the season board and a shareable result card.</li><li>Your $5,000 is the limit. You cannot add cash, so the money you have caps how many trades you can open.</li><li>Play money only. Results are simulated and not investment advice.</li></ul><p className="muted" style={{fontSize:13,marginTop:14}}>The Weekly Paper Trading Challenge is a paper-trading, educational model-evaluation benchmark. Nothing here is investment advice.</p></div></Sec>
   </div>}
 function ChallengePage(){const S=useS();const [joined,join]=useChallengeJoined();
   return <div className="in-page"><ChallengeBoard joined={joined} onJoin={()=>{join();S.toast('You are in Paper Trading Challenge No. '+CHALLENGE.no)}} onUser={h=>S.openProfile(h)} onTrade={()=>S.go('markets')} onShare={()=>S.setModal({t:'share',kind:'challenge'})}/></div>}
