@@ -13,7 +13,7 @@ With keys, sign-up, login and profiles are real and stored in your Supabase proj
    `<h2>Your Stockr code</h2><p>{{ .Token }}</p><p>It expires in 10 minutes.</p>`
    (Use `{{ .Token }}`, not `{{ .ConfirmationURL }}`.) Do the same for **Confirm signup**.
 3. Authentication, Providers, Email: keep **OTP length = 6** and expiry 600 seconds.
-4. The built-in mailer is limited to a few emails per hour. Before real users, Authentication, SMTP: add a sender such as Resend with your stockr.ai domain.
+4. The built-in mailer is limited to a few emails per hour. Before real users, Authentication, SMTP: add a sender such as Resend with your stockrr.ai domain.
 
 ## 3. Google sign-in
 1. Google Cloud Console, APIs and Services, Credentials, Create OAuth client ID (Web). Authorised redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`.

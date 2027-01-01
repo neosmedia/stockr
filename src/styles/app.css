@@ -758,3 +758,12 @@ div.chal-banner{position:relative;overflow:hidden;padding-right:300px;min-height
 @media(max-width:600px){.npanel{position:fixed;left:8px;right:8px;top:56px;width:auto}}
 .blur{filter:blur(5px);user-select:none}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Guided tour */
+.tour-shield{position:fixed;inset:0;z-index:90;background:transparent}.tour-shield.dim{background:rgba(0,0,0,.45)}
+.tour-ring{position:fixed;z-index:91;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.45),0 0 0 2px var(--bg);pointer-events:none;transition:left .2s,top .2s,width .2s,height .2s}
+.tour-dot{position:fixed;z-index:92;width:14px;height:14px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--bg);pointer-events:none;animation:rdp 1.6s ease-out infinite}
+.tour-pop{position:fixed;z-index:95;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:10px}
+.tour-dots{display:flex;gap:5px;align-items:center}.tour-dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}.tour-dots i.done{background:var(--fg3)}.tour-dots i.on{background:var(--fg);width:16px;border-radius:99px}
+.tour-offer{position:fixed;right:16px;bottom:72px;z-index:80;width:290px;padding:16px;gap:8px;box-shadow:var(--shadow)}
+@media(max-width:600px){.tour-offer{left:12px;right:12px;width:auto;bottom:76px}}
+@media(prefers-reduced-motion:reduce){.tour-dot{animation:none}.tour-ring{transition:none}}

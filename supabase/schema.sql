@@ -96,7 +96,7 @@ alter table public.profiles
   add column if not exists last_active date,
   add column if not exists points      int  not null default 0 check (points >= 0);
 
--- Public profile address, kept in step with the username automatically (a generated column nobody can edit). Join it to your site address: https://stockr.ai + profile_path.
+-- Public profile address, kept in step with the username automatically (a generated column nobody can edit). Join it to your site address: https://stockrr.ai + profile_path.
 alter table public.profiles add column if not exists profile_path text generated always as (case when handle is null then null else '/u/' || lower(handle) end) stored;
 
 -- Public profile card for the /u/username page. Visitors who are not signed in can call this; it returns only the fields a person chose to make public (nothing when their profile is private).
@@ -110,7 +110,7 @@ $$;
 revoke all on function public.public_profile(text) from public;
 grant execute on function public.public_profile(text) to anon, authenticated;
 
--- Referrals. Every profile gets a short code (for example k7m2xq) used in links like https://stockr.ai/r/k7m2xq.
+-- Referrals. Every profile gets a short code (for example k7m2xq) used in links like https://stockrr.ai/r/k7m2xq.
 -- The app stores the code when someone opens the link, and records one referral after they sign up. Nobody can refer themselves, and each new account counts once.
 create or replace function public.gen_ref_code() returns text
 language plpgsql volatile as $$
@@ -250,9 +250,9 @@ revoke all on public.ad_requests from anon, authenticated;
 grant insert (user_id, company, symbol, price, target_price, website, linkedin, x_handle, telegram, discord, email, package, pitch) on public.ad_requests to authenticated;
 
 -- ============================================================
--- Simulated money account ($1,000 play money) and leagues
+-- Simulated money account ($5,000 play money) and leagues
 -- League = realized return on the sim account:
---   Green <3% (2% or less) | Bronze 3-25 | Silver 26-50 | Gold 51-100 | Iridium 101-150 | Diamond 151+
+--   Green <2% | Bronze 2-10 | Silver 11-25 | Gold 26-40 | Iridium 41-60 | Diamond 61+
 -- Clients can never write balances. All changes go through sim_trade().
 -- ============================================================
 alter table public.profiles

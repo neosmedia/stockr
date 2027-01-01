@@ -5,6 +5,20 @@
 // Call:    GET /functions/v1/quotes?symbols=AAPL,MSFT,SPY   ->  { asof, provider, quotes: { AAPL: { p, c, t } } }
 //          p = last price, c = change today in percent, t = unix time of the trade.
 // To use another provider (Polygon, Twelve Data, Alpaca) replace fetchOne() or fetchMany() only; the response shape is the contract.
+// The function also writes each fresh USD quote to public.quote_cache (service role, server side only) so sim_trade can reject made-up prices.
+// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided to edge functions automatically. The service role key never leaves the server.
+const SB_URL = Deno.env.get('SUPABASE_URL') ?? ''
+const SB_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+async function saveCache(rows: { sym: string; price_usd: number }[]) {
+  if (!SB_URL || !SB_KEY || !rows.length) return
+  try {
+    await fetch(`${SB_URL}/rest/v1/quote_cache?on_conflict=sym`, {
+      method: 'POST',
+      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+      body: JSON.stringify(rows.map((r) => ({ ...r, updated_at: new Date().toISOString() }))),
+    })
+  } catch { /* the cache is best effort */ }
+}
 const cors = {
   'Access-Control-Allow-Origin': Deno.env.get('SITE_URL') ?? '*',
   'Access-Control-Allow-Headers': 'authorization, content-type, apikey, x-client-info',
@@ -44,6 +58,8 @@ Deno.serve(async (req) => {
     }))
   }
   const quotes: Record<string, Q> = {}
-  for (const s of syms) { const hit = cache.get(s); if (hit?.q) quotes[s] = hit.q }
+  const fresh: { sym: string; price_usd: number }[] = []
+  for (const s of syms) { const hit = cache.get(s); if (hit?.q) { quotes[s] = hit.q; if (stale.includes(s)) fresh.push({ sym: s, price_usd: hit.q.p }) } }
+  await saveCache(fresh)
   return new Response(JSON.stringify({ asof: new Date().toISOString(), provider: 'finnhub', quotes }), { headers: cors })
 })

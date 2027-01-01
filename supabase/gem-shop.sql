@@ -45,3 +45,16 @@ end $$;
 
 revoke all on function public.claim_daily_gem(date), public.buy_paper_cash(), public.redeem_paper_cash() from public, anon;
 grant execute on function public.claim_daily_gem(date), public.buy_paper_cash(), public.redeem_paper_cash() to authenticated;
+
+-- my_flags() now also returns the paper-cash voucher count and the last daily claim, so the app can restore them after a refresh.
+-- Same as the version in feature-flags.sql plus two keys.
+create or replace function public.my_flags() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'flags', (select coalesce(jsonb_object_agg(f.key, public.flag_on(f.key)), '{}'::jsonb) from public.feature_flags f),
+    'me', (select jsonb_build_object('paper_money_on', p.paper_money_on, 'gems', p.gems, 'gem_league', p.gem_league,
+                                     'claimed_week', p.claimed_week, 'real_funds_status', p.real_funds_status,
+                                     'streak', p.streak, 'best_streak', p.best_streak,
+                                     'cash_vouchers', p.cash_vouchers, 'last_gem_claim', p.last_gem_claim)
+           from public.profiles p where p.id = auth.uid())) $$;
+grant execute on function public.my_flags() to anon, authenticated;

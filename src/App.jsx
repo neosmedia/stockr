@@ -12,6 +12,7 @@ import {Footer} from './components/advertise';
 import {WarnIcon, isWarn} from './components/ui';
 import {ChallengePage, GEMS_PER_LEVEL, GEM_CASH_COST, PublicChallenge, challengeWeek} from './components/challenge';
 import {LeagueBadge, applyTrades, leagueFor} from './components/league';
+import {TOUR_STEPS, Tour, TourOffer, tourMark} from './components/tour';
 import {useSocial} from './components/network';
 import {GuestBar, HomePanel, Hub, Markets, Portfolio, Profile, Terminal, Trending, Watchlist} from './lib/lazy';
 import {Modals, ScreensMenu, Settings, Sidebar, Tape, TopBar} from './components/shell';
@@ -87,6 +88,8 @@ function App(){
   const FF=useFeatureFlags(stage);const {flags,setFlag,paperOn,setPaperOn,realStatus,setRealStatus,paper,gemsOn,reloadOn}=FF;
   // wkN is the current sprint week (0 before week 1 opens, plus the demo skip). The reload is claimable once wkN passes the last week claimed.
   const wkN=wkReal+wkSkip;const claimable=reloadOn&&wkN>claimedWk;
+  // Live accounts: load the saved gem state once after sign-in, so a refresh keeps gems, the daily claim, paper-cash vouchers and the last claimed sprint.
+  useEffect(()=>{if(!AUTH.live||stage!=='app')return;AUTH.myFlags().then(r=>{const m=r&&r.me;if(!m)return;if(Number.isFinite(m.gems))setGems(m.gems);if(Number.isFinite(m.gem_league))setGemLg(m.gem_league);if(Number.isFinite(m.cash_vouchers))setVouchers(m.cash_vouchers);if(m.last_gem_claim)setDailyDay(String(m.last_gem_claim).slice(0,10));if(Number.isFinite(m.claimed_week))setClaimedWk(m.claimed_week)})},[stage]);
   // Level-up: 10 gems per base league reached (return only, never the streak boost). gemLg remembers the highest league already paid, so a drop and a climb never pays twice.
   useEffect(()=>{if(!gemsOn)return;const lg=leagueOf(simRet);if(lg>gemLg){const add=(lg-gemLg)*GEMS_PER_LEVEL;setGems(g=>g+add);setGemLg(lg);setGemNew(true);toast('Promoted to '+LEAGUES[lg].n+'. +'+add+' gems',lg);if(AUTH.live)AUTH.callRpc('award_league_gems')}},[simRet,gemsOn]);
   // Promotions and demotions: your league follows your return both ways. A drop below a band moves you down (no gems are taken back); climbing again moves you up, and gems pay only the first time each level is reached.
@@ -100,7 +103,7 @@ function App(){
   const claimDaily=()=>{if(!dailyReady)return;setDailyDay(today);setGems(g=>g+1);setGemNew(true);if(AUTH.live)AUTH.callRpc('claim_daily_gem',{p_day:today});toast('Daily gem claimed. +1 gem')};
   const buyCash=()=>{if(gems<GEM_CASH_COST){toast('You need '+GEM_CASH_COST+' gems. You have '+gems);return}setGems(g=>g-GEM_CASH_COST);setVouchers(v=>v+1);if(AUTH.live)AUTH.callRpc('buy_paper_cash');toast('Bought '+usd(SIM_START)+' paper cash for '+GEM_CASH_COST+' gems. Add it to your balance any time')};
   const redeemCash=()=>{if(vouchers<1)return;setVouchers(v=>v-1);setCash(c=>c+SIM_START);if(AUTH.live)AUTH.callRpc('redeem_paper_cash');toast('Added '+usd(SIM_START)+' to your balance')};
-  const claimWeek=()=>{if(!claimable)return;setCash(SIM_START);setHoldings({});setOrders([]);setClaimedWk(wkN);if(AUTH.live)AUTH.callRpc('claim_weekly_reload');toast('Claimed $5,000 for sprint '+wkN+'. Last week\u2019s balance was reset')};
+  const claimWeek=()=>{if(!claimable)return;setCash(SIM_START);setHoldings({});setOrders([]);setCopied([]);setClaimedWk(wkN);if(AUTH.live)AUTH.callRpc('claim_weekly_reload');toast('Claimed $5,000 for sprint '+wkN+'. Last week\u2019s balance was reset')};
   const skipWeek=()=>setWkSkip(k=>k+1);
   // Paper money on or off. Off means real funds only, so it needs real funds to be live for this account. Otherwise the person joins the waitlist.
   const setPaperMoney=on=>{if(on){if(!flags.paper_money){toast('Paper money is turned off for everyone right now');return}setPaperOn(true);setAcct('sim');if(AUTH.live)AUTH.callRpc('set_paper_money',{p_on:true});toast('Paper money is on');return}
@@ -110,12 +113,16 @@ function App(){
   const openProfile=h=>{setModal(null);go('profile',{user:h})};
   const toggleWatch=s=>{const had=watch.includes(s);setWatch(had?watch.filter(x=>x!==s):[...watch,s]);toast(had?'Removed '+s+' from watchlist':'Added '+s+' to watchlist')};
   const social=useSocial({me,toast,posts,setPosts});
+  const [tour,setTour]=useState(null);const startTour=()=>{setModal(null);setTour(0)};const tourGo=d=>setTour(i=>i==null?null:Math.max(0,Math.min(TOUR_STEPS.length-1,i+d)));
+  const endTour=done=>{setTour(null);tourMark(done?'done':'skip');if(done)go('home')};
   const toggleFollow=h=>{const had=following.includes(h);setFollowing(had?following.filter(x=>x!==h):[...following,h]);toast(had?'Unfollowed @'+h:'Following @'+h)};
   const toggleFav=s=>setFav(fav.includes(s)?fav.filter(x=>x!==s):[...fav,s]);
   const trade=(sym,qty,p,side,meta)=>{if(!paper){toast('Paper money is off for this account');return}const lim=SHIELD.rate('order',10,60000);if(!lim.ok){toast('Slow down: too many orders. Try again in '+lim.wait+'s');return}const c=COMP[sym];const val=qty*p*c.fx;const hh=holdings[sym];const pl=side==='sell'&&hh?(p-hh.avg)*qty*c.fx:null;const plPct=side==='sell'&&hh&&hh.avg?(p/hh.avg-1)*100:null;
     setFills(f=>[{id:'f'+idc.current++,d:'Today',sym,side,qty,px:p,src:meta?meta.src:'order',from:meta&&meta.from,pl,plPct,ts:Date.now()},...f]);if(pl!=null)setRealPL(x=>x+pl);
     if(side==='buy'){const h=holdings[sym]||{sh:0,avg:0};setHoldings({...holdings,[sym]:{sh:h.sh+qty,avg:(h.sh*h.avg+qty*p)/(h.sh+qty)}});setCash(cash-val);toast(`Bought ${qty} ${sym} at ${SYM[c.ccy]}${fmt(p)}`)}
-    else{const h=holdings[sym];const left=h.sh-qty;const n={...holdings};if(left<=0)delete n[sym];else n[sym]={...h,sh:left};setHoldings(n);setCash(cash+val);toast(`Sold ${qty} ${sym} at ${SYM[c.ccy]}${fmt(p)}`)}};
+    else{const h=holdings[sym];const left=h.sh-qty;const n={...holdings};if(left<=0)delete n[sym];else n[sym]={...h,sh:left};setHoldings(n);setCash(cash+val);toast(`Sold ${qty} ${sym} at ${SYM[c.ccy]}${fmt(p)}`)}
+    // Live accounts: the database is the source of truth. The screen updates first; if the server says no (price moved, too many orders) we reload the real account and show why.
+    if(AUTH.live)AUTH.callRpc('sim_trade',{p_sym:sym,p_side:side,p_qty:qty,p_price:+(p*c.fx).toFixed(4),p_src:meta&&meta.src==='copy'?'copy':'order',p_from:meta&&meta.from||null}).then(r=>{if(!r.ok){toast(/price moved/.test(r.error)?'Price moved. Refresh and try again':/too many/.test(r.error)?'Slow down: too many orders. Try again in a minute':'Order not accepted: '+r.error);loadSim()}})};
   // Copy one winning trade from a trader: a market buy at today's price in the simulated account, tagged with who it was copied from.
   const copyTrade=(h,sym,qty)=>{const note=spendCredit();trade(sym,qty,COMP[sym].price,'buy',{src:'copy',from:h});if(note)toast('Trade copied.'+note)};
   const addOrder=o=>{setOrders(x=>[{...o,id:'o'+idc.current++,ts:'Today'},...x]);toast(`Limit ${o.side} placed: ${o.qty} ${o.sym} at ${SYM[COMP[o.sym].ccy]}${fmt(o.px)}`)};
@@ -123,16 +130,22 @@ function App(){
   const importTrades=rows=>{const r=applyTrades(holdings,rows);setHoldings(r.h);const nf=r.rows.filter(x=>x.ok).map(x=>({id:'i'+idc.current++,d:x.date||'Imported',sym:x.sym,side:x.side,qty:x.qty,px:x.px,src:'import'}));setFills(f=>[...nf.reverse(),...f]);toast(`Imported ${nf.length} trades · ${new Set(nf.map(x=>x.sym)).size} positions updated`)};
   const openTrade=(sym,side)=>setModal({t:'trade',sym,side});
   const openPremium=ctx=>setModal({t:'premium',ctx});
-  const startCopy=h=>{if(!premium&&!(me.credits>0)&&!copied.some(c=>c.handle===h)){openPremium('Copy trades');return}if(copied.some(c=>c.handle===h)){setCopied(copied.filter(c=>c.handle!==h));toast('Stopped copying @'+h);return}setModal({t:'copy',handle:h})};
+  // Restore the simulated account from the database (cash, positions, fills, copy allocations). Prices and currencies: the database stores US dollars.
+  const loadSim=()=>{if(!AUTH.live)return;AUTH.callRpc('my_sim').then(r=>{const d=r&&r.ok&&r.data;if(!d)return;setCash(Number(d.cash));setRealPL(Number(d.realized));
+    const h={};(d.positions||[]).forEach(x=>{const c=COMP[x.sym];if(c)h[x.sym]={sh:Number(x.shares),avg:Number(x.avg)/c.fx}});setHoldings(h);
+    setFills((d.fills||[]).map(f=>{const c=COMP[f.sym]||{fx:1};const dt=new Date(Number(f.ts));return {id:'f'+f.id,d:dt.toDateString()===new Date().toDateString()?'Today':dt.toLocaleDateString(),sym:f.sym,side:f.side,qty:Number(f.qty),px:Number(f.px)/c.fx,src:f.src||'order',from:f.from||undefined,pl:f.pl==null?null:Number(f.pl),plPct:f.plPct==null?null:Number(f.plPct),ts:Number(f.ts)}}));
+    setCopied((d.copies||[]).map(c=>({handle:c.handle,amt:Number(c.amt)})))})};
+  useEffect(()=>{if(AUTH.live&&stage==='app')loadSim()},[stage]);
+  const startCopy=h=>{if(!premium&&!(me.credits>0)&&!copied.some(c=>c.handle===h)){openPremium('Copy trades');return}if(copied.some(c=>c.handle===h)){const a=copied.find(c=>c.handle===h);setCopied(copied.filter(c=>c.handle!==h));setCash(c=>c+(a?a.amt:0));if(AUTH.live)AUTH.callRpc('copy_stop',{p_handle:h}).then(r=>{if(!r.ok)loadSim()});toast('Stopped copying @'+h+(a?'. '+usd(a.amt)+' returned to your balance':''));return}setModal({t:'copy',handle:h})};
   const spendCredit=()=>{if(premium)return '';AUTH.useCopyCredit();const left=Math.max(0,(me.credits||0)-1);setMe(m=>({...m,credits:left}));return ' Used 1 copy trade credit, '+left+' left.'};   // Premium members never spend credits
-  const confirmCopy=(h,amt)=>{const note=spendCredit();setCopied([...copied,{handle:h,amt}]);setCash(cash-amt);toast('Now copying @'+h+'.'+note)};
+  const confirmCopy=(h,amt)=>{const note=spendCredit();setCopied([...copied,{handle:h,amt}]);setCash(cash-amt);if(AUTH.live)AUTH.callRpc('copy_start',{p_handle:h,p_amt:amt}).then(r=>{if(!r.ok){toast('Could not start copying: '+r.error);loadSim()}});toast('Now copying @'+h+'.'+note)};
   const addPost=(x,call)=>{setPosts(ps=>[{id:'m'+Date.now(),u:me.handle,h:0,x,l:0,c:0,rp:0,...(call?{call,up:0,dn:0}:{})},...ps]);toast(call?'Call posted. Others can vote on it':'Posted to Hub');social.engage(call?'call':'post')};
   // Facts the model may use: quotes and basics for the matched companies, plus the user's simulated account.
   const agentContext=(sy,a)=>(sy||[]).slice(0,3).map(q=>{const c=COMP[q];return `${q} ${c.name}: price ${price(c)}, day ${pct(c.chg)}${c.ytd!=null?', 2026 YTD '+pct(c.ytd):''}, market cap ${cap(c.mcap)}, P/E ${pe1(c)}, dividend yield ${dv(c)}, sector ${c.sector}, CEO ${c.ceo}. ${c.blurb}`}).join('\n')+`\nUser simulated account: cash ${usd(a.cash)}, realized return ${rp(a.simRet)}, positions: ${Object.keys(a.holdings).join(', ')||'none'}.`;
   // Agent turn: plan locally (grounded in Stockr data), animate the work steps, then stream the answer. In live mode a real LLM
   // writes the opening paragraph (AUTH.agent); if it is slow or fails we fall back to the local text, so the chat never hangs.
   const send=text=>{const lim=SHIELD.rate('chat',12,60000);if(!lim.ok){toast('You are sending messages very fast. Try again in '+lim.wait+'s');return}const id=idc.current++;const lastAi=[...msgs].reverse().find(m=>m.role==='ai'&&m.syms&&m.syms.length);
-    const p=planSmart(text,{last:lastAi&&lastAi.syms,focus:route.page==='terminal'?(route.sym||'MCD'):null,holdings,cash,simRet,gems,name:me.name,simLeague:leagueFor(me,true,simRet),credits:me.credits,ref:me.ref?SITE.domain+'/r/'+me.ref:''});const t0=Date.now();
+    const p=planSmart(text,{last:lastAi&&lastAi.syms,focus:route.page==='terminal'?(route.sym||'MCD'):null,holdings,cash,simRet,gems,vouchers,dailyReady,following:following.length,name:me.name,simLeague:leagueFor(me,true,simRet),credits:me.credits,ref:me.ref?SITE.domain+'/r/'+me.ref:''});const t0=Date.now();
     const llm=AUTH.live?Promise.race([AUTH.agent({text,history:msgs.slice(-8).map(m=>({role:m.role==='u'?'user':'assistant',text:m.role==='u'?m.text:(m.blocks.find(b=>b.t==='p')||{}).x||''})),syms:p.syms,context:agentContext(p.syms,{cash,simRet,holdings})}),new Promise(r=>setTimeout(()=>r(null),9000))]).catch(()=>null):null;
     setMsgs(m=>[...m,{id:'u'+id,role:'u',text},{id:'a'+id,role:'ai',prompt:text,steps:p.steps,blocks:p.blocks,follow:p.follow,syms:p.syms,fresh:true,stepIdx:0,shown:0,phase:'think',secs:0}]);
     const upd=f=>setMsgs(m=>m.map(x=>x.id==='a'+id?f(x):x));
@@ -143,10 +156,10 @@ function App(){
       let at=0;blocks.forEach((b,i)=>{if(i===0)return;const prev=blocks[i-1];at+=(prev.t==='p'?Math.min(2400,(prev.x||'').split(/\s+/).length*34):300)+250;setTimeout(()=>upd(x=>({...x,shown:i+1})),at)});
       setTimeout(()=>upd(x=>({...x,fresh:false})),at+4000)},tw)};
   const askAgent=text=>{setMode('agent');send(text)};
-  const act=a=>{if(a.type==='term')go('terminal',{sym:a.sym,cmp:a.cmp,tab:a.tab});else if(a.type==='watch'){const add=a.syms.filter(s=>!watch.includes(s));setWatch([...watch,...add]);toast(add.length?'Added '+add.join(', ')+' to watchlist':'Already on your watchlist')}else if(a.type==='trade')openTrade(a.sym,a.side);else if(a.type==='page')go(a.page);else toast(a.m||'Done')};
+  const act=a=>{if(a.type==='term')go('terminal',{sym:a.sym,cmp:a.cmp,tab:a.tab});else if(a.type==='watch'){const add=a.syms.filter(s=>!watch.includes(s));setWatch([...watch,...add]);toast(add.length?'Added '+add.join(', ')+' to watchlist':'Already on your watchlist')}else if(a.type==='trade')openTrade(a.sym,a.side);else if(a.type==='page')go(a.page);else if(a.type==='tour')startTour();else toast(a.m||'Done')};
   useEffect(()=>{const k=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();setModal({t:'search'})}if(e.key==='Escape')setModal(null)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[]);
   const S={me,setMe,logout,premium,setPremium,route,go,mode,setMode,dock,setDock,collapsed,setCollapsed,sub,setSub,hubTab,setHubTab,watch,fav,toggleWatch,toggleFav,following,toggleFollow,holdings,cash,realPL,simRet,copyTrade,fastForward,acct,setAcct,gems,gemLg,dailyReady,claimDaily,vouchers,buyCash,redeemCash,gemNew,setGemNew,lgMoves,claimable,flags,setFlag,paper,paperOn,gemsOn,reloadOn,realStatus,setRealStatus,setPaperMoney,claimedWk,wkN,claimWeek,skipWeek,copied,posts,modal,msgs,theme,setTheme,fills,orders,addOrder,cancelOrder,importTrades,
-    jumpOnb:null,...social,toast,trade,openTrade,openPremium,startCopy,confirmCopy,addPost,send,askAgent,act,openProfile,closeModal:()=>setModal(null),openSearch:()=>setModal({t:'search'}),openGift:()=>setModal({t:'gift'}),openLegal:setLegal};
+    jumpOnb:null,...social,tour,startTour,tourGo,endTour,toast,trade,openTrade,openPremium,startCopy,confirmCopy,addPost,send,askAgent,act,openProfile,closeModal:()=>setModal(null),openSearch:()=>setModal({t:'search'}),openGift:()=>setModal({t:'gift'}),openLegal:setLegal};
   /* Screen jumper helpers: restart onboarding at any step, or leave it with a demo profile filled in */
   const demo=m=>({...m,credits:m.credits==null?3:m.credits,name:m.name||'Alex Morgan',handle:m.handle||'alex_morgan',bio:m.bio||'',hue:m.hue==null?2:m.hue});
   // Guest mode: the full app with a local $5,000 play-money account and no sign-up. Nothing is saved until the person signs up.
@@ -166,5 +179,5 @@ function App(){
   const Page=pg==='home'?HomePanel:pg==='markets'?Markets:pg==='terminal'?Terminal:pg==='watchlist'?Watchlist:pg==='portfolio'?Portfolio:pg==='trending'?Trending:pg==='hub'?Hub:pg==='profile'?Profile:pg==='settings'?Settings:pg==='challenge'?ChallengePage:HomePanel;
   return <Ctx.Provider value={S}><div className={'app'+(collapsed?' col':'')}><Sidebar/><div className="main"><TopBar/>{guest&&<GuestBar/>}<Tape/><div className="body">
     {mode==='agent'?<Chat full/>:<><main className="page" id="main"><Page key={pg+(route.sym||route.user||'')}/></main>{dock&&<aside className="dock" aria-label="Stockr Agent"><div className="row" style={{padding:'12px 16px',borderBottom:'1px solid var(--line)'}}><span className="logo sm"><Icon n="spark" s={12}/></span><b className="sp">Stockr Agent</b><button className="ib sm" onClick={()=>setMsgs([])} aria-label="New chat" title="New chat"><Icon n="plus" s={16}/></button><button className="ib sm" onClick={()=>setDock(false)} aria-label="Close"><Icon n="x" s={16}/></button></div><Chat ctxSym={ctxSym}/></aside>}</>}
-    </div><Footer/></div><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t+(modal.sym||modal.handle||''):'none'}/>{toastMsg&&<ToastBox m={toastMsg} lg={toastLg}/>}</div></Ctx.Provider>}
+    </div><Footer/></div><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t+(modal.sym||modal.handle||''):'none'}/><Tour/><TourOffer/>{toastMsg&&<ToastBox m={toastMsg} lg={toastLg}/>}</div></Ctx.Provider>}
 export {App, FLAG_DEFAULTS, ToastBox, useFeatureFlags};

@@ -5,7 +5,7 @@ import {join,dirname} from 'node:path';
 
 // Static copies of every public page (/terms, /privacy, /company/SYMBOL) so search engines and link previews get the right
 // title, description and text without running JavaScript. The React app still loads on top of them. Data comes from seo-pages.json.
-// To move to your own domain, set VITE_SITE_URL in Vercel (for example https://stockr.ai) and redeploy.
+// To move to your own domain, set VITE_SITE_URL in Vercel (for example https://stockrr.ai) and redeploy.
 const DEFAULT_SITE='https://stockr-term.vercel.app';
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const jsonLd=o=>JSON.stringify(o).replace(/</g,'\\u003c');
@@ -20,7 +20,7 @@ function seoPages(){
       // Static legal text names the domain in email addresses: follow VITE_SITE_URL when it is set.
       const host=site.replace(/^https?:\/\//,'').replace(/^www\./,'');
       const raw=readFileSync(join(root,'seo-pages.json'),'utf8');
-      const data=JSON.parse(process.env.VITE_SITE_URL?raw.split('stockr.ai').join(host):raw);
+      const data=JSON.parse(process.env.VITE_SITE_URL?raw.split('stockrr.ai').join(host):raw);
       const indexPath=join(out,'index.html');if(!existsSync(indexPath))return;
       let base=readFileSync(indexPath,'utf8');
       // 1) point the home page at the real site address

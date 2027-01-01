@@ -1,5 +1,5 @@
 -- Run once in the Supabase SQL editor (safe to run again). Adds short referral codes, the referrals table, and the rewards: 1 day of Premium and 1 copy trade credit per referral.
--- Referrals. Every profile gets a short code (for example k7m2xq) used in links like https://stockr.ai/r/k7m2xq.
+-- Referrals. Every profile gets a short code (for example k7m2xq) used in links like https://stockrr.ai/r/k7m2xq.
 -- The app stores the code when someone opens the link, and records one referral after they sign up. Nobody can refer themselves, and each new account counts once.
 create or replace function public.gen_ref_code() returns text
 language plpgsql volatile as $$
