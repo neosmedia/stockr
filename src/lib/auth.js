@@ -43,7 +43,7 @@ const AUTH={
   async claimReferral(){let c=null;try{c=localStorage.getItem('stockr.ref')}catch(e){}if(!SB||!c)return;const {error}=await SB.rpc('claim_referral',{code:c});if(!error){try{localStorage.removeItem('stockr.ref')}catch(e){}}},
   async useCopyCredit(){if(!SB)return true;const {data,error}=await SB.rpc('use_copy_credit');return !error&&!!data},
   async myFlags(){if(!SB)return null;const {data,error}=await SB.rpc('my_flags');return error?null:data},
-  async callRpc(fn,args){if(!SB)return {ok:true};try{const {data,error}=await SB.rpc(fn,args||{});return error?{ok:false,error:errMsg(error.message),raw:error.message}:{ok:true,data}}catch(e){return {ok:false,error:errMsg(e),raw:String(e&&e.message||e)}}},
+  async callRpc(fn,args){if(!SB)return {ok:true};try{const {data,error}=await SB.rpc(fn,args||{});return error?{ok:false,error:(m=>m==='Something went wrong. Try again.'?m+' ['+String(error.message||error.code||'').slice(0,110)+']':m)(errMsg(error.message)),raw:error.message}:{ok:true,data}}catch(e){return {ok:false,error:errMsg(e),raw:String(e&&e.message||e)}}},
   async joinChallenge(){if(!SB)return null;const {error}=await SB.rpc('join_challenge');return !error},
   async myReferrals(){if(!SB)return null;const {data,error}=await SB.rpc('my_referrals');return error?null:(data||[])},
   async handleFree(h){if(!SB)return null;const {data,error}=await SB.rpc('handle_available',{h});return error?null:!!data},

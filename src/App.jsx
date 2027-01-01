@@ -134,7 +134,7 @@ function App(){
     if(side==='buy'){const h=holdings[sym]||{sh:0,avg:0};setHoldings({...holdings,[sym]:{sh:h.sh+qty,avg:(h.sh*h.avg+qty*p)/(h.sh+qty)}});setCash(cash-val);toast(`Bought ${qty} ${sym} at ${SYM[c.ccy]}${fmt(p)}`)}
     else{const h=holdings[sym];const left=h.sh-qty;const n={...holdings};if(left<=0)delete n[sym];else n[sym]={...h,sh:left};setHoldings(n);setCash(cash+val);toast(`Sold ${qty} ${sym} at ${SYM[c.ccy]}${fmt(p)}`)}
     // Live accounts: the database is the source of truth. The screen updates first; if the server says no (price moved, too many orders) we reload the real account and show why.
-    if(AUTH.live)AUTH.callRpc('sim_trade',{p_sym:sym,p_side:side,p_qty:qty,p_price:+(p*c.fx).toFixed(4),p_src:meta&&meta.src==='copy'?'copy':'order',p_from:meta&&meta.from||null}).then(r=>{if(!r.ok){toast(r.error);loadSim()}})};
+    if(AUTH.live)AUTH.callRpc('sim_trade',{p_sym:sym,p_side:side,p_qty:qty,p_price:+(p*c.fx).toFixed(4),p_src:meta&&meta.src==='copy'?'copy':'order',p_from:meta&&meta.from||null}).then(r=>{if(!r.ok){toast(r.error);console.warn('sim_trade failed',r.raw);loadSim();return}if(r.data&&r.data.cash!=null)setCash(Number(r.data.cash));loadSim()})};
   // Copy one winning trade from a trader: a market buy at today's price in the simulated account, tagged with who it was copied from.
   const copyTrade=(h,sym,qty)=>{const note=spendCredit();trade(sym,qty,COMP[sym].price,'buy',{src:'copy',from:h});if(note)toast('Trade copied.'+note)};
   const addOrder=o=>{setOrders(x=>[{...o,id:'o'+idc.current++,ts:'Today'},...x]);toast(`Limit ${o.side} placed: ${o.qty} ${o.sym} at ${SYM[COMP[o.sym].ccy]}${fmt(o.px)}`)};
