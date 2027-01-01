@@ -5,7 +5,7 @@ import {Avatar, CoLogo, Icon, Loader, P, Wordmark} from './icons';
 import {SITE, useS} from '../lib/context';
 import {SHIELD} from './shield';
 import {AdvertiseForm} from './advertise';
-import {Empty, Hint, RedDot} from './ui';
+import {Empty, GemIco, Hint, RedDot} from './ui';
 import {ShareCardModal} from '../lib/lazy';
 import {BellMenu} from './network';
 import {CopyTradeForm, ImportTrades, OrderTicket, Premium} from '../lib/lazy';
@@ -66,7 +66,7 @@ const SET=[
   {k:'rstat',l:'Real funds',h:'Where your real-funds account stands. It opens once a brokerage partner is live.',c:'rstat'}]},
  {t:'Feature switches (prototype preview)',r:[
   {k:'fl1',l:'Paper money',h:'Global switch. Off hides play money for everyone.',c:'flag',f:'paper_money'},
-  {k:'fl2',l:'Weekly reload',h:'A new $5,000 each sprint week, claimed by hand.',c:'flag',f:'weekly_reload'},
+  {k:'fl2',l:'Weekly reload',h:'A new $5,000 each season, claimed by hand.',c:'flag',f:'weekly_reload'},
   {k:'fl3',l:'Leagues',h:'League badges, cards and promotions.',c:'flag',f:'leagues'},
   {k:'fl5',l:'Streaks',h:'Daily streak counter and streak badges.',c:'flag',f:'streaks'},
   {k:'fl6',l:'League webhooks',h:'Send league, gem, streak and reload events to webhook endpoints.',c:'flag',f:'league_webhooks'},
@@ -387,7 +387,7 @@ function TopBar(){const S=useS();const {mode,setMode,theme,setTheme,dock,setDock
   return <header className="top">
     <button className="wmbtn show-sm" onClick={()=>S.go('home')} aria-label="Stockr home"><Wordmark size={22}/></button>
     <span className={'tag hide-sm'+(n?' pos':'')}><span className={'dot'+(n?'':' off')}/>{n} of 6 markets open</span><span className="sp"/>
-    <button className="balchip" data-tour="balance" onClick={()=>S.go('portfolio')} aria-label={'Cash balance $'+fmt(S.cash==null?SIM_START:S.cash,2)+'. Open portfolio'} title="Cash balance"><b className="num">{'$'+fmt(S.cash==null?SIM_START:S.cash,2)}</b></button>
+    <button className="balchip" data-tour="balance" onClick={()=>S.go('portfolio')} aria-label={'Cash balance $'+fmt(S.cash==null?SIM_START:S.cash,2)+', '+(S.gems||0)+' gems. Open portfolio'} title="Cash balance and gems"><b className="num">{'$'+fmt(S.cash==null?SIM_START:S.cash,2)}</b><i className="bsep" aria-hidden="true"/><b className="num bgem" aria-label={(S.gems||0)+' gems'}>{S.gems||0}<GemIco s={14}/></b></button>
     {mode==='panel'&&<button className={'btn sm'+(dock?' pri':' out si')} onClick={()=>setDock(!dock)}><Icon n="spark" s={14}/><span className="asktxt">Ask SI</span></button>}
     <button className="ib" data-tour="search" onClick={openSearch} aria-label="Search"><Icon n="search" s={21}/></button><button className="ib" onClick={()=>openPremium()} aria-label="Premium"><Icon n="gem" s={19}/></button><button className="ib hide-sm" onClick={openGift} aria-label="Invite friends"><Icon n="gift" s={19}/></button><BellMenu/>
     <button className="ib" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label="Toggle theme" title="Light or dark"><Icon n={theme==='dark'?'sun':'moon'} s={21}/></button></header>}
