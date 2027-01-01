@@ -10,7 +10,7 @@ import {PublicCompany, PublicProfile, ROUTES, metaFor, parsePath, pushPath, setP
 import {SHIELD} from './components/shield';
 import {Footer} from './components/advertise';
 import {WarnIcon, isWarn} from './components/ui';
-import {ChallengePage, GEMS_PER_LEVEL, PublicChallenge, challengeWeek} from './components/challenge';
+import {ChallengePage, GEMS_PER_LEVEL, GEM_CASH_COST, PublicChallenge, challengeWeek} from './components/challenge';
 import {LeagueBadge, applyTrades, leagueFor} from './components/league';
 import {useSocial} from './components/network';
 import {GuestBar, HomePanel, Hub, Markets, Portfolio, Profile, Terminal, Trending, Watchlist} from './lib/lazy';
@@ -77,6 +77,8 @@ function App(){
   const toast=(m,lg)=>{setToastMsg(m);setToastLg(lg==null?null:lg);clearTimeout(tt.current);tt.current=setTimeout(()=>setToastMsg(null),2600)};
   // Gems: 10 for every league level-up. Weekly reload: a new $5,000 each sprint week, claimed by hand. Old balance is cleared, it never carries over.
   const [gems,setGems]=useState(0);const [gemLg,setGemLg]=useState(0);const [gemNew,setGemNew]=useState(false);
+  const dayKey=()=>new Date().toLocaleDateString('en-CA');const [dailyDay,setDailyDay]=useState('');const [vouchers,setVouchers]=useState(0);const [today,setToday]=useState(dayKey());
+  useEffect(()=>{const t=setInterval(()=>setToday(dayKey()),30000);return()=>clearInterval(t)},[]);const dailyReady=dailyDay!==today;
   const [lgMoves,setLgMoves]=useState([]);const curLg=useRef(null);
   const [claimedWk,setClaimedWk]=useState(0);const [wkSkip,setWkSkip]=useState(0);const [wkReal,setWkReal]=useState(()=>challengeWeek().n);
   useEffect(()=>{const t=setInterval(()=>setWkReal(challengeWeek().n),5000);return()=>clearInterval(t)},[]);
@@ -95,6 +97,9 @@ function App(){
     else mv('up');
     if(AUTH.live)AUTH.callRpc('sync_league')},[simRet,flags.leagues]);
   // Claim: cash back to $5,000 and open positions and orders cleared. The old balance never carries over. Return, league, gems and fills stay. Copy-trade allocations are not touched.
+  const claimDaily=()=>{if(!dailyReady)return;setDailyDay(today);setGems(g=>g+1);setGemNew(true);if(AUTH.live)AUTH.callRpc('claim_daily_gem',{p_day:today});toast('Daily gem claimed. +1 gem')};
+  const buyCash=()=>{if(gems<GEM_CASH_COST){toast('You need '+GEM_CASH_COST+' gems. You have '+gems);return}setGems(g=>g-GEM_CASH_COST);setVouchers(v=>v+1);if(AUTH.live)AUTH.callRpc('buy_paper_cash');toast('Bought '+usd(SIM_START)+' paper cash for '+GEM_CASH_COST+' gems. Add it to your balance any time')};
+  const redeemCash=()=>{if(vouchers<1)return;setVouchers(v=>v-1);setCash(c=>c+SIM_START);if(AUTH.live)AUTH.callRpc('redeem_paper_cash');toast('Added '+usd(SIM_START)+' to your balance')};
   const claimWeek=()=>{if(!claimable)return;setCash(SIM_START);setHoldings({});setOrders([]);setClaimedWk(wkN);if(AUTH.live)AUTH.callRpc('claim_weekly_reload');toast('Claimed $5,000 for sprint '+wkN+'. Last week\u2019s balance was reset')};
   const skipWeek=()=>setWkSkip(k=>k+1);
   // Paper money on or off. Off means real funds only, so it needs real funds to be live for this account. Otherwise the person joins the waitlist.
@@ -140,7 +145,7 @@ function App(){
   const askAgent=text=>{setMode('agent');send(text)};
   const act=a=>{if(a.type==='term')go('terminal',{sym:a.sym,cmp:a.cmp,tab:a.tab});else if(a.type==='watch'){const add=a.syms.filter(s=>!watch.includes(s));setWatch([...watch,...add]);toast(add.length?'Added '+add.join(', ')+' to watchlist':'Already on your watchlist')}else if(a.type==='trade')openTrade(a.sym,a.side);else if(a.type==='page')go(a.page);else toast(a.m||'Done')};
   useEffect(()=>{const k=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();setModal({t:'search'})}if(e.key==='Escape')setModal(null)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[]);
-  const S={me,setMe,logout,premium,setPremium,route,go,mode,setMode,dock,setDock,collapsed,setCollapsed,sub,setSub,hubTab,setHubTab,watch,fav,toggleWatch,toggleFav,following,toggleFollow,holdings,cash,realPL,simRet,copyTrade,fastForward,acct,setAcct,gems,gemNew,setGemNew,lgMoves,claimable,flags,setFlag,paper,paperOn,gemsOn,reloadOn,realStatus,setRealStatus,setPaperMoney,claimedWk,wkN,claimWeek,skipWeek,copied,posts,modal,msgs,theme,setTheme,fills,orders,addOrder,cancelOrder,importTrades,
+  const S={me,setMe,logout,premium,setPremium,route,go,mode,setMode,dock,setDock,collapsed,setCollapsed,sub,setSub,hubTab,setHubTab,watch,fav,toggleWatch,toggleFav,following,toggleFollow,holdings,cash,realPL,simRet,copyTrade,fastForward,acct,setAcct,gems,gemLg,dailyReady,claimDaily,vouchers,buyCash,redeemCash,gemNew,setGemNew,lgMoves,claimable,flags,setFlag,paper,paperOn,gemsOn,reloadOn,realStatus,setRealStatus,setPaperMoney,claimedWk,wkN,claimWeek,skipWeek,copied,posts,modal,msgs,theme,setTheme,fills,orders,addOrder,cancelOrder,importTrades,
     jumpOnb:null,...social,toast,trade,openTrade,openPremium,startCopy,confirmCopy,addPost,send,askAgent,act,openProfile,closeModal:()=>setModal(null),openSearch:()=>setModal({t:'search'}),openGift:()=>setModal({t:'gift'}),openLegal:setLegal};
   /* Screen jumper helpers: restart onboarding at any step, or leave it with a demo profile filled in */
   const demo=m=>({...m,credits:m.credits==null?3:m.credits,name:m.name||'Alex Morgan',handle:m.handle||'alex_morgan',bio:m.bio||'',hue:m.hue==null?2:m.hue});

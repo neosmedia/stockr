@@ -125,7 +125,7 @@ app/
 
 ### SQL order (Supabase SQL editor)
 
-Run once each: `schema.sql`, `sequential-sid.sql`, `profile-url.sql`, `avatar.sql`, `play-money-5k.sql`, `streak-local-day.sql`, `league-streak-boost.sql`, `referrals.sql`, `challenge.sql`, `universe.sql`, `feature-flags.sql`, `league-moves.sql`, `social.sql`. The SQL is not tested against a live database yet.
+Run once each: `schema.sql`, `sequential-sid.sql`, `profile-url.sql`, `avatar.sql`, `play-money-5k.sql`, `streak-local-day.sql`, `league-streak-boost.sql`, `referrals.sql`, `challenge.sql`, `universe.sql`, `feature-flags.sql`, `league-moves.sql`, `social.sql`, `gem-shop.sql`. The SQL is not tested against a live database yet.
 
 **Secrets rule:** never put a service-role key, Stripe secret or email key in the app or in a `VITE_` variable. Those go only in Supabase secrets or a gitignored `.env.local` on your own computer.
 

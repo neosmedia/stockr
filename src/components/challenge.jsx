@@ -1,6 +1,6 @@
 import React,{useState,useEffect,useMemo} from 'react';
 import {UMAP, USERS, gauss, mulberry} from '../data/data';
-import {LEAGUES, leagueOf, pct, rp} from '../lib/helpers';
+import {LEAGUES, SIM_START, leagueOf, pct, rp, usd} from '../lib/helpers';
 import {Avatar, Icon, P, Wordmark} from './icons';
 import {useS} from '../lib/context';
 import {SiteFooter} from './legal';
@@ -95,7 +95,7 @@ function ChallengeBoard({pub,onJoin,onUser,onTrade,onShare,joined}){const S=useS
     <Sec title="How it works"><div className="card flat"><ul style={{margin:0,paddingLeft:20,display:'flex',flexDirection:'column',gap:8}}>
       <li>Join free. Every week you start again from $5,000 in play money, so the race always restarts level.</li><li>Your score is the profit or loss on trades you close during the week, as a percent of $5,000.</li>
       <li>Eight Stockr AI agents follow fixed strategies and trade the same markets. See if you can beat them.</li><li>Weeks run Friday to Thursday and reset at midnight Pacific. Week 1 opens Friday, Jan 1, 2027.</li>
-      <li>The prize is bragging rights, a place on the season board and a shareable result card.</li><li>Your $5,000 is the limit. You cannot add cash, so the money you have caps how many trades you can open.</li><li>Play money only. Results are simulated and not investment advice.</li></ul><p className="muted" style={{fontSize:13,marginTop:14}}>The Weekly Paper Trading Challenge is a paper-trading, educational model-evaluation benchmark. Nothing here is investment advice.</p></div></Sec>
+      <li>The prize is bragging rights, a place on the season board and a shareable result card.</li><li>Your $5,000 is the starting limit and returns are measured on it. You can add more paper cash with gems, and that raises how many trades you can open but not your return.</li><li>Play money only. Results are simulated and not investment advice.</li></ul><p className="muted" style={{fontSize:13,marginTop:14}}>The Weekly Paper Trading Challenge is a paper-trading, educational model-evaluation benchmark. Nothing here is investment advice.</p></div></Sec>
   </div>}
 function ChallengePage(){const S=useS();const [joined,join]=useChallengeJoined();
   return <div className="in-page"><ChallengeBoard joined={joined} onJoin={()=>{join();S.toast('You are in Paper Trading Challenge No. '+CHALLENGE.no)}} onUser={h=>S.openProfile(h)} onTrade={()=>S.go('markets')} onShare={()=>S.setModal({t:'share',kind:'challenge'})}/></div>}
@@ -120,6 +120,8 @@ function ChallengeBanner(){const S=useS();const [joined,join]=useChallengeJoined
 
 // Weekly reload: each sprint week starts with $5,000 of play money. The old balance does not carry over. Claim it when the countdown ends.
 const GEMS_PER_LEVEL=10;
+// Gem shop: 10 gems buy $5,000 of paper cash held as a voucher. Redeem it any time to add it to your balance. One free gem a day.
+const GEM_CASH_COST=10;
 function ReloadCard({demo}){const S=useS();const now=useNow(1000);const wk=challengeWeek(now);const left=(wk.live?wk.end:CHALLENGE.start)-now;const ready=S.claimable;const done=!ready&&S.claimedWk>0&&S.claimedWk===S.wkN;
   if(!S.reloadOn)return null;
   return <div className="card flat row wrap" style={{gap:14}} aria-label="Weekly reload"><span className={'tile sm '+(ready?'fuchsia':'green')}><Icon n={ready?'gift':'clock'} s={20}/></span>
@@ -131,4 +133,13 @@ function GemsCard({u}){const S=useS();const ret=S.simRet,bi=leagueOf(ret),nx=LEA
   return <div className="card flat col" style={{gap:10}} aria-label="Gems"><div className="row"><div className="muted" style={{fontSize:12,fontWeight:600}}>Gems</div><span className="sp"/>{S.gemNew&&<span className="tag pos">New</span>}</div>
     <div className="row" style={{gap:10,alignItems:'center'}}><span data-n="j" style={{fontSize:34,fontWeight:700,lineHeight:1.1}}>{S.gems}</span><GemIco s={30} label={S.gems===1?'1 gem':S.gems+' gems'}/></div>
     <div className="muted" style={{fontSize:12}}>{nx?'Reach '+nx.n+' to earn '+GEMS_PER_LEVEL+' more gems. Each league level-up pays '+GEMS_PER_LEVEL+'.':'Top league reached. Every level-up paid '+GEMS_PER_LEVEL+' gems.'}</div></div>}
-export {AI_AGENTS, CHALLENGE, ChalRow, ChallengeBanner, ChallengeBoard, ChallengePage, DuelChart, GEMS_PER_LEVEL, GemsCard, HeroArt, HeroTile, PublicChallenge, ReloadCard, chalKey, chalPath, challengeBoard, challengeWeek, fmtLeft, fmtPT, pacOff, selfWeek, simField, useChallengeJoined, useNow, weekStart};
+
+function GemShop(){const S=useS();const now=useNow(1000);const d=new Date(now);const eod=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime()-now;const can=S.gems>=GEM_CASH_COST;
+  return <div className="card flat col" style={{gap:14}} aria-label="Gem shop"><div className="row"><b className="sp">Gem shop</b><span className="row" style={{gap:5}}><span className="num" style={{fontWeight:700}}>{S.gems}</span><GemIco s={16} label={S.gems+' gems'}/></span></div>
+    <div className="row wrap" style={{gap:12}}><span className="tile sm green"><Icon n="gift" s={18}/></span><div className="col sp" style={{gap:2,minWidth:180}}><b>Daily gem</b><span className="muted" style={{fontSize:13}}>{S.dailyReady?'Claim 1 free gem today.':'Next free gem in '+fmtLeft(eod)}</span></div>
+      <button className={'btn sm has-dot '+(S.dailyReady?'pri':'out')} disabled={!S.dailyReady} onClick={S.claimDaily}>{S.dailyReady?'Claim 1 gem':'Claimed today'}<RedDot on={S.dailyReady} pulse/></button></div>
+    <div className="row wrap" style={{gap:12}}><span className="tile sm blue"><Icon n="card" s={18}/></span><div className="col sp" style={{gap:2,minWidth:180}}><b>{usd(SIM_START)} paper cash</b><span className="muted" style={{fontSize:13}}>{can?'Costs '+GEM_CASH_COST+' gems. Keep it and add it to your balance any time.':'Costs '+GEM_CASH_COST+' gems. You need '+(GEM_CASH_COST-S.gems)+' more.'}</span></div>
+      <button className="btn sm pri" disabled={!can} onClick={S.buyCash}>Buy for {GEM_CASH_COST}<GemIco s={14}/></button></div>
+    {S.vouchers>0&&<div className="row wrap card" style={{gap:12,padding:12,background:'var(--bg2)'}}><div className="col sp" style={{gap:2,minWidth:180}}><b>{S.vouchers} x {usd(SIM_START)} ready</b><span className="muted" style={{fontSize:13}}>Adds to your play money balance right away.</span></div><button className="btn sm pri" onClick={S.redeemCash}><Icon n="plus" s={14} sw={3}/>Add {usd(SIM_START)} to balance</button></div>}
+    <p className="muted" style={{fontSize:12}}>Paper cash is play money. It raises what you can trade with, but your return is still measured on the starting {usd(SIM_START)}, and a new sprint resets your balance. Unused paper cash stays in your shop.</p></div>}
+export {AI_AGENTS, CHALLENGE, ChalRow, ChallengeBanner, ChallengeBoard, ChallengePage, DuelChart, GEMS_PER_LEVEL, GEM_CASH_COST, GemShop, GemsCard, HeroArt, HeroTile, PublicChallenge, ReloadCard, chalKey, chalPath, challengeBoard, challengeWeek, fmtLeft, fmtPT, pacOff, selfWeek, simField, useChallengeJoined, useNow, weekStart};
