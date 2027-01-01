@@ -1,8 +1,8 @@
 -- Gem shop tiers: gems buy paper cash that goes straight onto the balance. Play money only, no cash value.
 -- Run after gem-shop.sql and sim-account.sql. Safe to re-run.
---   tier 1: $500 for 10 gems     tier 4: $2,250 for 40 gems
---   tier 2: $1,000 for 20 gems   tier 5: $3,000 for 50 gems
---   tier 3: $2,000 for 30 gems   tier 6: $6,500 for 100 gems
+--   tier 1: $500 for 10 gems     tier 4: $2,750 for 40 gems
+--   tier 2: $1,000 for 20 gems   tier 5: $3,500 for 50 gems
+--   tier 3: $2,000 for 30 gems   tier 6: $7,500 for 100 gems
 -- The app shows the same list (GEM_TIERS in the challenge component). Change both together.
 -- sim_realized is untouched, so the league return is still measured on the starting $5,000.
 -- Old $5,000 vouchers bought before this change can still be added with redeem_paper_cash().
@@ -13,7 +13,7 @@ create or replace function public.buy_paper_cash(p_tier int) returns json
 language plpgsql security definer set search_path = public as $$
 declare
   uid uuid := auth.uid(); p public.profiles;
-  amounts int[] := array[500, 1000, 2000, 2250, 3000, 6500];
+  amounts int[] := array[500, 1000, 2000, 2750, 3500, 7500];
   costs   int[] := array[10, 20, 30, 40, 50, 100];
   amt int; cost int;
 begin

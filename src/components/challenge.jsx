@@ -203,7 +203,7 @@ const GEMS_PER_LEVEL=10;
 // Gem shop: 10 gems buy $5,000 of paper cash held as a voucher. Redeem it any time to add it to your balance. One free gem a day.
 const GEM_CASH_COST=10;
 // Gem shop tiers: [paper cash, gem cost]. Paper cash goes straight onto your balance. Play money only. Mirrors buy_paper_cash() in supabase/gem-shop-tiers.sql.
-const GEM_TIERS=[[500,10],[1000,20],[2000,30],[2250,40],[3000,50],[6500,100]];
+const GEM_TIERS=[[500,10],[1000,20],[2000,30],[2750,40],[3500,50],[7500,100]];
 function ReloadCard({demo}){const S=useS();const now=useNow(1000);const wk=challengeWeek(now);const left=(wk.live?wk.end:CHALLENGE.start)-now;const ready=S.claimable;const done=!ready&&S.claimedWk>0&&S.claimedWk===S.wkN;
   if(!S.reloadOn)return null;
   return <div className="card flat row wrap" style={{gap:14}} aria-label="Weekly reload"><span className={'tile sm '+(ready?'fuchsia':'green')}><Icon n={ready?'gift':'clock'} s={20}/></span>

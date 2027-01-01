@@ -1,0 +1,46 @@
+market,code,name,why
+Tokyo (TSE),285A,Kioxia Holdings,#1 by trading value Nov 2026 (also #1 May and Jul)
+Tokyo (TSE),6857,Advantest,#2 Nov 2026
+Tokyo (TSE),9984,SoftBank Group,Top 3 most months
+Tokyo (TSE),8035,Tokyo Electron,Top 5
+Tokyo (TSE),6920,Lasertec,Top 5
+Tokyo (TSE),6976,Taiyo Yuden,Top 10
+Tokyo (TSE),4062,Ibiden,Top 10
+Tokyo (TSE),5803,Fujikura,Top 10
+Tokyo (TSE),6981,Murata Manufacturing,Top 10
+Tokyo (TSE),8306,Mitsubishi UFJ Financial,Top 10
+Tokyo (TSE),9983,Fast Retailing,Top 15
+Tokyo (TSE),7011,Mitsubishi Heavy Industries,Top 15
+Tokyo (TSE),7203,Toyota Motor,Top 15
+Tokyo (TSE),6098,Recruit Holdings,Top 15
+Tokyo (TSE),6146,Disco,Top 15
+Hong Kong (HKEX),0700,Tencent,Most active by turnover
+Hong Kong (HKEX),0981,SMIC,Top turnover
+Hong Kong (HKEX),9988,Alibaba,Top turnover
+Hong Kong (HKEX),1810,Xiaomi,Top 10 turnover
+Hong Kong (HKEX),3690,Meituan,Top 10 turnover
+Hong Kong (HKEX),2513,Z.AI,Top Southbound turnover Sep-Oct 2026
+Hong Kong (HKEX),0100,MiniMax,Top Southbound turnover Sep 2026
+Hong Kong (HKEX),6869,YOFC,Top Southbound turnover
+Hong Kong (HKEX),0941,China Mobile,Top 25 turnover
+Hong Kong (HKEX),9618,JD.com,Top 20 turnover
+Germany (Xetra),RHM,Rheinmetall,Most traded German stock 2025 and 2026
+Germany (Xetra),SAP,SAP,Top DAX turnover most months of 2026
+Germany (Xetra),SIE,Siemens,Top 3 DAX turnover 2025
+Germany (Xetra),ENR,Siemens Energy,Top DAX turnover Apr 2026
+Germany (Xetra),DTE,Deutsche Telekom,Active on Xetra
+Germany (Xetra),IFX,Infineon,Active on Xetra
+Germany (Xetra),HAG,Hensoldt,Top MDAX turnover 2025
+Euro (Paris/Amsterdam/Copenhagen),TTE,TotalEnergies,Beat Nvidia locally in France (Saxo)
+Euro (Paris/Amsterdam/Copenhagen),NOVO B,Novo Nordisk (Copenhagen),Beat Nvidia locally in Denmark (Saxo)
+Euro (Paris/Amsterdam/Copenhagen),SU,Schneider Electric,Active on CBOE Europe
+Euro (Paris/Amsterdam/Copenhagen),ITX,Inditex,Active on CBOE Europe
+India (NSE),HDFCBANK,HDFC Bank,Most traded by value most days
+India (NSE),RELIANCE,Reliance Industries,Top by value
+India (NSE),ICICIBANK,ICICI Bank,Top by value
+India (NSE),INFY,Infosys,Top by value
+India (NSE),TCS,Tata Consultancy Services,Top by value
+India (NSE),BHARTIARTL,Bharti Airtel,Top by value
+India (NSE),SBIN,State Bank of India,Top by value
+India (NSE),LT,Larsen and Toubro,Top by value
+India (NSE),M&M,Mahindra and Mahindra,Top by value
