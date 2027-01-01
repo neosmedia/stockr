@@ -29,7 +29,7 @@ const Ago=()=>{const [m,setM]=React.useState(5);const [,r]=React.useState(0);Rea
   if(QSTAT.mode==='live'&&QSTAT.at){const sec=Math.max(0,Math.round((Date.now()-QSTAT.at)/1000));return <span>{sec<45?'seconds':Math.round(sec/60)+' min'} ago (live)</span>}
   if(QSTAT.mode==='snapshot')return <span>{QSTAT.asof||'the last snapshot'} (snapshot)</span>;
   return <span>{m} mins ago</span>};
-const Wordmark=({size=28,inv,short})=><span className="wm" style={{fontSize:size,color:inv?'#fff':'var(--fg)'}} role="img" aria-label="Stockr">{short?'S':'Stockr'}</span>;
+const Wordmark=({size=28,inv,short})=><span className="wm" style={{fontSize:size,color:inv?'#fff':'var(--fg)'}} role="img" aria-label="Stockrr">{short?'S':<>Stockr<span className="r2">r</span></>}</span>;
 const CoLogo=({c,cls=''})=><span className={'logo alt '+cls}>{c.sym.replace(/[0-9]/g,'').slice(0,2)||c.sym.slice(0,2)}</span>;
 const Avatar=({u,s=36})=>{const [bad,setBad]=useState(false);const ph=u.photo&&!bad&&/^https:\/\//.test(u.photo)?u.photo:null;   // profile photo (from Google sign-in), falling back to initials
   return <span className="av" style={{width:s,height:s,fontSize:s*.38,background:AVC[(u.hue||0)%AVC.length],overflow:'hidden'}}>{ph?<img src={ph} alt="" width={s} height={s} referrerPolicy="no-referrer" onError={()=>setBad(true)} style={{width:'100%',height:'100%',objectFit:'cover',display:'block'}}/>:(u.name||u.handle||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()}</span>};
