@@ -82,7 +82,8 @@ const WORKFLOWS=[
  {id:'div',l:'Dividends',i:'gem',p:'Compare dividends for @KO @MCD @JPM'},
  {id:'bs',l:'Balance sheet',i:'building',p:'Show the balance sheet for @MSFT'},
  {id:'mcap',l:'Market cap',i:'pie',p:'Rank the largest companies by market cap'},
- {id:'earn',l:'Last earnings',i:'bolt',p:'Summarize last earnings for @MCD @NVDA'}];
+ {id:'earn',l:'Last earnings',i:'bolt',p:'Summarize last earnings for @MCD @NVDA'},
+ {id:'paper',l:'Paper trading',i:'trophy',p:'How does paper trading work?'}];
 const SUGG=['How is the market today?','Read the tape on @NVDA: levels, trend and risk to reward','Is @MU expensive against its sector?','Compare @NVDA and @AMD on one chart over the past year','What is moving Tokyo and Frankfurt while New York is closed?'];
 /* Dashboard / Chat switch. Sits inside the Home content (both views) instead of the top bar.
    Internally "panel" = dashboard, "agent" = full-screen chat. */
