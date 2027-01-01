@@ -10,6 +10,8 @@ const wrap=(load,name)=>{
 export const CopyTradeForm=wrap(()=>import('../pages/pages'),'CopyTradeForm');
 export const FactsCard=wrap(()=>import('../pages/pages'),'FactsCard');
 export const FillsTable=wrap(()=>import('../pages/pages'),'FillsTable');
+export const GlobalCard=wrap(()=>import('../pages/pages'),'GlobalCard');
+export const GlobalTeaser=wrap(()=>import('../pages/pages'),'GlobalTeaser');
 export const GuestBar=wrap(()=>import('../pages/pages'),'GuestBar');
 export const HistoryTab=wrap(()=>import('../pages/pages'),'HistoryTab');
 export const HomePanel=wrap(()=>import('../pages/pages'),'HomePanel');
@@ -39,6 +41,6 @@ export const PaymentForm=wrap(()=>import('../components/payment'),'PaymentForm')
 export const Screens=wrap(()=>import('../components/discover'),'Screens');
 export const Startups=wrap(()=>import('../components/discover'),'Startups');
 export const TopPerformers=wrap(()=>import('../components/discover'),'TopPerformers');
-const ALL=[CopyTradeForm,FactsCard,FillsTable,GuestBar,HistoryTab,HomePanel,Hub,ImportTrades,MarketClock,Markets,MiniTable,OrderBook,OrderTicket,OrdersPanel,PlayMoney,PlayPromo,Portfolio,Premium,Profile,ProfileExtras,QuoteStrip,ReferralCard,Terminal,TimeSales,Trending,Watchlist,WinningTrades,ShareCardModal,PaymentForm,Screens,Startups,TopPerformers];
+const ALL=[CopyTradeForm,FactsCard,FillsTable,GlobalCard,GlobalTeaser,GuestBar,HistoryTab,HomePanel,Hub,ImportTrades,MarketClock,Markets,MiniTable,OrderBook,OrderTicket,OrdersPanel,PlayMoney,PlayPromo,Portfolio,Premium,Profile,ProfileExtras,QuoteStrip,ReferralCard,Terminal,TimeSales,Trending,Watchlist,WinningTrades,ShareCardModal,PaymentForm,Screens,Startups,TopPerformers];
 // Fetch every lazy chunk in the background (call once the app is idle).
 export const preloadAll=()=>ALL.forEach(c=>c.preload().catch(()=>{}));

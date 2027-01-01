@@ -447,6 +447,8 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 .cd-row{display:flex;flex-wrap:wrap;gap:22px;margin-top:14px}.cd-blk{display:flex;flex-direction:column;gap:7px;min-width:0;width:min(100%,250px)}
 @media (max-width:520px){.cd .cu{min-width:42px;padding:6px 6px 5px}.cd .cu b{font-size:19px}.cd-blk{width:100%}}
 @media (prefers-reduced-motion:reduce){.cd *{transition:none}}
+.mrow .mst{width:150px;display:flex;flex-direction:column;align-items:flex-end;line-height:1.25;font-size:12px}.mrow .mst b{font-size:12px;font-weight:600}.mrow .mst .amb{color:var(--amb)}
+@media (max-width:640px){.mrow .mst{width:96px}}
 /* Live edge: a slow travelling light on the chat composer, faster while the agent works */
 @property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes edge{to{--ang:360deg}}

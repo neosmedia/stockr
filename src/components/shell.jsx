@@ -1,5 +1,5 @@
 import React,{useState,useEffect,useRef} from 'react';
-import {COMP, INDICES, SESS, SYMS, UMAP, USERS} from '../data/data';
+import {COMP, INDICES, SYMS, UMAP, USERS, fmtIn, useMarkets} from '../data/data';
 import {SIM_START, copyText, dir, errMsg, fmt, pct, price, rp, usd} from '../lib/helpers';
 import {Avatar, CoLogo, Icon, Loader, P, Wordmark} from './icons';
 import {SITE, useS} from '../lib/context';
@@ -12,6 +12,7 @@ import {BellMenu} from './network';
 import {CopyTradeForm, ImportTrades, OrderTicket, Premium} from '../lib/lazy';
 import {AUTH, SB} from '../lib/auth';
 import {REMOTE, ensureCompany, searchSecurities} from '../lib/quotes';
+// App frame: sidebar, top bar (market chip, balance, gems, Ask SI), command bar, modals and the trade ticket.
 /* =====================================================================
    SETTINGS
    Data-driven: SET describes every section, group and control, and
@@ -361,7 +362,7 @@ function ProfileMenu(){const S=useS();const {me,go,route}=S;const [open,setOpen]
   {open&&pos&&<div ref={box} className="pm" role="menu" aria-label="Account" style={{left:pos.left,bottom:pos.bottom}}>
     <div className="pm-h">{S.guest?'Guest':(me.email||(me.handle?'@'+me.handle:me.name))}</div>
     {item('user','Profile',()=>S.openProfile(me.handle))}
-    <button role="menuitem" className="pm-i" onClick={()=>{setOpen(false);S.openGemShop()}}><GemIco s={18}/><span className="sp">Gem shop</span><span className="muted pm-k num">{S.gems}</span></button>
+    <button role="menuitem" className="pm-i" onClick={()=>{setOpen(false);S.openGemShop()}}><GemIco s={18}/><span className="sp">Gem Shop</span><span className="muted pm-k num">{S.gems}</span></button>
     {item('gear','Settings',()=>go('settings'),<span className="muted pm-k">⌘ ,</span>)}
     {item('help','Tour',()=>S.startTour())}
     {item('msg','Feedback',()=>S.setModal({t:'feedback'}))}
@@ -385,10 +386,10 @@ function Tape(){const {go}=useS();
   const row=(suffix)=>items.map(t=><button key={t.k+suffix} className="tk" tabIndex={suffix?-1:0} aria-hidden={suffix?true:undefined} onClick={()=>t.s&&go('terminal',{sym:t.s})}><b>{t.k}</b><span className="num">{t.p}</span><span className={'num '+dir(t.c)}>{t.c>=0?'▲':'▼'} {Math.abs(t.c).toFixed(2)}%</span></button>);
   return <div className="tape" role="region" aria-label="Market quotes"><div className="tapetrack">{row('')}{row('b')}</div></div>}
 function TopBar(){const S=useS();const {mode,setMode,theme,setTheme,dock,setDock,openSearch,openPremium,openGift,route,premium}=S;
-  const [n,setN]=useState(0);useEffect(()=>{const h=new Date().getUTCHours()+new Date().getUTCMinutes()/60;setN(SESS.filter(([,,w])=>w.some(([a,b])=>h>=a&&h<b)).length)},[]);
+  const mk=useMarkets(),n=mk.rows.filter(r=>r.open).length,mtip=mk.rows.map(r=>r.m.city+': '+r.label.toLowerCase()+(r.open?', closes in '+fmtIn(r.nextClose-mk.t):r.nextMs?', opens in '+fmtIn(r.nextMs-mk.t):'')).join('\n');
   return <header className="top">
     <button className="wmbtn show-sm" onClick={()=>S.go('home')} aria-label="Stockr home"><Wordmark size={22}/></button>
-    <span className={'tag hide-sm'+(n?' pos':'')}><span className={'dot'+(n?'':' off')}/>{n} of 6 markets open</span><span className="sp"/>
+    <span className={'tag hide-sm'+(n?' pos':'')} title={mtip}><span className={'dot'+(n?'':' off')}/>{n} of {mk.rows.length} markets open</span><span className="sp"/>
     <div className="balchip" data-tour="balance" role="group" aria-label="Balance and gems"><button className="bc" onClick={()=>S.go('portfolio')} aria-label={'Cash balance $'+fmt(S.cash==null?SIM_START:S.cash,0)+'. Open portfolio'} title="Cash balance"><b className="num">{'$'+fmt(S.cash==null?SIM_START:S.cash,0)}</b></button><button className="bc bgem" onClick={S.openGemShop} aria-label={(S.gems||0)+' gems. Open the gem shop'} title="Gem shop"><GemIco s={14}/><b className="num">{S.gems||0}</b></button></div>
     {mode==='panel'&&<button className={'btn sm'+(dock?' pri':' out si')} onClick={()=>setDock(!dock)}><Icon n="spark" s={14}/><span className="asktxt">Ask SI</span></button>}
     <button className="ib" data-tour="search" onClick={openSearch} aria-label="Search"><Icon n="search" s={21}/></button><button className={'ib'+(premium?' pm-on':'')} onClick={()=>openPremium()} aria-label="Premium" title="Stockr Premium"><Icon n={PM_ICON} s={19}/></button><button className="ib hide-sm" onClick={openGift} aria-label="Invite friends"><Icon n="gift" s={19}/></button><BellMenu/>
@@ -407,7 +408,7 @@ const CMDS={
   N:['News for the company',1,(S,a)=>S.go('terminal',{sym:a,tab:'News'})],
   ALRT:['Alert settings',0,S=>S.go('settings',{sec:'alerts'})],
   PORT:['Portfolio',0,S=>S.go('portfolio')],
-  GEMS:['Gem shop',0,S=>S.openGemShop()],
+  GEMS:['Gem Shop',0,S=>S.openGemShop()],
   TOUR:['Guided tour',0,S=>S.startTour()],
   WL:['Watchlist',0,S=>S.go('watchlist')],
   SET:['Settings',0,S=>S.go('settings')],

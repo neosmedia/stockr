@@ -33,9 +33,10 @@ With no environment variables the app runs in **demo mode**: sign-in, payments, 
 - **Watchlist, Portfolio, Favs, Trending.**
 - **Hub:** community feed, Top 100 leaderboard, copy trading (Premium), public profiles at `/u/username`.
 - **Leagues, streaks, gems and the weekly reload** (see below).
-- **Paper Trading Challenge:** a weekly AI vs Human sprint on `/challenge`, with share cards.
+- **Paper Trading Challenge:** a weekly AI vs Human sprint on `/challenge`, with seasons (calendar quarters), a year in review, winner cards with real return curves, countdowns and share cards.
 - **Premium:** Founders, Connected partners, Copy trades, VIP. Monthly or annual, with a trial confirmation.
 - **Settings:** about 135 controls in 14 sections, including the paper-money switch and a preview of every feature flag.
+- **Markets around the clock:** the Home dashboard and the top-bar chip show which of six exchanges are open, using each exchange's own time zone (daylight saving included), lunch breaks, weekends, 2027 holidays and early closes. It refreshes every 30 seconds. Holiday lists live in `MKT` in the DATA section and must be checked against each exchange before launch.
 - **Command bar:** press Cmd+K, then type a company and a function code, as on Bloomberg.
 
 ### Leagues, gems and the weekly reload
@@ -45,6 +46,17 @@ With no environment variables the app runs in **demo mode**: sign-in, payments, 
 - **Rank:** profiles show `Rank #N`. Ties on return are broken by gems: more gems ranks higher (`rankFor` in `data.js`).
 - **Weekly reload:** each sprint week (Friday to Thursday, midnight Pacific; week 1 opens Jan 1, 2027) you can claim a new $5,000. A countdown shows when it is due, then a Claim button appears. Claiming resets cash to $5,000 and clears open positions and orders. The old balance never carries over. League, gems and trade history stay.
 - **Red dots:** a small red dot marks the Portfolio nav item, your avatar and the Claim button when there is something to claim, and your avatar when you have new gems.
+
+### Seasons and winners
+
+- A **week** runs Friday to Thursday and resets at midnight Pacific. Week 1 opens Fri Jan 1, 2027. The weekly winner is announced at each reset.
+- A **season** is a calendar quarter on New York time. Season 1 is Q1 2027, Season 2 is Q2 2027, and so on (Season 5 is Q1 2028). The season score is the sum of weekly returns, counting only the part of a week that falls inside the quarter.
+- The **year in review** shows only in the first week of January, for the year just ended. In demo builds a button previews it.
+- Winner cards draw the real winner's return curve. The weekly reload still happens every week.
+
+### Gem Shop
+
+Gems buy paper-trading cash (play money, never real money). The shop is a small modal with six tiles: $500/10 gems, $1,000/20, $2,000/30, $2,750/40, $3,500/50, $7,500/100. Tiles you cannot afford dim and their button is disabled. It opens from the top-bar gem chip, the account menu, the Gems card, the trade ticket when cash is short, help and the `GEMS` command. The same tiers live in `GEM_TIERS` (app) and `supabase/gem-shop-tiers.sql`: change both together, then re-run that SQL file. The gem icon is defined once (`GemArt`, override with `GEM_IMG`).
 
 ### Feature flags
 
@@ -122,6 +134,7 @@ app/
 | `SETUP-FLAGS.md` | Feature flags, gems, weekly reload and league webhooks |
 | `SETUP-SHIELD.md`, `SETUP-NOTIFY.md`, `DOMAIN.md` | Anti-abuse, owner email, moving to the real domain |
 | `DESIGN-SYSTEM.md` | Colours, type, components, motion and the rules for each |
+| `DESIGN.md` | Design brief: principles, patterns and a merge checklist |
 
 ### SQL order (Supabase SQL editor)
 
@@ -134,7 +147,8 @@ Run once each: `schema.sql`, `sequential-sid.sql`, `profile-url.sql`, `avatar.sq
 - Based on Uber's Base Web: black and white, 16px cards, pill buttons, soft shadows, tinted tiles, and a Base colour palette (blue, green, yellow, orange, red, purple, fuchsia in light, mid and dark).
 - All colours are CSS variables in `tokens.css`. Light is the default and dark follows the system, or the theme switch.
 - Type: DM Sans for UI and Roboto Mono for every number in tables, cards, forms, counts and badges. Only jumbo hero numbers stay in DM Sans. The wordmark is DM Sans Light.
-- Gems use a pink gem icon (fuchsia hue), always written as the number then the icon; the outline gem is Premium only. Notifications are small red dots.
+- Gems use a pink gem icon (fuchsia hue), always written as the number then the icon. Premium is a gold-foil crown, never a diamond. Streaks use an orange flame. Notifications are small red dots.
+- Category color uses one tinted-tile recipe (deep tint, lighter outline, mid fill) that works in light and dark. The rules and patterns are in `DESIGN.md`.
 - **Accessibility:** colour pairs were checked against WCAG 2.1 AA. Settings adds a colour-blind safe palette, text size, high contrast and reduce motion. Motion respects `prefers-reduced-motion`.
 
 ## Data: what is real and what is not
@@ -143,6 +157,16 @@ Run once each: `schema.sql`, `sequential-sid.sql`, `profile-url.sql`, `avatar.sq
 - **Real at a point in time:** the bundled company facts (leadership, IPO details) with as-of dates. New blue chips, ETFs and startup valuations are marked indicative.
 - **Illustrative:** price history charts, financial statements, balance sheets, earnings tables, most analyst targets, community users, posts, the leaderboard and AI agent results.
 - Nothing here is investment advice and no order reaches a market. Trades only change play-money state.
+
+## Testing
+
+There is no unit-test framework yet. The prototype is checked with Playwright scripts that drive the built app in a headless browser: tour and onboarding, trade and Premium flows, the challenge (seasons, time travel with a fake clock, countdowns, winner cards), the Gem Shop buy flow, the market clock (time zones, lunch, holidays), mobile overflow from 320 to 430px, and a bundle check with esbuild that catches missing imports. Run a bundle check before you commit:
+
+```
+npm run build
+```
+
+Before merging a UI change, use the checklist in `DESIGN.md`. Adding a real test suite (Vitest for helpers such as the season maths and the market status, Playwright for flows) is on the next-steps list.
 
 ## Known limitations
 
@@ -158,6 +182,8 @@ Run once each: `schema.sql`, `sequential-sid.sql`, `profile-url.sql`, `avatar.sq
 3. Real-funds onboarding with a brokerage partner (KYC, funding, custody), plus legal review.
 4. Server-side quote table so trade prices never come from the client.
 5. SEO prerender for `/u/*`, `/challenge` and companies loaded on demand.
+6. More markets: load `scripts/universe-wave2-us.txt` with the seed script. Companies from Tokyo, Hong Kong, Germany, France, Denmark and India (`scripts/universe-wave2-global.csv`) need a data provider that covers them.
+7. Unit tests for the season, market-status and trade maths.
 
 ## Related files
 

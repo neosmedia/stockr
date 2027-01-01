@@ -2,6 +2,7 @@ import React,{useState,useEffect,useRef} from 'react';
 import {SYM} from '../data/data';
 import {fmt, labelAt} from '../lib/helpers';
 import {up} from './shell';
+// Line, bar and donut charts drawn with SVG. They read the chart palette variables so they follow the theme and the color-blind setting.
 function useWidth(){const ref=useRef(null);const [w,setW]=useState(640);useEffect(()=>{const el=ref.current;if(!el)return;const ro=new ResizeObserver(e=>setW(Math.max(180,Math.floor(e[0].contentRect.width))));ro.observe(el);setW(Math.max(180,el.clientWidth||640));return()=>ro.disconnect()},[]);return [ref,w]}
 function Spark({data,w=88,h=28,up}){const mn=Math.min(...data),mx=Math.max(...data),sp=mx-mn||1;const u=up!==undefined?up:data[data.length-1]>=data[0];
   const pts=data.map((v,i)=>(i/(data.length-1)*w).toFixed(1)+','+(h-2-(v-mn)/sp*(h-4)).toFixed(1)).join(' ');

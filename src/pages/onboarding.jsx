@@ -8,6 +8,7 @@ import {HumanCheck, SHIELD, useShield} from '../components/shield';
 import {PaymentForm} from '../lib/lazy';
 import {Hint} from '../components/ui';
 import {AUTH} from '../lib/auth';
+// Sign up, verify, profile and agent setup. Each step is a full-screen card.
 function LiveQuotes({count=4}){
   // Onboarding only: a random handful of top blue-chip and tech names each visit, skewed to gainers. Each quote drifts up or down 0.1% every 3 seconds.
   const rows=useMemo(()=>{const shuf=l=>{for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}return l};

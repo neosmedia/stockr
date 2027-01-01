@@ -1,6 +1,7 @@
 import React,{useState} from 'react';
 import {AVC} from '../data/data';
 import {QSTAT} from '../lib/quotes';
+// Icon set (stroke icons by name), avatars and the Stockr loader. Each mark is defined once and reused.
 const P={
 shield:'M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6z',card:'M3 6h18v12H3zM3 10h18M7 15h4',mail:'M3 5h18v14H3zM3 7l9 6 9-6',keyboard:'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10',key:'M14 8a4 4 0 1 1 1.2 2.8L11 15v2H9v2H6v-2.5l6.2-6.2A4 4 0 0 1 14 8z',phone:'M7 3h10v18H7zM11 18h2',
 home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',trend:'M3 17l6-6 4 4 8-8M15 7h6v6',terminal:'M4 17l6-6-6-6M12 19h8',

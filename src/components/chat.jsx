@@ -8,6 +8,7 @@ import {CHALLENGE, challengeWeek, fmtLeft, seasonAt} from './challenge';
 import {leagueFor} from './league';
 import {up} from './shell';
 import {REMOTE, ensureCompany, searchSecurities} from '../lib/quotes';
+// Home chat, the agent workflows (research, due diligence, compare, forecast) and the ticket, profile and company pages that the chat can open.
 function Chip({tok,flat}){const {go,openProfile}=useS();const u=UMAP[tok];const c=COMP[tok.toUpperCase()];
   // flat: the chip sits inside another button (suggested prompts), so it is drawn as a span; HTML does not allow a button in a button.
   if(c)return flat?<span className="mchip"><CoLogo c={c} cls="sm"/>{c.sym}</span>:<button className="mchip" onClick={()=>go('terminal',{sym:c.sym})}><CoLogo c={c} cls="sm"/>{c.sym}</button>;

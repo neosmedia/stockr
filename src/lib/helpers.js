@@ -1,6 +1,7 @@
 import React from 'react';
 import {COMP, SYM, SYMS, mulberry} from '../data/data';
 import {streakFor} from '../components/league';
+// Pure helpers with no UI: number and date formatting, seeded random walks for illustrative charts, league definitions, and trade maths.
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const price=c=>SYM[c.ccy]+fmt(c.price,c.price>=1000?0:2);
 const pct=n=>n==null?'—':(n>=0?'+':'−')+Math.abs(n).toFixed(2)+'%';
@@ -58,6 +59,7 @@ const dv=c=>c.div==null?'n/a':c.div.toFixed(2)+'%';
 function rangeData(c,r){if(r==='1D')return c.D1;if(r==='1W')return c.W1;const h=c.hist||1300;const n={'1M':22,'3M':65,'1Y':260}[r];if(n)return c.Y.slice(-Math.min(n,h));const k=h<300?1:5;return c.Y.slice(-h).filter((_,i)=>i%k===k-1)}
 const DAYS={'1W':7,'1M':30,'3M':91,'1Y':365,'5Y':1826};
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
 function labelAt(range,f){if(range==='1D'){const m=570+390*f;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.round(m%60)).padStart(2,'0')}
   const d=new Date(Date.now()-DAYS[range]*864e5*(1-f));return range==='5Y'?MON[d.getMonth()]+' '+String(d.getFullYear()).slice(2):MON[d.getMonth()]+' '+d.getDate()}
 function ret1y(c){const y=c.Y.slice(-Math.min(260,c.hist||1300));return (y[y.length-1]/y[0]-1)*100}
@@ -98,7 +100,7 @@ function errMsg(raw){const t=String(raw&&raw.message||raw||'');
   const M=[[/failed to fetch|networkerror|load failed|network request failed|fetch failed/i,'Cannot reach Stockr. Check your connection and try again.'],[/not signed in|jwt|session|expired/i,'Your session expired. Sign in again.'],
     [/not enough buying power/i,'Not enough buying power for that order.'],[/not enough shares/i,'You do not hold enough shares to sell that many.'],[/price moved/i,'Price moved. Refresh and try again.'],[/too many orders/i,'Slow down: too many orders. Try again in a minute.'],
     [/not enough gems/i,'You need 10 gems for that.'],[/no paper cash/i,'You have no paper cash to add.'],[/already copying/i,'You are already copying that trader.'],[/not copying/i,'You are not copying that trader.'],
-    [/nothing to claim/i,'Nothing to claim yet. The next sprint has not started.'],[/weekly reload is off/i,'The weekly reload is off right now.'],[/paper money is off/i,'Paper money is off for this account.'],[/rate limit|429|too many requests/i,'Too many requests. Wait a moment and try again.'],[/bad order|bad copy|bad side/i,'That order is not valid. Check the quantity and price.']];
+    [/nothing to claim/i,'Nothing to claim yet. The next week has not started.'],[/weekly reload is off/i,'The weekly reload is off right now.'],[/paper money is off/i,'Paper money is off for this account.'],[/rate limit|429|too many requests/i,'Too many requests. Wait a moment and try again.'],[/bad order|bad copy|bad side/i,'That order is not valid. Check the quantity and price.']];
   for(const [r,m] of M)if(r.test(t))return m;return 'Something went wrong. Try again.'}
 // Copy to the clipboard with a fallback for browsers that block it. Resolves true when copied.
 async function copyText(text){try{await navigator.clipboard.writeText(text);return true}catch(e){}

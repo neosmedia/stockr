@@ -2,6 +2,7 @@ import React from 'react';
 import {mulberry} from '../data/data';
 import {LEAGUES, leagueOf} from '../lib/helpers';
 import {AUTH} from '../lib/auth';
+// League shields, the streak flame and the trade import flow. League colors come from LEAGUES in HELPERS.
 const streakBonus=n=>n>=30?2:n>=7?1:0;
 function leagueFor(u,self,simRet){const base=leagueOf(self?simRet:u.ret);return Math.min(LEAGUES.length-1,base+streakBonus(streakFor(u,self).n))}
 function streakFor(u,self){if(self)return AUTH.live?{n:u.streak||0,best:u.best||0}:{n:12,best:31};const r=mulberry((u.rank||1)*13);const n=Math.round(4+r()*60);return {n,best:n+Math.round(r()*40)}}

@@ -7,6 +7,9 @@ import {SiteFooter} from './legal';
 import {GEM_IMG, GemArt, GemIco, RedDot, Sec} from './ui';
 import {LeagueBadge, leagueFor} from './league';
 import {AUTH} from '../lib/auth';
+// The Paper Trading Challenge. Weeks run Friday to Thursday at midnight Pacific. Seasons are calendar quarters on New York time
+// (Season 1 = Q1 2027). The season score is the sum of weekly returns; the year in review shows in the first week of January.
+// Also here: the Gem Shop (GEM_TIERS mirrors supabase/gem-shop-tiers.sql, change both together), the daily wheel, countdowns and winner cards.
 // Paper Trading Challenge No. 1, 2027. Each week everyone, human or Stockr AI agent, starts again from $5,000 in play money and the best return wins bragging rights.
 // Weeks run Friday to Thursday and reset at midnight Pacific. Week 1 opens on Friday, Jan 1, 2027. Return = profit or loss on trades closed inside the week, as a percent of $5,000.
 const CHALLENGE={no:1,year:2027,start:Date.UTC(2027,0,1,8,0,0),week:7*864e5,bal:5000};

@@ -1,5 +1,8 @@
-import React from 'react';
+import React,{useState,useEffect,useMemo} from 'react';
 import {price} from '../lib/helpers';
+import {P} from '../components/icons';
+// Sample companies, indices, ETF facts and market sessions. Every figure here is illustrative until a live feed is connected; live quotes overwrite prices at runtime (see QUOTES).
+// To add a bundled company, add a row to the COMPS table and a line to META. Everything else loads on demand from Supabase (universe.sql).
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function gauss(r){let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
 function walk(seed,n,vol,drift,end){const r=mulberry(seed);let x=100;const a=[x];for(let i=1;i<n;i++){x=x*(1+drift+vol*gauss(r));a.push(x)}const k=end/a[n-1];return a.map(v=>v*k)}
@@ -452,7 +455,71 @@ const PRIVATE=PRIVATE_RAW.map(([id,name,grp,sector,hq,founded,val,round,date,lea
 
 // Index levels: S&P 500 and Dow are Dec 18, 2026 closes; DAX and FTSE 100 are Dec 18 closes; Nikkei and Hang Seng are approximate Dec 18 levels.
 const INDICES=[['S&P 500',7301.33,1.46,31],['Dow Jones',49574.63,1.23,32],['DAX',25479,1.21,33],['Nikkei 225',60000,1.0,34],['FTSE 100',10684.83,.84,35],['Hang Seng',22006.64,.6,36]].map(([n,v,c,s])=>({n,v,c,d:bridge(s,40,v/(1+c/100),v,.003)}));
-const SESS=[['Tokyo','TSE · Nikkei 225',[[0,6]]],['Hong Kong','HKEX · Hang Seng',[[1.5,8]]],['Sydney','ASX 200',[[23,24],[0,5]]],['Frankfurt','XETRA · DAX',[[8,16.5]]],['London','LSE · FTSE 100',[[8,16.5]]],['New York','NYSE · NASDAQ',[[14.5,21]]]];
+// Market hours. Each exchange has its own time zone (IANA, so daylight saving is handled), local sessions in [hour, minute, hour, minute]
+// (a lunch break is simply two sessions), a weekday list, holidays and early closes for 2027. Holiday lists follow the published
+// exchange calendars as best we know them and should be checked against each exchange before go-live. Times are never sent to a server.
+const MKT=[
+ {city:'Tokyo',ex:'TSE · Nikkei 225',tz:'Asia/Tokyo',ab:'JST',ses:[[9,0,11,30],[12,30,15,30]],
+  hol:{'2027-01-01':'New Year','2027-01-02':'New Year','2027-01-03':'New Year','2027-01-11':'Coming of Age Day','2027-02-11':'Foundation Day','2027-02-23':"Emperor's Birthday",'2027-03-22':'Vernal Equinox (observed)','2027-04-29':'Showa Day','2027-05-03':'Constitution Day','2027-05-04':'Greenery Day','2027-05-05':"Children's Day",'2027-07-19':'Marine Day','2027-08-11':'Mountain Day','2027-09-20':'Respect for the Aged Day','2027-09-23':'Autumnal Equinox','2027-10-11':'Sports Day','2027-11-03':'Culture Day','2027-11-23':'Labor Thanksgiving Day','2027-12-31':'Year-end'},early:{}},
+ {city:'Hong Kong',ex:'HKEX · Hang Seng',tz:'Asia/Hong_Kong',ab:'HKT',ses:[[9,30,12,0],[13,0,16,0]],
+  hol:{'2027-01-01':'New Year','2027-02-08':'Lunar New Year','2027-02-09':'Lunar New Year','2027-03-26':'Good Friday','2027-03-29':'Easter Monday','2027-04-05':'Ching Ming','2027-05-13':"Buddha's Birthday",'2027-06-09':'Tuen Ng','2027-07-01':'HKSAR Day','2027-09-16':'Mid-Autumn','2027-10-01':'National Day','2027-10-08':'Chung Yeung','2027-12-27':'Christmas (observed)'},early:{'2027-02-05':[12,0],'2027-12-24':[12,0],'2027-12-31':[12,0]}},
+ {city:'Sydney',ex:'ASX 200',tz:'Australia/Sydney',ab:'AEST',ses:[[10,0,16,0]],
+  hol:{'2027-01-01':'New Year','2027-01-26':'Australia Day','2027-03-26':'Good Friday','2027-03-29':'Easter Monday','2027-04-26':'Anzac Day (observed)','2027-06-14':"King's Birthday",'2027-12-27':'Christmas (observed)','2027-12-28':'Boxing Day (observed)'},early:{'2027-12-24':[14,10],'2027-12-31':[14,10]}},
+ {city:'Frankfurt',ex:'XETRA · DAX',tz:'Europe/Berlin',ab:'CET',ses:[[9,0,17,30]],
+  hol:{'2027-01-01':'New Year','2027-03-26':'Good Friday','2027-03-29':'Easter Monday','2027-12-24':'Christmas Eve','2027-12-31':"New Year's Eve"},early:{}},
+ {city:'London',ex:'LSE · FTSE 100',tz:'Europe/London',ab:'GMT',ses:[[8,0,16,30]],
+  hol:{'2027-01-01':'New Year','2027-03-26':'Good Friday','2027-03-29':'Easter Monday','2027-05-03':'Early May bank holiday','2027-05-31':'Spring bank holiday','2027-08-30':'Summer bank holiday','2027-12-27':'Christmas (observed)','2027-12-28':'Boxing Day (observed)'},early:{'2027-12-24':[12,30],'2027-12-31':[12,30]}},
+ {city:'New York',ex:'NYSE · NASDAQ',tz:'America/New_York',ab:'ET',ses:[[9,30,16,0]],
+  hol:{'2027-01-01':'New Year','2027-01-18':'Martin Luther King Jr. Day','2027-02-15':"Presidents' Day",'2027-03-26':'Good Friday','2027-05-31':'Memorial Day','2027-06-18':'Juneteenth (observed)','2027-07-05':'Independence Day (observed)','2027-09-06':'Labor Day','2027-11-25':'Thanksgiving','2027-12-24':'Christmas (observed)'},early:{'2027-11-26':[13,0]}}];
+const _mf={};
+// Local calendar parts of an instant in an exchange's time zone: {key:'2027-05-20', wd:0-6, min:minutes since local midnight, off:ms to add to UTC to get local}
+function mktParts(tz,ms){const f=_mf[tz]||(_mf[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',weekday:'short'}));
+  const o={};f.formatToParts(new Date(ms)).forEach(x=>{o[x.type]=x.value});const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(o.weekday);
+  const h=+o.hour%24,mi=+o.minute;return{key:o.year+'-'+o.month+'-'+o.day,wd,min:h*60+mi,off:Date.UTC(+o.year,+o.month-1,+o.day,h,mi)-Math.floor(ms/6e4)*6e4}}
+// Sessions for a local date key, with the early close applied. Empty on weekends and holidays. why = the reason it is closed all day.
+function mktDay(m,key,wd){if(wd===0||wd===6)return{ses:[],why:'Weekend'};if(m.hol[key])return{ses:[],why:m.hol[key]};
+  const e=m.early[key];let ses=m.ses.map(x=>x.slice());if(e){const c=e[0]*60+e[1];ses=ses.map(x=>[x[0]*60+x[1],Math.min(x[2]*60+x[3],c)]).filter(x=>x[0]<x[1])}else ses=ses.map(x=>[x[0]*60+x[1],x[2]*60+x[3]]);return{ses,why:'',early:!!e}}
+const pad2=n=>String(n).padStart(2,'0'),hm=min=>pad2(Math.floor(min/60))+':'+pad2(min%60);
+// Status of one exchange at an instant: state open|lunch|closed|holiday|weekend, a short label, the local time of the next change,
+// and the session windows of today converted to UTC hours for the timeline bar.
+function mktStatus(m,ms){const P=mktParts(m.tz,ms),D=mktDay(m,P.key,P.wd);const nowMin=P.min;
+  // UTC fractional hours (0 to 24, relative to the current UTC day) of each session of the local day; a session that crosses UTC midnight is split
+  const seg=[];const ud=Math.floor(ms/864e5)*864e5,d0=Date.UTC(+P.key.slice(0,4),+P.key.slice(5,7)-1,+P.key.slice(8,10));
+  D.ses.forEach(([a,b])=>{const st0=(d0+a*6e4-P.off-ud)/36e5,e0=st0+(b-a)/60;
+    if(e0<=0)seg.push([st0+24,e0+24]);else if(st0>=24)seg.push([st0-24,e0-24]);
+    else if(st0<0){seg.push([st0+24,24]);seg.push([0,e0])}else if(e0>24){seg.push([st0,24]);seg.push([0,e0-24])}else seg.push([st0,e0])});
+  let st='closed',label='Closed',detail='';
+  const cur=D.ses.find(([a,b])=>nowMin>=a&&nowMin<b);
+  if(cur){st='open';label='Open';detail='Closes '+hm(cur[1])+' '+m.ab}
+  else if(D.ses.length&&nowMin>D.ses[0][0]&&nowMin<D.ses[D.ses.length-1][1]){st='lunch';label='Lunch';const nx=D.ses.find(([a])=>a>nowMin);detail='Reopens '+hm(nx[0])+' '+m.ab}
+  else if(D.why){st=D.why==='Weekend'?'weekend':'holiday';label=D.why==='Weekend'?'Closed':'Holiday';detail=D.why}
+  // next open: today if before the first session, else search the following days
+  let nextMs=null;
+  const fromNow=Math.floor(ms/6e4)*6e4;
+  if(!cur&&st!=='lunch'){
+    if(D.ses.length&&nowMin<D.ses[0][0])nextMs=fromNow+(D.ses[0][0]-nowMin)*6e4;
+    else for(let d=1;d<=12&&nextMs==null;d++){const t=ms+d*864e5,Q=mktParts(m.tz,t),DD=mktDay(m,Q.key,Q.wd);if(DD.ses.length)nextMs=Math.floor(t/6e4)*6e4+(DD.ses[0][0]-Q.min)*6e4}
+    if(st==='closed'&&!detail)detail=D.ses.length&&nowMin<D.ses[0][0]?'Opens '+hm(D.ses[0][0])+' '+m.ab:'Closed for the day'}
+  const nextClose=cur?fromNow+(cur[1]-nowMin)*6e4:null;
+  return{st,label,detail,seg,open:st==='open',nextMs,nextClose,early:!!D.early}}
+// Non-US companies we want to cover. Placeholders only: there is no price feed for these exchanges yet, so they show the exchange hours and a
+// "Notify me" button (counted in market_interest) instead of a price. Each row: [code, name, exchange, currency, sector].
+// When a data provider is connected, move a row into the company table and remove it here.
+const GLC={TSE:{m:'Tokyo',label:'Tokyo Stock Exchange',ccy:'JPY'},HKEX:{m:'Hong Kong',label:'Hong Kong Exchanges',ccy:'HKD'},XETRA:{m:'Frankfurt',label:'Xetra (Frankfurt)',ccy:'EUR'},
+  Euronext:{m:'Frankfurt',label:'Euronext Paris',ccy:'EUR',note:'Euronext Paris follows the same weekday hours as Xetra. Its own holiday list is not loaded yet.'},
+  'Other Europe':{m:'Frankfurt',label:'Copenhagen and Madrid',ccy:'DKK · EUR',note:'Copenhagen and Madrid keep hours close to Xetra. Their own holiday lists are not loaded yet.'},
+  NSE:{x:{city:'Mumbai',ex:'NSE · Nifty 50',tz:'Asia/Kolkata',ab:'IST',ses:[[9,15,15,30]],hol:{},early:{}},label:'National Stock Exchange of India',ccy:'INR',note:'Indian exchange holidays are not loaded yet, so a holiday may show as open.'}};
+const GLOBAL=[
+ ['TSE','285A','Kioxia Holdings','JPY','Memory chips'],['TSE','6857','Advantest','JPY','Chip test equipment'],['TSE','9984','SoftBank Group','JPY','Investment holding'],['TSE','8035','Tokyo Electron','JPY','Chip equipment'],['TSE','6920','Lasertec','JPY','Chip inspection'],['TSE','6976','Taiyo Yuden','JPY','Electronic components'],['TSE','4062','Ibiden','JPY','Chip packaging'],['TSE','5803','Fujikura','JPY','Cables and optics'],['TSE','6981','Murata Manufacturing','JPY','Electronic components'],['TSE','8306','Mitsubishi UFJ Financial','JPY','Banks'],['TSE','9983','Fast Retailing','JPY','Retail'],['TSE','7011','Mitsubishi Heavy Industries','JPY','Industrials'],['TSE','7203','Toyota Motor','JPY','Autos'],['TSE','6098','Recruit Holdings','JPY','Services'],['TSE','6146','Disco','JPY','Chip equipment'],
+ ['HKEX','0700','Tencent','HKD','Internet'],['HKEX','0981','SMIC','HKD','Chip foundry'],['HKEX','9988','Alibaba','HKD','E-commerce and cloud'],['HKEX','1810','Xiaomi','HKD','Consumer electronics'],['HKEX','3690','Meituan','HKD','Delivery and services'],['HKEX','2513','Z.AI','HKD','AI'],['HKEX','0100','MiniMax','HKD','AI'],['HKEX','6869','YOFC','HKD','Optical fibre'],['HKEX','0941','China Mobile','HKD','Telecom'],['HKEX','9618','JD.com','HKD','E-commerce'],
+ ['XETRA','RHM','Rheinmetall','EUR','Defence'],['XETRA','SAP','SAP','EUR','Software'],['XETRA','SIE','Siemens','EUR','Industrials'],['XETRA','ENR','Siemens Energy','EUR','Energy equipment'],['XETRA','DTE','Deutsche Telekom','EUR','Telecom'],['XETRA','IFX','Infineon','EUR','Chips'],['XETRA','HAG','Hensoldt','EUR','Defence electronics'],
+ ['Euronext','TTE','TotalEnergies','EUR','Energy'],['Euronext','SU','Schneider Electric','EUR','Industrials'],
+ ['Other Europe','NOVO B','Novo Nordisk (Copenhagen)','DKK','Healthcare'],['Other Europe','ITX','Inditex (Madrid)','EUR','Retail'],
+ ['NSE','HDFCBANK','HDFC Bank','INR','Banks'],['NSE','RELIANCE','Reliance Industries','INR','Conglomerate'],['NSE','ICICIBANK','ICICI Bank','INR','Banks'],['NSE','INFY','Infosys','INR','IT services'],['NSE','TCS','Tata Consultancy Services','INR','IT services'],['NSE','BHARTIARTL','Bharti Airtel','INR','Telecom'],['NSE','SBIN','State Bank of India','INR','Banks'],['NSE','LT','Larsen and Toubro','INR','Engineering'],['NSE','M&M','Mahindra and Mahindra','INR','Autos']];
+// Countdown text such as "3h 20m" or "2d 4h"
+const fmtIn=ms=>{const m=Math.max(0,Math.round(ms/6e4));return m>=1440?Math.floor(m/1440)+'d '+Math.floor(m%1440/60)+'h':m>=60?Math.floor(m/60)+'h '+(m%60)+'m':m+'m'};
+// All exchanges now, refreshed every 30 seconds so the top-bar chip and the Markets page stay current without a reload
+function useMarkets(){const [t,setT]=useState(Date.now());useEffect(()=>{const id=setInterval(()=>setT(Date.now()),30000);return()=>clearInterval(id)},[]);return useMemo(()=>({t,rows:MKT.map(m=>({m,...mktStatus(m,t)}))}),[t])}
 const FILES=['Q3-model.xlsx','Holdings-export.csv'],REPORTS=['NVDA-research-Dec26.pdf','ANT-due-diligence.pdf'];
 const HANDLES=['alpha_ren','quietmoney','dax_dan','nikkei_nora','value_vik','theta_tess','macro_mei','divi_dave','ipo_ivy','blue_chip_ben','yen_carry','sigma_sam','tokyo_tom','fund_flow','ledger_lia','risk_remy','bull_basil','kappa_kai','gamma_gus','delta_dee','cashflow_cal','moat_maya','float_finn','spread_sue','basis_bo','carry_cleo','swing_sol','tape_tara','vega_vic','whale_wen','pivot_pia','margin_max','block_bea','options_ozzy','rally_rex','hedge_hana','arb_arlo','quant_quinn','dip_dara','trend_tao','yield_yara','range_ray','volt_vera','earn_eli','gap_gwen','index_ines','short_sid','tick_tia','flow_felix','liquid_lou','coil_cora','ember_ed','north_nia','orbit_otto','prime_pru','stoic_stan','tide_tori','unit_uma','vale_vince','wave_wes','xenon_xia','yonder_yu','zen_zack','amber_abe','bravo_bree','cobalt_cam','dune_dot','echo_eden','forge_fay','grid_gil','halo_hugo','iron_isla','jade_jax','kilo_kit','lumen_lex','mesa_mo','nova_ned','onyx_olly','pulse_pat','quill_quin','rook_rae','slate_seb','topaz_tye','umbra_una','vector_vi','willow_wil','xray_xan','yarrow_yas','zephyr_zed','atlas_ana','birch_bo','cedar_cy','delta_dru','elm_eve','fjord_fen','gale_gia','harbor_hal','ivory_ike','juno_jin','karma_kofi'];
 const FIRST=['Ren','Mina','Dan','Nora','Vik','Tess','Mei','Dave','Ivy','Ben','Kenji','Sam','Tomas','Fiona','Lia','Remy','Basil','Kai','Gus','Dee','Priya','Omar','Hana','Luca','Sofia','Yuki','Marco','Aisha','Jonas','Elena','Raj','Chloe','Mateo','Ingrid','Tariq','Zoe','Arjun','Nadia','Felix','Leila'];
@@ -491,4 +558,4 @@ const POSTS=[
 {id:'c3',u:USERS[12].handle,h:4.5,x:'Staples hold up when rates stay put.',call:{sym:'KO',dir:'up',by:'Month end'},up:301,dn:88,l:77,c:12,rp:5},
 {id:'p4',u:USERS[12].handle,h:5,x:'Dividend screen for 2027: @KO, @MCD and @JPM all pay above 2%. Compare yield and payout in the agent.',l:77,c:12,rp:7},
 {id:'c4',u:USERS[8].handle,h:7,x:'Quiet tape into year end.',call:{sym:'AAPL',dir:'up',by:'Friday close'},up:520,dn:260,l:41,c:6,rp:1}];
-export {AVC, BAY, COMP, ETFX, FACTS, FILES, FIRST, FX, HANDLES, INDICES, META, NEWS, POSTS, PRIVATE, PRIVATE_RAW, RAW, REPORTS, SESS, SYM, SYMS, TGREAL, TOP100, UMAP, USERS, bridge, gauss, mkComp, mulberry, rankFor, walk};
+export {AVC, BAY, COMP, ETFX, FACTS, FILES, FIRST, FX, GLC, GLOBAL, HANDLES, INDICES, META, MKT, NEWS, POSTS, PRIVATE, PRIVATE_RAW, RAW, REPORTS, SYM, SYMS, TGREAL, TOP100, UMAP, USERS, _mf, bridge, fmtIn, gauss, hm, mkComp, mktDay, mktParts, mktStatus, mulberry, pad2, rankFor, useMarkets, walk};

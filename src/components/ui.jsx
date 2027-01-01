@@ -4,6 +4,7 @@ import {dir, pct, price, rangeData} from '../lib/helpers';
 import {CoLogo, Icon} from './icons';
 import {LineChart} from './charts';
 import {useS} from '../lib/context';
+// Shared building blocks: empty states, cells, tiles, and the single definitions of the gem mark (GEM_IMG overrides it with an image) and the Premium mark (PM_ICON).
 function PriceCell({c}){return <div className="col" style={{gap:0,alignItems:'flex-end'}}><span className="num" style={{fontWeight:600}}>{price(c)}</span><span className={'num '+dir(c.chg)} style={{fontSize:12}}>{c.ipo?'IPO':pct(c.chg)}</span></div>}
 function WatchStar({sym,s=16,boxed}){const {watch,toggleWatch}=useS();const on=watch.includes(sym);return <button type="button" className={'ib '+(boxed?'':'sm ')+'star'+(on?' on':'')} style={boxed?{background:'var(--bg3)'}:undefined} onClick={e=>{e.stopPropagation();toggleWatch(sym)}} aria-label={(on?'Remove '+sym+' from':'Add '+sym+' to')+' watchlist'} aria-pressed={on} title={on?'In your watchlist. Click to remove':'Add to watchlist'}><Icon n="star" s={s} fill={on?'currentColor':'none'} color={on?'#f5b301':undefined}/></button>}
 function CoCell({c}){return <div className="row" style={{gap:12}}><CoLogo c={c}/><div className="col" style={{gap:0}}><b>{c.sym}</b><span className="muted" style={{fontSize:12}}>{c.name}</span></div></div>}
