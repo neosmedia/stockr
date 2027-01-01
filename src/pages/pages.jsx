@@ -8,7 +8,7 @@ import {Chip, Inline, ViewSwitch, WORKFLOWS, plan} from '../components/chat';
 import {Screens, Startups, TopPerformers} from '../lib/lazy';
 import {ReportButton} from '../components/shield';
 import {PaymentForm} from '../lib/lazy';
-import {CoCell, Empty, GemIco, PriceCell, Sec, Sponsored, WatchStar} from '../components/ui';
+import {CoCell, Empty, GemIco, Hint, PriceCell, Sec, Sponsored, WarnIcon, WatchStar} from '../components/ui';
 import {ChallengeBanner, GEMS_PER_LEVEL, GemsCard, ReloadCard} from '../components/challenge';
 import {LeagueBadge, applyTrades, leagueFor, streakBonus, streakFor} from '../components/league';
 import {AUTH} from '../lib/auth';
@@ -210,7 +210,7 @@ function ImportTrades({close}){const S=useS();const [text,setText]=useState('');
       <div className="row wrap"><Icon n="file" s={18}/><b>{name}</b><span className="muted">{plan?plan.rows.length+' rows':''}</span><span className="sp"/><button className="btn sm out" onClick={()=>{setText('');setName('')}}>Choose another file</button></div>
       {res&&res.error&&<div className="tag neg" role="alert" style={{height:'auto',padding:'10px 14px',borderRadius:8,fontWeight:500,whiteSpace:'normal'}}>{res.error}</div>}
       {plan&&<>
-        <div className="row wrap" style={{gap:8}}><span className="tag pos">{okN} ready</span>{badN>0&&<span className="tag neg">{badN} need attention</span>}<span className="muted" style={{fontSize:12}}>Detected: {Object.keys(TLABEL).map(k=>TLABEL[k]+(res.idx[k]>=0?' ← '+res.head[res.idx[k]]:' (not found)')).join(' · ')}</span></div>
+        <div className="row wrap" style={{gap:8}}><span className="tag pos">{okN} ready</span>{badN>0&&<span className="tag warn"><WarnIcon s={12}/>{badN} need attention</span>}<span className="muted" style={{fontSize:12}}>Detected: {Object.keys(TLABEL).map(k=>TLABEL[k]+(res.idx[k]>=0?' ← '+res.head[res.idx[k]]:' (not found)')).join(' · ')}</span></div>
         <div className="card scroll" style={{padding:0,maxHeight:300,overflow:'auto'}}><table className="tbl imp"><thead><tr><th>Row</th><th>Date</th><th>Symbol</th><th>Side</th><th>Qty</th><th>Price</th><th>Status</th></tr></thead><tbody>{plan.rows.map(r=><tr key={r.n}><td className="num muted">{r.n}</td><td>{r.date||'—'}</td><td><b>{r.sym||'—'}</b></td><td>{r.side?(r.side==='buy'?'Buy':'Sell'):'—'}</td><td className="num">{isNaN(r.qty)?'—':r.qty}</td><td className="num">{isNaN(r.px)?'—':fmt(r.px)}</td><td>{r.ok?<span className="pos" style={{fontWeight:600}}>Ready</span>:<span className="neg" style={{fontWeight:600}}>{r.err}</span>}</td></tr>)}</tbody></table></div>
         <div className="row wrap"><span className="muted sp" style={{fontSize:12}}>Rows that need attention are skipped. Fix the file and import again to add them.</span><button className="btn out" onClick={close}>Cancel</button><button className="btn pri" disabled={!okN} onClick={()=>{S.importTrades(plan.rows.filter(r=>r.ok));close()}}>Import {okN} {okN===1?'trade':'trades'}</button></div></>}
     </div>}
@@ -270,7 +270,7 @@ function CopyTradeForm({handle,t,close}){const S=useS();const c=COMP[t.sym];cons
     <div><label className="l" htmlFor="ct-amt">Amount to invest (USD)</label><input id="ct-amt" className="in num" inputMode="numeric" value={amt} onChange={e=>setAmt(Math.max(0,parseInt(e.target.value)||0))}/>
       <div className="row wrap" style={{margin:'10px 0 0'}}>{[50,100,250,500].map(a=><button key={a} className={'chip'+(amt===a?' on':'')} onClick={()=>setAmt(a)}>{usd(a)}</button>)}</div></div>
     <div className="card flat kv"><span>Shares</span><b className="num">{qty}</b><span>Estimated cost</span><b className="num">{usd(cost)}</b><span>Buying power after</span><b className="num">{usd(S.cash-cost)}</b></div>
-    {err&&<div className="hint bad" role="alert">{err}</div>}
+    {err&&<Hint t={err}/>}
     <p className="muted" style={{fontSize:12}}>This buys at today&apos;s price in your simulated account, not at their entry price. Past results do not predict future results.</p>
     <button className="btn pri lg block" disabled={!!err} onClick={()=>{S.copyTrade(handle,t.sym,qty);close()}}>Buy {qty} {t.sym}</button></div>}
 function HistoryTab({u,self}){const S=useS();const [f,setF]=useState('All');const [lim,setLim]=useState(20);

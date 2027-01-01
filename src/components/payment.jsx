@@ -1,5 +1,6 @@
 import React,{useState} from 'react';
 import {Icon, Loader} from './icons';
+import {Hint} from './ui';
 import {AUTH} from '../lib/auth';
 // Payment screen shared by Premium (onboarding and the Premium dialog) and Advertise.
 // Demo mode: a sandbox card form that validates the format and charges nothing. Card details are never stored or sent anywhere.
@@ -35,7 +36,7 @@ function PaymentForm({title,items,due,then,cta,onPaid,onBack,onLive,email,note})
         {fld('zip','Postal code',{ac:'postal-code',span:1,max:10})}</div>
       <div className="muted" style={{fontSize:12}}>Test card: 4242 4242 4242 4242, any future date, any CVC.</div></div>}
     {email&&<div className="muted" style={{fontSize:12}}>Receipt goes to {email}.</div>}{note&&<div className="muted" style={{fontSize:12}}>{note}</div>}
-    {fail&&<div className="hint bad" role="alert">{fail}</div>}
+    {fail&&<Hint t={fail}/>}
     <div className="row"><button className="btn out" onClick={onBack} disabled={busy}>Back</button><span className="sp"/><button className="btn pri lg" disabled={busy} onClick={pay}>{busy?<><Loader/>Processing…</>:AUTH.live?cta+' on Stripe':cta}</button></div>
     {/* Stripe attribution. Swap this text for Stripe's official logo asset (stripe.com/newsroom/brand-assets) before launch. */}
     <div className="row" style={{justifyContent:'center',gap:6,color:'var(--fg3)',fontSize:12}}><Icon n="lock" s={12}/><span>Payments secured by</span><b style={{letterSpacing:'-.02em',fontSize:14}}>Stripe</b></div></div>}

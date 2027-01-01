@@ -9,6 +9,7 @@ import {LegalPage} from './components/legal';
 import {PublicCompany, PublicProfile, ROUTES, metaFor, parsePath, pushPath, setPageMeta} from './components/routes';
 import {SHIELD} from './components/shield';
 import {Footer} from './components/advertise';
+import {WarnIcon, isWarn} from './components/ui';
 import {ChallengePage, GEMS_PER_LEVEL, PublicChallenge, challengeWeek} from './components/challenge';
 import {LeagueBadge, applyTrades, leagueFor} from './components/league';
 import {GuestBar, HomePanel, Hub, Markets, Portfolio, Profile, Terminal, Trending, Watchlist} from './lib/lazy';
@@ -30,7 +31,7 @@ function useFeatureFlags(stage){
   return {flags,setFlag:(k,v)=>setFlags(f=>({...f,[k]:v})),paperOn,setPaperOn,realStatus,setRealStatus,paper,gemsOn:paper&&!!flags.leagues,reloadOn:paper&&!!flags.weekly_reload}}
 // Toast. On a level-up it carries the new league: its badge, a ring in the league colour and a short colour glow.
 function ToastBox({m,lg}){const L=lg==null?null:LEAGUES[lg];
-  return <div className={'toast'+(L?' lg':'')} role="status" aria-live="polite" style={L?{'--tc':L.col}:undefined}>{L?<span className="tb"><LeagueBadge i={lg} s={26}/></span>:<Icon n="check" s={14}/>}{m}</div>}
+  const w=!L&&isWarn(m);return <div className={'toast'+(L?' lg':'')+(w?' warn':'')} role="status" aria-live="polite" style={L?{'--tc':L.col}:undefined}>{L?<span className="tb"><LeagueBadge i={lg} s={26}/></span>:w?<WarnIcon s={16}/>:<Icon n="check" s={14}/>}{m}</div>}
 function App(){
   useEffect(()=>{installMono()},[]);
   const first=useRef(undefined);if(first.current===undefined)first.current=(ROUTES&&parsePath())||null;

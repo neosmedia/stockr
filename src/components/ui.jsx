@@ -19,7 +19,12 @@ const GemIco=({s=18,label})=><svg width={s} height={s} viewBox="0 0 24 24" role=
 // Small red notification dot. Put it inside a parent with the has-dot class.
 const RedDot=({on,pulse})=>on?<span className={'rdot'+(pulse?' pulse':'')} aria-hidden="true"/>:null;
 /* Empty state: icon, title, one line of help and up to two actions. Used wherever a list can be empty. */
+/* Warnings (temporary, not your fault, or not ready yet) are orange. Errors that need a fix stay red. */
+const WARN_RX=/coming soon|not available|human first|very fast|could not verify|too many|wait a|try again in|slow down|not open yet|is off|waitlist|need attention/i;
+const isWarn=t=>WARN_RX.test(String(t||''));
+function WarnIcon({s=16}){return <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flex:'none'}}><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>}
+function Hint({t}){return isWarn(t)?<div className="hint warn" role="status"><WarnIcon/><span>{t}</span></div>:<div className="hint bad" role="alert">{t}</div>}
 function Empty({icon='search',title,text,action,onAction,sec,onSec,compact}){return <div className={'empty'+(compact?' compact':'')}><span className="tile blue"><Icon n={icon} s={22}/></span><b style={{fontSize:16}}>{title}</b><p className="muted">{text}</p>{(action||sec)&&<div className="row">{action&&<button className="btn pri sm" onClick={onAction}>{action}</button>}{sec&&<button className="btn out sm" onClick={onSec}>{sec}</button>}</div>}</div>}
 function Sponsored(){const {go}=useS();const c=COMP.SPCX;return <div className="spons"><div className="col sp" style={{gap:6}}><div className="row"><span className="tag">Sponsored · sample slot</span><span className="tag info">Featured company</span></div><h2>SpaceX is up {pct((c.price/135-1)*100).replace('+','')} since its June IPO</h2><p className="muted">Priced at $135 on Jun 12, 2026. Read the showcase, analyst targets and forecast for @SPCX.</p>
   <div className="row" style={{marginTop:6}}><button className="btn sm pri" onClick={()=>go('terminal',{sym:'SPCX',tab:'Forecast'})}>View showcase</button><button className="btn sm out">Why am I seeing this?</button></div></div><CoLogo c={c} cls="lg"/></div>}
-export {ChartCard, CoCell, Empty, GemIco, PriceCell, RedDot, Sec, Sponsored, WatchStar};
+export {ChartCard, CoCell, Empty, GemIco, Hint, PriceCell, RedDot, Sec, Sponsored, WARN_RX, WarnIcon, WatchStar, isWarn};

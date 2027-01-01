@@ -70,6 +70,7 @@ Every number is set in Roboto Mono with tabular figures, so columns line up and 
 - Cards: 1px border, 12px radius, 20px padding. Lift on hover only when clickable (`role="button"`, `a.card`, `.card.click`).
 - Inputs: 1px border, focus ring `0 0 0 3px` info at 22%.
 - Chips, tables, modals and toasts follow the same tokens.
+- Warnings are orange (`--amb` text, `--ambbg` fill, `--ambb` border): `.tag.warn`, `.hint.warn` (chip with a triangle icon) and `.toast.warn`. Use them for things that are temporary, not the person's fault, or not ready yet (rate limits, "coming soon", human check, rows needing attention). Errors the person must fix stay red (`.hint.bad`, `.tag.neg`). In code, `<Hint t={text}/>` picks the style from the wording (`isWarn`), and `<WarnIcon/>` is the triangle.
 
 ## Motion
 Durations: `--dur-fast` 120ms (hover, press), `--dur-base` 200ms (overlays), `--dur-slow` 320ms (page blocks). Easing: `--ease` cubic-bezier(.2,0,0,1), `--ease-out` cubic-bezier(.16,1,.3,1).
