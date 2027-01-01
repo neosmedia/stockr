@@ -3,7 +3,7 @@ import {COMP, FACTS, SYMS, UMAP} from '../data/data';
 import {LEAGUES, cap, dir, pct, price, rp, winningTrades} from '../lib/helpers';
 import {Avatar, CoLogo, Loader, Wordmark} from './icons';
 import {SiteFooter} from './legal';
-import {LeagueBadge, leagueFor, streakFor} from './league';
+import {LeagueBadge, StreakFlame, leagueFor, streakFor} from './league';
 import {up} from './shell';
 import {AUTH} from '../lib/auth';
 // Real addresses for Terms, Privacy and every company: /terms, /privacy, /company/NVDA. Turned on by window.STOCKR_ROUTES (set in the Vite index.html).
@@ -39,7 +39,7 @@ function PublicProfile({handle,nav,onSignup,onLogin,onApp}){
   return <div className="pub">{head}<main className="pub-b" id="main">
     <div className="row" style={{gap:16,alignItems:'center'}}><Avatar u={u} s={72}/><div className="col" style={{gap:4}}><h1>@{u.handle}</h1><p className="muted">{u.name}{u.founder?' · Founder':''}</p></div>{L&&<span className="sp"/>}{L&&<span className="row" style={{gap:8}}><LeagueBadge i={li} s={40}/><b>{L.n} league</b></span>}</div>
     {u.bio&&<p style={{fontSize:18,marginTop:20,maxWidth:680,lineHeight:1.5}}>{u.bio}</p>}
-    <h2>Trading record</h2><div className="pub-grid">{stats.map(([k,v])=><div key={k} className="card flat stat"><span className="k">{k}</span><span className="v num" style={{fontSize:18,fontWeight:600}}>{v}</span></div>)}</div>
+    <h2>Trading record</h2><div className="pub-grid">{stats.map(([k,v])=><div key={k} className="card flat stat"><span className="k" style={/streak/i.test(k)?{display:'inline-flex',alignItems:'center',gap:6}:undefined}>{/streak/i.test(k)&&<StreakFlame s={15}/>}{k}</span><span className="v num" style={{fontSize:18,fontWeight:600}}>{v}</span></div>)}</div>
     <p className="muted" style={{fontSize:12,marginTop:10}}>Results come from the simulated play-money account. Illustrative data. Not investment advice.</p>
     <div className="pub-cta"><div className="col sp" style={{gap:4,minWidth:220}}><b style={{fontSize:18}}>Follow @{u.handle} and see their trades</b><span className="muted">Free to join. Start with $5k in play money.</span></div><button className="btn lg pri" onClick={onSignup}>Sign up to follow</button></div>
   </main>{foot}</div>}
@@ -60,7 +60,7 @@ function PublicCompany({sym,nav,onSignup,onLogin,onApp,missing}){
     <p style={{fontSize:18,marginTop:20,maxWidth:680,lineHeight:1.5}}>{c.blurb}</p>
     <div className="row wrap" style={{gap:12,marginTop:24,alignItems:'baseline'}}><span className="num" style={{fontSize:36,fontWeight:700}}>{price(c)}</span>{c.chg!=null&&<span className={'num '+dir(c.chg)} style={{fontSize:18,fontWeight:600}}>{pct(c.chg)}</span>}<span className="muted" style={{fontSize:13}}>Illustrative data</span></div>
     {Y?<svg role="img" aria-label={sym+' price over the past year'} viewBox={'0 0 '+W+' '+H} preserveAspectRatio="none" style={{display:'block',width:'100%',height:220,marginTop:12}}><polyline points={pts} fill="none" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" style={{stroke:up?'var(--pos)':'var(--neg)'}}/></svg>:<p className="muted" style={{marginTop:12}}>Recently listed. A price history will appear as it builds.</p>}
-    <h2>Key facts</h2><div className="pub-grid">{stats.map(([k,v])=><div key={k} className="card flat stat"><span className="k">{k}</span><span className="v" style={{fontSize:18,fontWeight:600}}>{v}</span></div>)}</div>
+    <h2>Key facts</h2><div className="pub-grid">{stats.map(([k,v])=><div key={k} className="card flat stat"><span className="k" style={/streak/i.test(k)?{display:'inline-flex',alignItems:'center',gap:6}:undefined}>{/streak/i.test(k)&&<StreakFlame s={15}/>}{k}</span><span className="v" style={{fontSize:18,fontWeight:600}}>{v}</span></div>)}</div>
     {about.length>0&&<><h2>About {c.name}</h2><dl style={{display:'grid',gridTemplateColumns:'max-content 1fr',gap:'8px 24px'}}>{about.map(([k,v])=><React.Fragment key={k}><dt className="muted">{k}</dt><dd>{v}</dd></React.Fragment>)}</dl></>}
     <h2>Research {sym} with the Stockr agent</h2><ul style={{lineHeight:1.8,paddingLeft:20}}><li>Run due diligence on {sym}: business, balance sheet, dividends and last earnings</li><li>Compare {sym} with another company on one chart</li><li>See key levels, valuation against its sector and a sizing plan for a trade</li><li>Practise buying and selling {sym} on a $5,000 simulated account</li></ul>
     <div className="pub-cta"><div className="col sp" style={{gap:4,minWidth:220}}><b style={{fontSize:18}}>Try {sym} with $5,000 in play money</b><span className="muted">Free to join. No card, no password to remember.</span></div><button className="btn lg pri" onClick={onSignup}>Create your free account</button></div>

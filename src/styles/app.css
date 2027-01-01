@@ -340,9 +340,9 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 .composer:focus-within{border-color:transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(120deg,var(--siA),var(--siB) 55%,var(--siC)) border-box;box-shadow:0 10px 36px -12px rgba(110,80,255,.35)}
 /* sidebar */
 .sb .nav.on{background:linear-gradient(135deg,var(--fg),color-mix(in srgb,var(--fg) 80%,var(--bg)));box-shadow:0 6px 16px -8px rgba(0,0,0,.5)}
-.upsell{background:linear-gradient(160deg,var(--bg),color-mix(in srgb,var(--dia-text) 9%,var(--bg)))!important;border-color:var(--dia-line)!important;position:relative;overflow:hidden}
+.upsell{background:linear-gradient(160deg,var(--bg),color-mix(in srgb,var(--pm-c2) 12%,var(--bg)))!important;border-color:var(--pm-line)!important;position:relative;overflow:hidden}
 .upsell::after{content:"";position:absolute;inset:0;background:var(--grain);opacity:.06;pointer-events:none;mix-blend-mode:overlay}
-.upsell .tag.inv.dia{color:var(--dia-fg)}
+.upsell .tag.inv.dia{color:var(--pm-fg)}
 /* terminal function codes in amber, the Bloomberg nod */
 .tbl.ref .kbd{background:var(--ambbg);border-color:var(--ambb);color:var(--amb)}
 /* ticker tape */
@@ -406,11 +406,35 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 @media (prefers-reduced-motion:reduce){.tsr{animation:none}.obr i{transition:none}}
 .tbl.imp th,.tbl.imp td{text-align:left}.tbl.imp .num{text-align:right}
 /* Premium: diamond blue (light blue border, bright blue chip) */
-:root{--dia-line:#9fcdff;--dia-text:#0a5bd0;--dia-c1:#0a58cc;--dia-c2:#0f6be6;--dia-fg:#fff}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--dia-line:#2d5f9e;--dia-text:#6db6ff;--dia-c1:#4da3ff;--dia-c2:#7bbcff;--dia-fg:#04152e}}
-:root[data-theme="dark"]{--dia-line:#2d5f9e;--dia-text:#6db6ff;--dia-c1:#4da3ff;--dia-c2:#7bbcff;--dia-fg:#04152e}
-:root[data-theme="light"]{--dia-line:#9fcdff;--dia-text:#0a5bd0;--dia-c1:#0a58cc;--dia-c2:#0f6be6;--dia-fg:#fff}
-.tag.inv.dia{background:linear-gradient(135deg,var(--dia-c1),var(--dia-c2));color:var(--dia-fg);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 1px var(--dia-line)}
+:root{--dia-line:#9fcdff;--dia-text:#0a5bd0;--dia-c1:#0a58cc;--dia-c2:#0f6be6;--dia-fg:#fff;--pm-line:#e2cd86;--pm-text:#8a6a12;--pm-c1:#efdd9c;--pm-c2:#c9a23a;--pm-fg:#2b1d00}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--dia-line:#2d5f9e;--dia-text:#6db6ff;--dia-c1:#4da3ff;--dia-c2:#7bbcff;--dia-fg:#04152e;--pm-line:#6b5820;--pm-text:#ecd07a;--pm-c1:#f3e2a2;--pm-c2:#c9a23a;--pm-fg:#1d1400}}
+:root[data-theme="dark"]{--dia-line:#2d5f9e;--dia-text:#6db6ff;--dia-c1:#4da3ff;--dia-c2:#7bbcff;--dia-fg:#04152e;--pm-line:#6b5820;--pm-text:#ecd07a;--pm-c1:#f3e2a2;--pm-c2:#c9a23a;--pm-fg:#1d1400}
+:root[data-theme="light"]{--dia-line:#9fcdff;--dia-text:#0a5bd0;--dia-c1:#0a58cc;--dia-c2:#0f6be6;--dia-fg:#fff;--pm-line:#e2cd86;--pm-text:#8a6a12;--pm-c1:#efdd9c;--pm-c2:#c9a23a;--pm-fg:#2b1d00}
+/* Premium: gold foil crown. Champagne gold on a hairline gold edge; the blue and the gem are not used for Premium. */
+.tag.inv.dia{background:linear-gradient(135deg,var(--pm-c1),var(--pm-c2) 60%,var(--pm-c1));color:var(--pm-fg);font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 0 1px var(--pm-line)}
+.logo.pm{background:linear-gradient(135deg,var(--pm-c1),var(--pm-c2) 60%,var(--pm-c1));color:var(--pm-fg);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 0 1px var(--pm-line)}
+.ib.pm-on{color:var(--pm-text)}
+/* Gem shop modal: six paper-cash tiles, three across */
+.gsm{min-width:0}.gsbal{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line);font-size:14px}
+.gsgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.gstile{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:16px 12px 12px;border-radius:12px;background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line);text-align:center;transition:box-shadow .12s}
+.gstile:hover{box-shadow:inset 0 0 0 1.5px var(--fg3)}
+.gsk{font-size:12px;color:var(--fg3);font-weight:500}.gsv{font-size:clamp(20px,5.4vw,28px);font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-top:-6px}
+.gstile .btn{gap:6px;justify-content:center}
+/* Winners */
+.win-tally{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.wtile{border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.wtile.h{background:var(--fg);color:var(--bg)}.wtile.a{background:#6c4fe0;color:#fff}
+.wtile b{font-size:clamp(30px,6vw,44px);line-height:1.05;font-weight:700;letter-spacing:-.03em}.wtile span{font-size:13px;opacity:.82}
+.win-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.win-cols{grid-template-columns:1fr}}
+.wcard{--ac:#53AD68;border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0;background:color-mix(in srgb,var(--ac) 10%,var(--bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 32%,transparent)}
+.wcard .wh{display:flex;align-items:center;gap:10px}.wcard .wt{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--ac);color:#fff;flex:none}
+.wcard.s{--ac:#3f7fe6}.wcard.y{--ac:#C9A023}.wcard.y .wt{color:#1d1400}
+.wcard .wn{font-size:18px;font-weight:700;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wcard .wr{font-size:26px;font-weight:700;color:var(--pos);line-height:1.1}
+.wcard .wl{display:flex;flex-direction:column;border-top:1px solid color-mix(in srgb,var(--ac) 25%,transparent);padding-top:6px}
+.wcard .wl div{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px}
 /* Live edge: a slow travelling light on the chat composer, faster while the agent works */
 @property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes edge{to{--ang:360deg}}
@@ -428,9 +452,9 @@ h1 .caret{display:inline-block;width:3px;height:.86em;margin-left:5px;vertical-a
 @media (max-width:1100px){.onb .brand{padding:48px 48px}.onb .r{padding:40px 40px 48px}}
 @media (max-width:900px){.onb .r{padding:36px 32px 44px}}
 @media (max-width:700px){.onb .r{padding:28px 24px 36px}.onb .form{padding:28px 0}}
-/* Diamond icon turns Premium blue on hover, focus and tap */
+/* Crown turns Premium gold on hover, focus and tap */
 .ib[aria-label="Premium"]{transition:background .12s,color .15s,transform .08s}
-.ib[aria-label="Premium"]:hover,.ib[aria-label="Premium"]:focus-visible,.ib[aria-label="Premium"]:active{color:var(--dia-text)}
+.ib[aria-label="Premium"]:hover,.ib[aria-label="Premium"]:focus-visible,.ib[aria-label="Premium"]:active{color:var(--pm-text)}
 /* Onboarding quotes: brief flash when a price ticks */
 @keyframes lqup{from{color:var(--pos)}to{color:inherit}}@keyframes lqdn{from{color:var(--neg)}to{color:inherit}}
 .lq.up{animation:lqup 1.4s ease-out}.lq.dn{animation:lqdn 1.4s ease-out}
@@ -606,7 +630,7 @@ h1 .caret{transition:opacity .45s ease}h1 .caret.done{animation:none;opacity:0}
 @media (prefers-reduced-motion:reduce){.pm{animation:none}}@media (max-width:700px){.pm-k{display:none}}
 .wheelbox{display:flex;flex-direction:column;align-items:center;gap:18px;position:relative;padding-top:4px}.wheelbox .wx{position:absolute;right:-8px;top:-8px;z-index:2}.wheelwrap{width:min(78vw,340px)}.wheelsvg{display:block;width:100%;height:auto;overflow:visible}
 .wbtn{min-width:200px;height:52px;font-size:18px;font-weight:700;position:relative;overflow:hidden;gap:8px;touch-action:manipulation;user-select:none;-webkit-user-select:none}.wbtn .wfill{position:absolute;inset:0;background:rgba(255,255,255,.28);transform-origin:left;transform:scaleX(0);pointer-events:none}.wbtn .wtxt{position:relative}.wnote{margin:0;font-size:13px;min-height:16px}
-.balchip{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:34px;padding:0 12px;border-radius:999px;font-size:15px;line-height:1;white-space:nowrap;background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line);transition:background .12s}.balchip:hover{background:var(--bg3)}.balchip .bgem{display:inline-flex;align-items:center;gap:4px}.balchip b{font-family:inherit;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}@media (max-width:520px){.balchip{padding:0 10px;gap:8px}}
+.balchip{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:34px;padding:0 12px;border-radius:999px;font-size:15px;line-height:1;white-space:nowrap;background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line);transition:background .12s}.balchip .bc{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px;height:100%;border-radius:999px}.balchip .bc:hover{opacity:.72}.balchip .bc:focus-visible{outline:2px solid var(--fg);outline-offset:3px}.balchip .bgem{display:inline-flex;align-items:center;gap:4px}.balchip b{font-family:inherit;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}@media (max-width:520px){.balchip{padding:0 10px;gap:8px}}
 @media (max-width:400px){.balchip{padding:0 8px;gap:6px;font-size:14px}}@media (max-width:340px){.top .wm{font-size:18px!important}.balchip{padding:0 6px;font-size:13px;gap:5px}.top{gap:0}.top .ib{width:30px}}
 .playm{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;border-radius:999px;background:var(--bg2,rgba(127,127,127,.12));border:1px solid var(--line)}
 .guestbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 20px;background:#000;color:#fff;font-size:14px}.guestbar .playm{background:#1c1c1c;border-color:#333;color:#fff;margin:0 4px}

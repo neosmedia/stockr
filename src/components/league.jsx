@@ -18,9 +18,14 @@ function LeagueBadge({i,s=40,tile}){const l=LEAGUES[i],c=l.col,k=l.k,tint={fill:
     {k==='diamond'&&<><path d="M7 4 H17 L21.5 9.5 L12 21 L2.5 9.5 Z" {...tint}/><path d="M2.5 9.5 H21.5 M9.5 4 L8 9.5 L12 21 M14.5 4 L16 9.5 L12 21" {...ln} strokeWidth="1.3"/></>}
   </svg>;
   return tile?<span style={{display:'grid',placeItems:'center',flex:'none',width:Math.round(s*1.45),height:Math.round(s*1.45),borderRadius:Math.round(s*.42),background:`color-mix(in srgb,${c} 16%,var(--bg))`}}>{g}</span>:g}
+// Streak badge: same drawing style as the league badges (tinted fill, round line, solid centre). A flame in orange; grey when there is no streak.
+const STREAK_COL='#f2700c';
+function StreakFlame({s=40,tile,on=true}){const c=on?STREAK_COL:'var(--fg3)',tint={fill:c,fillOpacity:.16,stroke:c,strokeWidth:1.7,strokeLinejoin:'round',strokeLinecap:'round'};
+  const g=<svg aria-hidden="true" width={s} height={s} viewBox="0 0 24 24" style={{flex:'none',display:'inline-block'}}><path d="M12.4 2.5C13 6 15.2 7.6 17 9.8 18.6 11.7 19.5 13.5 19.5 15.6 19.5 19.2 16.2 21.8 12 21.8S4.5 19.2 4.5 15.6C4.5 13.2 5.6 11.5 7 10.2 7.3 11.8 8.1 12.7 9.1 13.1 8.7 9.2 10 5.2 12.4 2.5Z" {...tint}/><path d="M12 21.8C9.7 21.8 8.3 20.3 8.3 18.4 8.3 16.3 10 15.2 10.7 13.4 12.6 14.8 15.7 16.2 15.7 18.4 15.7 20.3 14.3 21.8 12 21.8Z" fill={c} stroke={c} strokeWidth="1" strokeLinejoin="round"/></svg>;
+  return tile?<span style={{display:'grid',placeItems:'center',flex:'none',width:Math.round(s*1.45),height:Math.round(s*1.45),borderRadius:Math.round(s*.42),background:`color-mix(in srgb,${c} 16%,var(--bg))`}}>{g}</span>:g}
 function applyTrades(h0,rows){const h={...h0};const out=rows.map(r=>{if(r.err)return r;const x=h[r.sym]||{sh:0,avg:0};
     if(r.side==='buy'){h[r.sym]={sh:x.sh+r.qty,avg:(x.sh*x.avg+r.qty*r.px)/(x.sh+r.qty)};return {...r,ok:true}}
     if(r.qty>x.sh+1e-9)return {...r,err:'Sells '+r.qty+' but only '+x.sh+' held'};
     const left=x.sh-r.qty;if(left<=1e-9)delete h[r.sym];else h[r.sym]={...x,sh:left};return {...r,ok:true}});
   return {h,rows:out}}
-export {LG_SHIELD, LeagueBadge, applyTrades, leagueFor, streakBonus, streakFor};
+export {LG_SHIELD, LeagueBadge, STREAK_COL, StreakFlame, applyTrades, leagueFor, streakBonus, streakFor};
