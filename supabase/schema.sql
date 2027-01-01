@@ -221,7 +221,7 @@ create policy "update own" on public.profiles for update to authenticated
 revoke all on public.profiles from anon, authenticated;
 grant select on public.profiles to authenticated;
 -- streak, best_streak, last_active and points are not listed: only the server can change them.
-grant update (handle, name, bio, hue, pub, markets, level, goal, workflows, onboarded, linkedin, x_handle, telegram, discord) on public.profiles to authenticated;
+grant update (handle, name, bio, avatar_url, hue, pub, markets, level, goal, workflows, onboarded, linkedin, x_handle, telegram, discord) on public.profiles to authenticated;
 
 -- Advertising requests from the footer form. Signed-in users can send one; only you (service role / dashboard) can read them.
 create table if not exists public.ad_requests (
