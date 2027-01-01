@@ -66,7 +66,7 @@ function OtpEntry({email,onVerified,onBack,demoErr,login}){
       <div id="otp-h" role="alert" className={'hint'+(err?' bad':sent?' good':'')} style={{minHeight:18}}>{err||(sent?<><Icon n="check" s={12} sw={3}/>New code sent</>:'')}</div>
       <button type="submit" className="btn lg block pri" disabled={locked}><Busy on={busy} label="Checking…">Verify and continue</Busy></button></form>
     <div className="row muted" style={{justifyContent:'center',gap:6,fontSize:14}}>Did not get it?<button type="button" style={{fontWeight:600,textDecoration:cool>0?'none':'underline',opacity:cool>0?.6:1,color:cool>0?'inherit':'var(--fg)'}} disabled={cool>0} onClick={resend}>{cool>0?'Resend code in '+cool+'s':'Resend code'}</button></div>
-    {!AUTH.live&&<p className="muted" style={{fontSize:12,textAlign:'center'}}>Prototype: the code is 123456.</p>}</div>}
+    {!AUTH.live&&<div className="tag info tcode" role="note">Testing: enter the code <b className="num">123456</b></div>}</div>}
 function LinkSent({email,onDone,onBack,login,onCode}){
   // Magic-link screen (live mode, and the 'link' jump in the prototype). The person taps the link in their email. If they do it in this browser, the session appears here and we move on by ourselves.
   const [cool,setCool]=useState(30);const [msg,setMsg]=useState('');const [bad,setBad]=useState(false);const [busy,setBusy]=useState(false);

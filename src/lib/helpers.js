@@ -8,12 +8,12 @@ const pct=n=>n==null?'—':(n>=0?'+':'−')+Math.abs(n).toFixed(2)+'%';
 // (profit and loss from closed trades, as a % of the $5,000). Returns are calculated by the server, never editable by the user.
 const SIM_START=5000;
 const LEAGUES=[
- {k:'green',n:'Green',min:-Infinity,rng:'2% or less',ic:'lgGreen',col:'#53AD68',note:'Where every trader starts'},
- {k:'bronze',n:'Bronze',min:3,rng:'3% to 25%',ic:'lgBronze',col:'#C77B30',note:'Learning the ropes'},
- {k:'silver',n:'Silver',min:26,rng:'26% to 50%',ic:'lgSilver',col:'#8a94a0',note:'Steady and consistent'},
- {k:'gold',n:'Gold',min:51,rng:'51% to 100%',ic:'lgGold',col:'#d99a00',note:'A trusted voice in the Hub'},
- {k:'iridium',n:'Iridium',min:101,rng:'101% to 150%',ic:'lgIridium',col:'#8B4FD6',note:'Rare, hard-earned form'},
- {k:'diamond',n:'Diamond',min:151,rng:'151% or more',ic:'lgDiamond',col:'#4A86EE',note:'The top of the ladder'}];
+ {k:'green',n:'Green',min:-Infinity,rng:'Under 2%',ic:'lgGreen',col:'#53AD68',note:'Where every trader starts'},
+ {k:'bronze',n:'Bronze',min:2,rng:'2% to 10%',ic:'lgBronze',col:'#C77B30',note:'Learning the ropes'},
+ {k:'silver',n:'Silver',min:11,rng:'11% to 25%',ic:'lgSilver',col:'#8a94a0',note:'Steady and consistent'},
+ {k:'gold',n:'Gold',min:26,rng:'26% to 40%',ic:'lgGold',col:'#d99a00',note:'A trusted voice in the Hub'},
+ {k:'iridium',n:'Iridium',min:41,rng:'41% to 60%',ic:'lgIridium',col:'#8B4FD6',note:'Rare, hard-earned form'},
+ {k:'diamond',n:'Diamond',min:61,rng:'61% or more',ic:'lgDiamond',col:'#4A86EE',note:'The top of the ladder'}];
 const leagueOf=ret=>{let i=0;LEAGUES.forEach((l,j)=>{if((ret||0)>=l.min)i=j});return i};
 const rp=n=>(n>=0?'+':'−')+Math.abs(n).toFixed(1)+'%';
 // ---- History: one timeline of everything a trader did: buys, sells (with realized %) and rewards (streaks, league promotions, join bonus).

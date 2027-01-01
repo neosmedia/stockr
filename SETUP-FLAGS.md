@@ -3,7 +3,7 @@
 Everything is controlled from the database. The app reads the flags and calls server functions. Clients can never write a flag, a gem count or a balance.
 
 ## 1. Run the SQL once
-Supabase, SQL Editor, paste `supabase/feature-flags.sql` and run. Run it after `schema.sql`, `challenge.sql` and `league-streak-boost.sql`. Safe to run again.
+Supabase, SQL Editor, paste `supabase/feature-flags.sql` and run. Run it after `schema.sql`, `challenge.sql` and `league-streak-boost.sql`. Safe to run again. Then run `supabase/league-moves.sql`, which records promotions and demotions and adds the `league.demoted` event.
 
 Then make the two one-time edits it describes at the bottom of section 5, in `schema.sql`'s functions:
 - `sim_trade()`: add `if not public.paper_allowed(uid) then raise exception 'paper money is off'; end if;` after the sign-in check.
@@ -46,7 +46,7 @@ Turning a feature off hides it and stops new awards. Stored counts (streak, clai
 ```sql
 insert into public.webhook_endpoints(url, secret, events)
 values ('https://example.com/hooks/stockr', encode(gen_random_bytes(32),'hex'),
-        '{league.promoted,gems.awarded,streak.milestone,reload.claimed,paper_money.changed}');   -- empty array = all events
+        '{league.promoted,league.demoted,gems.awarded,streak.milestone,reload.claimed,paper_money.changed}');   -- empty array = all events
 select id, secret from public.webhook_endpoints order by id desc limit 1;   -- give the secret to the receiver once
 ```
 2. Deploy the sender: `supabase functions deploy webhooks`, then `supabase secrets set CRON_SECRET=<long random string>`.

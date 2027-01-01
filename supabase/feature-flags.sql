@@ -146,8 +146,8 @@ begin
   if not (public.flag_on('paper_money') and public.flag_on('leagues')) then return json_build_object('awarded', 0, 'off', true); end if;
   select * into p from public.profiles where id = uid for update;          -- lock the row so two calls cannot both pay
   if not p.paper_money_on then return json_build_object('awarded', 0, 'off', true); end if;
-  v_base := case when p.sim_realized/50 >= 151 then 5 when p.sim_realized/50 >= 101 then 4 when p.sim_realized/50 >= 51 then 3
-                 when p.sim_realized/50 >= 26 then 2 when p.sim_realized/50 >= 3 then 1 else 0 end;   -- same bands as sim_league()
+  v_base := case when p.sim_realized/50 >= 61 then 5 when p.sim_realized/50 >= 41 then 4 when p.sim_realized/50 >= 26 then 3
+                 when p.sim_realized/50 >= 11 then 2 when p.sim_realized/50 >= 2 then 1 else 0 end;   -- same bands as sim_league()
   if v_base <= p.gem_league then return json_build_object('awarded', 0, 'gems', p.gems); end if;
   v_add := (v_base - p.gem_league) * 10;                                      -- 10 gems per level, even if several were skipped at once
   update public.profiles set gems = gems + v_add, gem_league = v_base where id = uid;

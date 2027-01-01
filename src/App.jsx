@@ -1,7 +1,7 @@
 import React,{useState,useEffect,useRef} from 'react';
 import {preloadAll} from './lib/lazy';
 import {COMP, POSTS, SYM, SYMS, mulberry} from './data/data';
-import {LEAGUES, SIM_START, cap, dv, fmt, installMono, leagueOf, pct, pe1, price, rp, usd} from './lib/helpers';
+import {LEAGUES, SIM_START, cap, dir, dv, fmt, installMono, leagueOf, pct, pe1, price, rp, usd} from './lib/helpers';
 import {Icon, Wordmark} from './components/icons';
 import {Ctx, SITE} from './lib/context';
 import {Chat, planSmart} from './components/chat';
@@ -76,6 +76,7 @@ function App(){
   const toast=(m,lg)=>{setToastMsg(m);setToastLg(lg==null?null:lg);clearTimeout(tt.current);tt.current=setTimeout(()=>setToastMsg(null),2600)};
   // Gems: 10 for every league level-up. Weekly reload: a new $5,000 each sprint week, claimed by hand. Old balance is cleared, it never carries over.
   const [gems,setGems]=useState(0);const [gemLg,setGemLg]=useState(0);const [gemNew,setGemNew]=useState(false);
+  const [lgMoves,setLgMoves]=useState([]);const curLg=useRef(null);
   const [claimedWk,setClaimedWk]=useState(0);const [wkSkip,setWkSkip]=useState(0);const [wkReal,setWkReal]=useState(()=>challengeWeek().n);
   useEffect(()=>{const t=setInterval(()=>setWkReal(challengeWeek().n),5000);return()=>clearInterval(t)},[]);
   // Once the first screen is up, fetch the lazy route chunks in the background so later navigation is instant.
@@ -85,6 +86,13 @@ function App(){
   const wkN=wkReal+wkSkip;const claimable=reloadOn&&wkN>claimedWk;
   // Level-up: 10 gems per base league reached (return only, never the streak boost). gemLg remembers the highest league already paid, so a drop and a climb never pays twice.
   useEffect(()=>{if(!gemsOn)return;const lg=leagueOf(simRet);if(lg>gemLg){const add=(lg-gemLg)*GEMS_PER_LEVEL;setGems(g=>g+add);setGemLg(lg);setGemNew(true);toast('Promoted to '+LEAGUES[lg].n+'. +'+add+' gems',lg);if(AUTH.live)AUTH.callRpc('award_league_gems')}},[simRet,gemsOn]);
+  // Promotions and demotions: your league follows your return both ways. A drop below a band moves you down (no gems are taken back); climbing again moves you up, and gems pay only the first time each level is reached.
+  useEffect(()=>{if(!flags.leagues)return;const lg=leagueOf(simRet);const prev=curLg.current;curLg.current=lg;if(prev===null||prev===lg)return;
+    const mv=dir=>setLgMoves(m=>[{dir,lg,from:prev,ts:Date.now()},...m].slice(0,50));
+    if(lg<prev){mv('down');toast('Moved down to '+LEAGUES[lg].n+'. Close winning trades to climb back')}
+    else if(lg<=gemLg){mv('up');toast('Back up to '+LEAGUES[lg].n+'. No new gems, you already earned this level',lg)}
+    else mv('up');
+    if(AUTH.live)AUTH.callRpc('sync_league')},[simRet,flags.leagues]);
   // Claim: cash back to $5,000 and open positions and orders cleared. The old balance never carries over. Return, league, gems and fills stay. Copy-trade allocations are not touched.
   const claimWeek=()=>{if(!claimable)return;setCash(SIM_START);setHoldings({});setOrders([]);setClaimedWk(wkN);if(AUTH.live)AUTH.callRpc('claim_weekly_reload');toast('Claimed $5,000 for sprint '+wkN+'. Last week\u2019s balance was reset')};
   const skipWeek=()=>setWkSkip(k=>k+1);
@@ -130,7 +138,7 @@ function App(){
   const askAgent=text=>{setMode('agent');send(text)};
   const act=a=>{if(a.type==='term')go('terminal',{sym:a.sym,cmp:a.cmp,tab:a.tab});else if(a.type==='watch'){const add=a.syms.filter(s=>!watch.includes(s));setWatch([...watch,...add]);toast(add.length?'Added '+add.join(', ')+' to watchlist':'Already on your watchlist')}else if(a.type==='trade')openTrade(a.sym,a.side);else if(a.type==='page')go(a.page);else toast(a.m||'Done')};
   useEffect(()=>{const k=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();setModal({t:'search'})}if(e.key==='Escape')setModal(null)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[]);
-  const S={me,setMe,logout,premium,setPremium,route,go,mode,setMode,dock,setDock,collapsed,setCollapsed,sub,setSub,hubTab,setHubTab,watch,fav,toggleWatch,toggleFav,following,toggleFollow,holdings,cash,realPL,simRet,copyTrade,fastForward,acct,setAcct,gems,gemNew,setGemNew,claimable,flags,setFlag,paper,paperOn,gemsOn,reloadOn,realStatus,setRealStatus,setPaperMoney,claimedWk,wkN,claimWeek,skipWeek,copied,posts,modal,msgs,theme,setTheme,fills,orders,addOrder,cancelOrder,importTrades,
+  const S={me,setMe,logout,premium,setPremium,route,go,mode,setMode,dock,setDock,collapsed,setCollapsed,sub,setSub,hubTab,setHubTab,watch,fav,toggleWatch,toggleFav,following,toggleFollow,holdings,cash,realPL,simRet,copyTrade,fastForward,acct,setAcct,gems,gemNew,setGemNew,lgMoves,claimable,flags,setFlag,paper,paperOn,gemsOn,reloadOn,realStatus,setRealStatus,setPaperMoney,claimedWk,wkN,claimWeek,skipWeek,copied,posts,modal,msgs,theme,setTheme,fills,orders,addOrder,cancelOrder,importTrades,
     jumpOnb:null,toast,trade,openTrade,openPremium,startCopy,confirmCopy,addPost,send,askAgent,act,openProfile,closeModal:()=>setModal(null),openSearch:()=>setModal({t:'search'}),openGift:()=>setModal({t:'gift'}),openLegal:setLegal};
   /* Screen jumper helpers: restart onboarding at any step, or leave it with a demo profile filled in */
   const demo=m=>({...m,credits:m.credits==null?3:m.credits,name:m.name||'Alex Morgan',handle:m.handle||'alex_morgan',bio:m.bio||'',hue:m.hue==null?2:m.hue});

@@ -40,7 +40,7 @@ With no environment variables the app runs in **demo mode**: sign-in, payments, 
 
 ### Leagues, gems and the weekly reload
 
-- **Leagues:** Green, Bronze, Silver, Gold, Iridium, Diamond, set by realized return on the $5,000 play-money account. A 7 day streak lifts you 1 league and a 30 day streak lifts you 2.
+- **Leagues:** Green, Bronze, Silver, Gold, Iridium, Diamond, set by realized return on the $5,000 play-money account: Bronze 2%, Silver 11%, Gold 26%, Iridium 41%, Diamond 61% (the same bands live in `sim_league()` and `sim_league_boosted()` in SQL and `LEAGUES` in the app). Your league moves both ways: it rises with your return and you are demoted if it falls below a band (gems are paid once per level and never taken back). A 7 day streak lifts you 1 league and a 30 day streak lifts you 2.
 - **Gems:** 10 gems each time you reach a new league. Gems use the base league (return only), so a streak boost never pays gems. A level-up shows a toast in the league colour.
 - **Rank:** profiles show `Rank #N`. Ties on return are broken by gems: more gems ranks higher (`rankFor` in `data.js`).
 - **Weekly reload:** each sprint week (Friday to Thursday, midnight Pacific; week 1 opens Jan 1, 2027) you can claim a new $5,000. A countdown shows when it is due, then a Claim button appears. Claiming resets cash to $5,000 and clears open positions and orders. The old balance never carries over. League, gems and trade history stay.
@@ -125,7 +125,7 @@ app/
 
 ### SQL order (Supabase SQL editor)
 
-Run once each: `schema.sql`, `sequential-sid.sql`, `profile-url.sql`, `avatar.sql`, `play-money-5k.sql`, `streak-local-day.sql`, `league-streak-boost.sql`, `referrals.sql`, `challenge.sql`, `universe.sql`, `feature-flags.sql`. The SQL is not tested against a live database yet.
+Run once each: `schema.sql`, `sequential-sid.sql`, `profile-url.sql`, `avatar.sql`, `play-money-5k.sql`, `streak-local-day.sql`, `league-streak-boost.sql`, `referrals.sql`, `challenge.sql`, `universe.sql`, `feature-flags.sql`, `league-moves.sql`. The SQL is not tested against a live database yet.
 
 **Secrets rule:** never put a service-role key, Stripe secret or email key in the app or in a `VITE_` variable. Those go only in Supabase secrets or a gitignored `.env.local` on your own computer.
 

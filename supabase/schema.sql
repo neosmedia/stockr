@@ -260,8 +260,8 @@ alter table public.profiles
   add column if not exists sim_realized numeric(14,2) not null default 0;
 
 create or replace function public.sim_league(ret numeric) returns text language sql immutable as $$
-  select case when ret >= 151 then 'diamond' when ret >= 101 then 'iridium' when ret >= 51 then 'gold'
-              when ret >= 26 then 'silver' when ret >= 3 then 'bronze' else 'green' end $$;
+  select case when ret >= 61 then 'diamond' when ret >= 41 then 'iridium' when ret >= 26 then 'gold'
+              when ret >= 11 then 'silver' when ret >= 2 then 'bronze' else 'green' end $$;
 
 create table if not exists public.sim_positions (
   user_id uuid not null references auth.users on delete cascade,
@@ -315,7 +315,7 @@ grant execute on function public.sim_trade(text,text,numeric,numeric) to authent
 -- Streak boost: a current streak of 7 days lifts a trader 1 league, 30 days lifts them 2 leagues (never above Diamond). A streak only counts while it is alive (last open today or yesterday, UTC).
 create or replace function public.sim_league_boosted(ret numeric, streak int, last_active date) returns text language sql stable as $$
   with t as (
-    select (case when ret >= 151 then 5 when ret >= 101 then 4 when ret >= 51 then 3 when ret >= 26 then 2 when ret >= 3 then 1 else 0 end) as base,
+    select (case when ret >= 61 then 5 when ret >= 41 then 4 when ret >= 26 then 3 when ret >= 11 then 2 when ret >= 2 then 1 else 0 end) as base,
            (case when last_active >= (now() at time zone 'utc')::date - 1 then (case when streak >= 30 then 2 when streak >= 7 then 1 else 0 end) else 0 end) as bonus)
   select (array['green','bronze','silver','gold','iridium','diamond'])[least(5, base + bonus) + 1] from t $$;
 create or replace view public.leaderboard as

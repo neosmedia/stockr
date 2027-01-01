@@ -458,15 +458,15 @@ const HANDLES=['alpha_ren','quietmoney','dax_dan','nikkei_nora','value_vik','the
 const FIRST=['Ren','Mina','Dan','Nora','Vik','Tess','Mei','Dave','Ivy','Ben','Kenji','Sam','Tomas','Fiona','Lia','Remy','Basil','Kai','Gus','Dee','Priya','Omar','Hana','Luca','Sofia','Yuki','Marco','Aisha','Jonas','Elena','Raj','Chloe','Mateo','Ingrid','Tariq','Zoe','Arjun','Nadia','Felix','Leila'];
 const USERS=HANDLES.slice(0,100).concat([]).length?(()=>{const out=[];for(let i=0;i<100;i++){const r=mulberry(500+i);const h=HANDLES[i];out.push({rank:i+1,handle:h,name:FIRST[(i*7)%40]+' '+String.fromCharCode(65+(i*3)%26)+'.',sid:String(100000+Math.floor(r()*900000)),ret:+(186-i*1.45+r()*6).toFixed(1),win:Math.round(78-i*.22+r()*4),fol:Math.round(24000/(1+i*.35)+r()*400),cop:Math.round(5200/(1+i*.4)+r()*60),risk:2+Math.floor(r()*7),hue:i,founder:i<6||i%17===0,power:i<14||i%9===4,aum:Math.round((4200000/(1+i*.18)+r()*90000)/1000)*1000,tpm:Math.round(310/(1+i*.07)+r()*18),prem:i%3!==2,bio:['Global macro, 24h watcher.','Dividend growth and quality compounders.','Semis and AI supply chain.','Event-driven, earnings plays.','Long-only, concentrated.'][i%5]})}return out})():[];
 // Leaderboard returns follow the six league bands (pyramid: few Diamond, many Green). Named demo profiles are spread across every league.
-(()=>{const bands=[[6,230,155],[8,148,103],[16,98,53],[25,49,27],[30,24,3.5],[15,2,-4]];let i=0;bands.forEach(([n,hi,lo])=>{for(let k=0;k<n;k++,i++){const r=mulberry(900+i);USERS[i].ret=+(hi-(hi-lo)*(n>1?k/(n-1):0)+(k&&k<n-1?(r()-.5)*1.2:0)).toFixed(1)}});
+(()=>{const bands=[[6,96,63],[8,60,42],[16,40,27],[25,25,12],[30,10.5,2.5],[15,1.8,-4]];let i=0;bands.forEach(([n,hi,lo])=>{for(let k=0;k<n;k++,i++){const r=mulberry(900+i);USERS[i].ret=+(hi-(hi-lo)*(n>1?k/(n-1):0)+(k&&k<n-1?(r()-.5)*1.2:0)).toFixed(1)}});
  const NAMED=[[0,'Neos','neos_nx'],[6,'Tyler','tyler_ltd'],[5,'Ty','ty_theta'],[9,'Simon','simon_sigma'],[13,'Kelly','kelly_carry'],[19,'Molly','molly_margin'],[27,'Ken','ken_kappa'],[35,'Peter','peter_pivot'],[44,'Kim','kim_quant'],[52,'Snir','snir_swing'],[61,'Ali','ali_arb'],[70,'Saide','saide_spread'],[78,'Randal','randal_range'],[88,'Warren','warren_value'],[95,'Lucida','lucida_liquid'],
   [3,'Nina','nina_nav'],[11,'Omar','omar_orbit'],[23,'Priya','priya_pips'],[48,'Leo','leo_ledger'],[66,'Zara','zara_zen']];   // 20 named demo profiles in total
  NAMED.forEach(([k,n,h],j)=>{USERS[k].handle=h;USERS[k].name=n+' '+String.fromCharCode(65+(j*5)%26)+'.';USERS[k].pub=true});
  // Tyler is the demo poster child: Iridium league, founder, power trader, a long record of strong trades (see historyFor)
  {const ty=USERS[6];ty.name='Tyler L.';ty.win=93;ty.risk=6;ty.founder=true;ty.power=true;ty.prem=true;ty.fol=31840;ty.cop=6420;ty.aum=5200000;ty.tpm=96;ty.bio='Momentum and AI infrastructure. Poster child for copy trading on Stockr.'}
  // Gems: 10 for each league level-up. Demo traders hold 10 per league they reached (some peaked a league higher before slipping back). Ties on return are broken by gems.
- // League index from a return. Mirrors LEAGUES (helpers) and sim_league() in SQL: 3, 26, 51, 101, 151. Kept local because helpers loads after this data file.
- const lgi=r=>[3,26,51,101,151].filter(m=>r>=m).length;
+ // League index from a return. Mirrors LEAGUES (helpers) and sim_league() in SQL: 2, 11, 26, 41, 61. Kept local because helpers loads after this data file.
+ const lgi=r=>[2,11,26,41,61].filter(m=>r>=m).length;
  USERS.forEach(u=>{const pk=lgi(u.ret),r=mulberry(parseInt(u.sid,10)+7)();u.gems=10*Math.min(5,pk+(r<.3?1:0))});
  USERS.sort((a,b)=>b.ret-a.ret||b.gems-a.gems).forEach((u,k)=>u.rank=k+1);
  // Demo socials: named profiles get all four, the rest a random subset (seeded, so stable)
