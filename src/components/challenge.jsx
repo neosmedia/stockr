@@ -1,4 +1,4 @@
-import React,{useState,useEffect,useMemo} from 'react';
+import React,{useState,useEffect,useRef,useMemo} from 'react';
 import {UMAP, USERS, gauss, mulberry} from '../data/data';
 import {LEAGUES, SIM_START, leagueOf, pct, rp, usd} from '../lib/helpers';
 import {Avatar, Icon, P, Wordmark} from './icons';
@@ -134,12 +134,43 @@ function GemsCard({u}){const S=useS();const ret=S.simRet,bi=leagueOf(ret),nx=LEA
     <div className="row" style={{gap:10,alignItems:'center'}}><span data-n="j" style={{fontSize:34,fontWeight:700,lineHeight:1.1}}>{S.gems}</span><GemIco s={30} label={S.gems===1?'1 gem':S.gems+' gems'}/></div>
     <div className="muted" style={{fontSize:12}}>{nx?'Reach '+nx.n+' to earn '+GEMS_PER_LEVEL+' more gems. Each league level-up pays '+GEMS_PER_LEVEL+'.':'Top league reached. Every level-up paid '+GEMS_PER_LEVEL+' gems.'}</div></div>}
 
-function GemShop(){const S=useS();const now=useNow(1000);const d=new Date(now);const left24=S.lastClaim+864e5-now;const ready=left24<=0;const cd=(ms=>{const t=Math.max(0,Math.ceil(ms/1000));const z=n=>String(n).padStart(2,'0');return z(Math.floor(t/3600))+':'+z(Math.floor(t%3600/60))+':'+z(t%60)})(left24);const can=S.gems>=GEM_CASH_COST;
+function GemShop(){const S=useS();const now=useNow(1000);const d=new Date(now);const left24=S.lastClaim+864e5-now;const ready=left24<=0&&!S.pending;const cd=(ms=>{const t=Math.max(0,Math.ceil(ms/1000));const z=n=>String(n).padStart(2,'0');return z(Math.floor(t/3600))+':'+z(Math.floor(t%3600/60))+':'+z(t%60)})(left24);const can=S.gems>=GEM_CASH_COST;
   return <div className="card flat col" data-tour="gemshop" style={{gap:14}} aria-label="Gem shop"><div className="row"><b className="sp">Gem shop</b><span className="row" style={{gap:5}}><span className="num" style={{fontWeight:700}}>{S.gems}</span><GemIco s={16} label={S.gems+' gems'}/></span></div>
-    <div className="row wrap" style={{gap:12}}><span className="tile sm green"><Icon n="gift" s={18}/></span><div className="col sp" style={{gap:2,minWidth:180}}><b>Daily gem</b><span className="muted" style={{fontSize:13}}>{ready?'Claim 1 to 5 free gems. The amount is random.':'Next claim in '+cd}</span></div>
-      <button className={'btn sm has-dot '+(ready?'pri':'out')} disabled={!ready} onClick={S.claimDaily}>{ready?<>Claim gems<GemIco s={15} label="gem"/></>:<span className="num">Next claim in {cd}</span>}<RedDot on={ready} pulse/></button></div>
+    <div className="row wrap" style={{gap:12}}><span className="tile sm green"><Icon n="gift" s={18}/></span><div className="col sp" style={{gap:2,minWidth:180}}><b>Daily spin</b><span className="muted" style={{fontSize:13}}>{S.pending>0?'You won '+S.pending+(S.pending===1?' gem':' gems')+'. Claim them.':ready?'Spin the wheel for 1 to 10 free gems.':'Next spin in '+cd}</span></div>
+      <button className={'btn sm has-dot '+((ready||S.pending>0)?'pri':'out')} disabled={!ready&&S.pending<1} onClick={S.claimDaily}>{S.pending>0?<>Claim {S.pending}<GemIco s={15} label="gems"/></>:ready?'Spin the wheel':<span className="num">Next spin in {cd}</span>}<RedDot on={ready||S.pending>0} pulse/></button></div>
     <div className="row wrap" style={{gap:12}}><span className="tile sm blue"><Icon n="card" s={18}/></span><div className="col sp" style={{gap:2,minWidth:180}}><b>{usd(SIM_START)} paper cash</b><span className="muted" style={{fontSize:13}}>{can?'Costs '+GEM_CASH_COST+' gems. Keep it and add it to your balance any time.':'Costs '+GEM_CASH_COST+' gems. You need '+(GEM_CASH_COST-S.gems)+' more.'}</span></div>
       <button className="btn sm pri" disabled={!can} onClick={S.buyCash}>Buy for {GEM_CASH_COST}<GemIco s={14}/></button></div>
     {S.vouchers>0&&<div className="row wrap card" style={{gap:12,padding:12,background:'var(--bg2)'}}><div className="col sp" style={{gap:2,minWidth:180}}><b>{S.vouchers} x {usd(SIM_START)} ready</b><span className="muted" style={{fontSize:13}}>Adds to your play money balance right away.</span></div><button className="btn sm pri" onClick={S.redeemCash}><Icon n="plus" s={14} sw={3}/>Add {usd(SIM_START)} to balance</button></div>}
     <p className="muted" style={{fontSize:12}}>Paper cash is play money. It raises what you can trade with, but your return is still measured on the starting {usd(SIM_START)}, and a new season resets your balance. Unused paper cash stays in your shop.</p></div>}
-export {AI_AGENTS, CHALLENGE, ChalRow, ChallengeBanner, ChallengeBoard, ChallengePage, DuelChart, GEMS_PER_LEVEL, GEM_CASH_COST, GemShop, GemsCard, HeroArt, HeroTile, PublicChallenge, ReloadCard, chalKey, chalPath, challengeBoard, challengeWeek, fmtLeft, fmtPT, pacOff, selfWeek, simField, useChallengeJoined, useNow, weekStart};
+
+const WHEEL_A='#111111',WHEEL_C=['#D23B20','#469398','#B56D27','#771EBF','#C9B23A'];
+const wheelInk=h=>{const c=[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16)/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});const L=.2126*c[0]+.7152*c[1]+.0722*c[2];return (1.05)/(L+.05)>=(L+.05)/.0505?'#fff':'#111'};
+function DailyWheel({close}){const S=useS();const now=useNow(1000);
+  const [phase,setPhase]=useState(S.pending>0?'won':'idle');const [res,setRes]=useState(S.pending||0);const [rot,setRot]=useState(0);const [dur,setDur]=useState(0);const [charge,setCharge]=useState(0);
+  const t0=useRef(0),raf=useRef(0),tm=useRef(0);
+  const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const land=(n,cur,turns,jit)=>{const c=(n-1)*36+18;return cur+((360-cur%360)%360)+360*turns-c+jit};
+  useEffect(()=>{if(S.pending>0&&phase==='won'){setRot(land(S.pending,0,1,0))}return()=>{cancelAnimationFrame(raf.current);clearTimeout(tm.current)}},[]);
+  const startCharge=()=>{if(phase!=='idle')return;t0.current=performance.now();const tick=()=>{const p=Math.min(1,(performance.now()-t0.current)/1300);setCharge(p);raf.current=requestAnimationFrame(tick)};tick()};
+  const release=async(fixed)=>{if(phase!=='idle')return;cancelAnimationFrame(raf.current);const power=fixed!=null?fixed:Math.min(1,(performance.now()-t0.current)/1300);setCharge(0);setPhase('busy');
+    const n=await S.spinDaily();if(!n){setPhase('idle');return}
+    setRes(n);const turns=3+Math.round(power*4),secs=reduced?.7:3.6+power*2.4,jit=(Math.random()-.5)*24;
+    setDur(secs);setPhase('spinning');requestAnimationFrame(()=>requestAnimationFrame(()=>setRot(r=>land(n,r,turns,jit))));
+    tm.current=setTimeout(()=>setPhase('won'),secs*1000+60)};
+  const R=150,pt=(a,r)=>[+(r*Math.sin(a*Math.PI/180)).toFixed(2),+(-r*Math.cos(a*Math.PI/180)).toFixed(2)];
+  const segs=Array.from({length:10},(_,i)=>{const [x0,y0]=pt(i*36,R),[x1,y1]=pt((i+1)*36,R);const a=i%2===0;const col=a?WHEEL_A:WHEEL_C[(i-1)/2];return <g key={i}><path d={`M0 0L${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}Z`} fill={col} stroke="var(--bg)" strokeWidth="2"/>
+    <g transform={`rotate(${i*36+18})`} fill={a?'#fff':wheelInk(col)}><text y="-104" textAnchor="middle" dominantBaseline="central" fontSize="30" fontWeight="700" style={{fontFamily:'inherit',fontVariantNumeric:'tabular-nums'}}>{i+1}</text>
+    <g transform="translate(-11 -88) scale(.92)"><path d="M6.4 3h11.2L22 9.2 12 21.5 2 9.2z" fill="#D63FA8"/><path d="M6.4 3h11.2l-2.8 6.2H9.2z" fill="#F7B8E3"/><path d="M2 9.2h7.2L12 21.5zM22 9.2h-7.2L12 21.5z" fill="#B02A86" opacity=".6"/><path d="M6.4 3h11.2L22 9.2 12 21.5 2 9.2zM2 9.2h20M9.2 9.2 12 21.5l2.8-12.3L17.6 3M9.2 9.2 6.4 3" fill="none" stroke="#6E1757" strokeWidth="1" strokeLinejoin="round" strokeOpacity=".7"/></g></g></g>});
+  const left=S.lastClaim+864e5-now;const cd=(ms=>{const t=Math.max(0,Math.ceil(ms/1000));const z=n=>String(n).padStart(2,'0');return z(Math.floor(t/3600))+':'+z(Math.floor(t%3600/60))+':'+z(t%60)})(left);
+  const busy=phase==='busy'||phase==='spinning';
+  return <div className="wheelbox"><button className="ib sm wx" onClick={()=>{if(!busy)close()}} aria-label="Close" disabled={busy}><Icon n="x"/></button>
+    <div className="wheelwrap" role="img" aria-label={phase==='won'?'Daily wheel. You won '+res+(res===1?' gem':' gems'):'Daily bonus wheel with prizes from 1 to 10 gems'}>
+      <svg viewBox="-166 -176 332 342" className="wheelsvg" aria-hidden="true">
+        <g style={{transformOrigin:'0px 0px',transform:'rotate('+rot+'deg)',transition:dur?'transform '+dur+'s cubic-bezier(.12,.62,.08,1)':'none'}}>{segs}</g>
+        <circle r={R} fill="none" stroke="var(--fg)" strokeWidth="6"/><circle r="24" fill="var(--bg)" stroke="var(--fg)" strokeWidth="4"/>
+        <path d="M-13 -166 H13 L0 -140 Z" fill="var(--fg)" stroke="var(--bg)" strokeWidth="3" strokeLinejoin="round"/></svg></div>
+    {phase==='won'?<button className="btn pri wbtn" onClick={()=>{S.claimSpin();close()}}>Claim {res}<GemIco s={18} label="gems"/></button>
+    :<button className="btn pri wbtn wspin" disabled={busy} onPointerDown={e=>{if(e.pointerType!=='mouse'||e.button===0)startCharge()}} onPointerUp={()=>release()} onPointerLeave={()=>{if(charge>0)release()}} onPointerCancel={()=>{cancelAnimationFrame(raf.current);setCharge(0)}} onKeyDown={e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();release(.6)}}}>
+      <span className="wfill" style={{transform:'scaleX('+charge+')'}}/><span className="wtxt">{busy?'Spinning':'Spin'}</span></button>}
+    <p className="muted wnote num" aria-live="polite">{phase==='idle'?'Hold to spin harder':'Next spin in '+cd}</p></div>}
+export {AI_AGENTS, CHALLENGE, ChalRow, ChallengeBanner, ChallengeBoard, ChallengePage, DailyWheel, DuelChart, GEMS_PER_LEVEL, GEM_CASH_COST, GemShop, GemsCard, HeroArt, HeroTile, PublicChallenge, ReloadCard, WHEEL_A, WHEEL_C, chalKey, chalPath, challengeBoard, challengeWeek, fmtLeft, fmtPT, pacOff, selfWeek, simField, useChallengeJoined, useNow, weekStart, wheelInk};

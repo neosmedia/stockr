@@ -6,6 +6,7 @@ import {SITE, useS} from '../lib/context';
 import {SHIELD} from './shield';
 import {AdvertiseForm} from './advertise';
 import {Empty, GemIco, Hint, RedDot} from './ui';
+import {DailyWheel} from './challenge';
 import {ShareCardModal} from '../lib/lazy';
 import {BellMenu} from './network';
 import {CopyTradeForm, ImportTrades, OrderTicket, Premium} from '../lib/lazy';
@@ -387,7 +388,7 @@ function TopBar(){const S=useS();const {mode,setMode,theme,setTheme,dock,setDock
   return <header className="top">
     <button className="wmbtn show-sm" onClick={()=>S.go('home')} aria-label="Stockr home"><Wordmark size={22}/></button>
     <span className={'tag hide-sm'+(n?' pos':'')}><span className={'dot'+(n?'':' off')}/>{n} of 6 markets open</span><span className="sp"/>
-    <button className="balchip" data-tour="balance" onClick={()=>S.go('portfolio')} aria-label={'Cash balance $'+fmt(S.cash==null?SIM_START:S.cash,0)+', '+(S.gems||0)+' gems. Open portfolio'} title="Cash balance and gems"><b className="num">{'$'+fmt(S.cash==null?SIM_START:S.cash,0)}</b><i className="bsep" aria-hidden="true"/><b className="num bgem" aria-label={(S.gems||0)+' gems'}>{S.gems||0}<GemIco s={14}/></b></button>
+    <button className="balchip" data-tour="balance" onClick={()=>S.go('portfolio')} aria-label={'Cash balance $'+fmt(S.cash==null?SIM_START:S.cash,0)+', '+(S.gems||0)+' gems. Open portfolio'} title="Cash balance and gems"><b className="num">{'$'+fmt(S.cash==null?SIM_START:S.cash,0)}</b><span className="bgem"><GemIco s={14}/><b className="num">{S.gems||0}</b></span></button>
     {mode==='panel'&&<button className={'btn sm'+(dock?' pri':' out si')} onClick={()=>setDock(!dock)}><Icon n="spark" s={14}/><span className="asktxt">Ask SI</span></button>}
     <button className="ib" data-tour="search" onClick={openSearch} aria-label="Search"><Icon n="search" s={21}/></button><button className="ib" onClick={()=>openPremium()} aria-label="Premium"><Icon n="gem" s={19}/></button><button className="ib hide-sm" onClick={openGift} aria-label="Invite friends"><Icon n="gift" s={19}/></button><BellMenu/>
     <button className="ib" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label="Toggle theme" title="Light or dark"><Icon n={theme==='dark'?'sun':'moon'} s={21}/></button></header>}
@@ -429,6 +430,7 @@ function Modals(){const S=useS();const m=S.modal;
   if(m.t==='trade')body=<><div className="row" style={{marginBottom:16}}><h2 className="sp">Place order</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div><OrderTicket sym={m.sym} side={side} setSide={setSide} onDone={close}/></>;
   if(m.t==='share'){wide=true;body=<ShareCardModal init={m} close={close}/>}
   if(m.t==='feedback'){body=<FeedbackForm close={close}/>}
+  if(m.t==='wheel'){body=<DailyWheel close={close}/>}
   if(m.t==='copytrade'){body=<CopyTradeForm handle={m.handle} t={m.trade} close={close}/>}
   if(m.t==='advertise'){wide=true;body=<AdvertiseForm close={close}/>}
   if(m.t==='import'){wide=true;body=<ImportTrades close={close}/>}
