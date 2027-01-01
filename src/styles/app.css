@@ -281,7 +281,7 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 .onb .r{overflow:auto;display:flex;flex-direction:column;padding:28px 40px 40px}
 /* header (progress + Skip) shares the form's 440px column so everything is centred as one block */
 .top .ib{flex:none}.top .ib.hide-sm{display:grid}
-@media (max-width:360px){.top .asktxt{display:none}.top .btn{width:36px;padding:0;justify-content:center}}
+@media (max-width:430px){.top .asktxt{display:none}.top .btn{width:36px;padding:0;justify-content:center}}
 /* .ico is forced to 18px in CSS, so optical size is tuned here: wide glyphs (gem, gift) a little smaller than round ones */
 .top .ib .ico{width:19px;height:19px}.top .ib[aria-label=Settings] .ico{width:18px;height:18px}.top .ib[aria-label=Search] .ico,.top .ib[aria-label="Toggle theme"] .ico{width:21px;height:21px}.top .ib[aria-label=Premium] .ico,.top .ib[aria-label="Invite friends"] .ico{width:19px;height:19px}
 @media (min-width:701px){.top{gap:6px}.top .btn{margin-right:6px}}
