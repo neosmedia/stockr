@@ -36,11 +36,9 @@ const LEGAL={
 function SiteFooter({nav,signedIn,onSignup,onLogin,onApp,setDoc}){
   const A=({to,children})=><a href={to} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();(setDoc&&/^\/(terms|privacy|about|careers|contact|features\/[a-z-]+)$/.test(to))?setDoc(to.slice(1)):nav?nav(to):location.assign(to)}}>{children}</a>;
   const B=({page,children})=><button type="button" onClick={()=>onApp(page)}>{children}</button>;
-  const cols=[['Product',[['markets','Markets'],['terminal','Terminal'],['watchlist','Watchlist'],['portfolio','Portfolio'],['trending','Trending']]],['Community',[['leaderboard','Leaderboard'],['copy','Copy trades'],['hub','Community hub'],['advertise','Advertise']]]];
+  const cols=[['Product',[['markets','Markets'],['terminal','Terminal'],['watchlist','Watchlist'],['portfolio','Portfolio'],['trending','Trending'],['premium','Stocker Premium']]],['Community',[['leaderboard','Leaderboard'],['copy','Copy trades'],['hub','Community hub'],['advertise','Advertise']]]];
   return <footer className="sfoot" aria-label="Site"><div className="sfoot-in"><div className="sfoot-top"><div className="col" style={{gap:10,maxWidth:340}}><Wordmark size={30} inv/><p className="sfoot-tag">Every market. Around the clock.</p><p className="sfoot-sm">Research with agents, compare companies on one chart and practice trading on a practice account.</p></div>
     <nav className="sfoot-cols" aria-label="Site map">{cols.map(([h,l])=><div key={h} className="sfoot-col"><h3>{h}</h3>{l.map(([k,t])=><B key={k} page={k}>{t}</B>)}{h==='Community'&&<A to="/challenge">Weekly challenge</A>}</div>)}
-      <div className="sfoot-col"><h3>Account</h3>{signedIn?<B page="settings">Settings</B>:<><button type="button" onClick={onSignup}>Sign up</button><button type="button" onClick={onLogin}>Log in</button></>}<B page="premium">Stocker Premium</B></div>
-      <div className="sfoot-col"><h3>Features</h3>{FEATURES.map(f=><A key={f.slug} to={'/features/'+f.slug}>{f.name.charAt(0).toUpperCase()+f.name.slice(1)}</A>)}</div>
       <div className="sfoot-col"><h3>Company</h3><A to="/about">About</A><A to="/careers">Careers</A><A to="/contact">Contact</A><A to="/status">Status</A></div>
       <div className="sfoot-col"><h3>Legal</h3><A to="/terms">Terms</A><A to="/privacy">Privacy</A></div></nav></div>
     <p className="sfoot-disc">The Weekly Paper Trading Challenge is a paper-trading, educational model-evaluation benchmark. Nothing here is investment advice.</p>
