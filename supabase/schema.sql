@@ -1,11 +1,11 @@
--- Stockr MVP schema for Supabase. Paste into SQL Editor and run once.
+-- Stocker MVP schema for Supabase. Paste into SQL Editor and run once.
 -- Safe to re-run: every statement is idempotent.
 
 create table if not exists public.profiles (
   id         uuid primary key references auth.users(id) on delete cascade,
-  sid        text not null unique check (sid ~ '^[0-9]{6,}$'),            -- Stockr ID: 000001, 000002 ... 999999, then 1000000 and up. Assigned once, in sign-up order
+  sid        text not null unique check (sid ~ '^[0-9]{6,}$'),            -- Stocker ID: 000001, 000002 ... 999999, then 1000000 and up. Assigned once, in sign-up order
   handle     text check (handle ~ '^[a-z0-9_]{3,20}$'
-                    and lower(handle) not in ('admin','stockr','support','root','official','staff','help')),
+                    and lower(handle) not in ('admin','stockr','stocker','support','root','official','staff','help')),
   name       text check (char_length(name) <= 40),
   bio        text check (char_length(bio) <= 140),
   avatar_url text,
@@ -41,7 +41,7 @@ alter table public.profiles
 -- Usernames are unique ignoring case.
 create unique index if not exists profiles_handle_key on public.profiles (lower(handle)) where handle is not null;
 
--- Stockr IDs count up in sign-up order: 000001, 000002 ... 999999, then 7 digits (1000000), 8 digits and so on.
+-- Stocker IDs count up in sign-up order: 000001, 000002 ... 999999, then 7 digits (1000000), 8 digits and so on.
 -- A sequence hands out each number once, even when two people sign up at the same moment. A number can be skipped if a sign-up fails, but never repeated.
 create sequence if not exists public.sid_seq minvalue 1 start 1;
 create or replace function public.gen_sid() returns text
@@ -53,7 +53,7 @@ begin
 end $$;
 revoke all on function public.gen_sid() from public, anon, authenticated;     -- only the sign-up trigger may take a number
 
--- Every new auth user (email code or Google) gets a profile row with a Stockr ID.
+-- Every new auth user (email code or Google) gets a profile row with a Stocker ID.
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
@@ -77,7 +77,7 @@ create trigger profiles_touch before update on public.profiles
 create or replace function public.handle_available(h text) returns boolean
 language sql stable security definer set search_path = public as $$
   select h ~ '^[a-z0-9_]{3,20}$'
-     and lower(h) not in ('admin','stockr','support','root','official','staff','help')
+     and lower(h) not in ('admin','stockr','stocker','support','root','official','staff','help')
      and not exists (
        select 1 from public.profiles
        where lower(handle) = lower(h) and id <> coalesce(auth.uid(), '00000000-0000-0000-0000-000000000000'::uuid));
@@ -96,7 +96,7 @@ alter table public.profiles
   add column if not exists last_active date,
   add column if not exists points      int  not null default 0 check (points >= 0);
 
--- Public profile address, kept in step with the username automatically (a generated column nobody can edit). Join it to your site address: https://stockrr.ai + profile_path.
+-- Public profile address, kept in step with the username automatically (a generated column nobody can edit). Join it to your site address: https://stockerup.com + profile_path.
 alter table public.profiles add column if not exists profile_path text generated always as (case when handle is null then null else '/u/' || lower(handle) end) stored;
 
 -- Public profile card for the /u/username page. Visitors who are not signed in can call this; it returns only the fields a person chose to make public (nothing when their profile is private).
@@ -110,7 +110,7 @@ $$;
 revoke all on function public.public_profile(text) from public;
 grant execute on function public.public_profile(text) to anon, authenticated;
 
--- Referrals. Every profile gets a short code (for example k7m2xq) used in links like https://stockrr.ai/r/k7m2xq.
+-- Referrals. Every profile gets a short code (for example k7m2xq) used in links like https://stockerup.com/r/k7m2xq.
 -- The app stores the code when someone opens the link, and records one referral after they sign up. Nobody can refer themselves, and each new account counts once.
 create or replace function public.gen_ref_code() returns text
 language plpgsql volatile as $$
@@ -217,7 +217,7 @@ drop policy if exists "update own" on public.profiles;
 create policy "update own" on public.profiles for update to authenticated
   using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
--- Column level grants: people can never change their Stockr ID, id or timestamps.
+-- Column level grants: people can never change their Stocker ID, id or timestamps.
 revoke all on public.profiles from anon, authenticated;
 grant select on public.profiles to authenticated;
 -- streak, best_streak, last_active and points are not listed: only the server can change them.

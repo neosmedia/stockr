@@ -1,4 +1,4 @@
--- Switch an EXISTING Stockr database to sequential Stockr IDs (000001, 000002, ...). Paste into the Supabase SQL Editor and run once.
+-- Switch an EXISTING Stocker database to sequential Stocker IDs (000001, 000002, ...). Paste into the Supabase SQL Editor and run once.
 -- New projects do not need this: schema.sql already does it.
 --
 -- WARNING: this renumbers every existing profile in sign-up order (oldest account becomes 000001).

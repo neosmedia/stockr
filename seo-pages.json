@@ -642,15 +642,15 @@
  "legal": {
   "terms": {
    "title": "Terms of Use",
-   "intro": "These terms cover your use of Stockr at stockrr.ai, an early prototype of a markets terminal and trading community. By creating an account or using Stockr you agree to them.",
+   "intro": "These terms cover your use of Stocker at stockerup.com, an early prototype of a markets terminal and trading community. By creating an account or using Stocker you agree to them.",
    "secs": [
     [
-     "Using Stockr",
+     "Using Stocker",
      "You must be at least 18 and able to enter a binding agreement. You are responsible for your account and for what you post. Keep your sign-in details to yourself."
     ],
     [
      "Not investment advice",
-     "Stockr, including the SI agent, shows information and tools. It is not investment, tax or legal advice and it is not a recommendation to buy or sell anything. Your decisions are yours. Past performance does not predict future results."
+     "Stocker, including the SI agent, shows information and tools. It is not investment, tax or legal advice and it is not a recommendation to buy or sell anything. Your decisions are yours. Past performance does not predict future results."
     ],
     [
      "Illustrative data",
@@ -658,7 +658,7 @@
     ],
     [
      "Paper trading and simulated results",
-     "Everything in the Simulated Money account, the Weekly Paper Trading Challenge, leagues, the leaderboard and copy trades is paper trading. Paper trading uses play money. No real orders are placed, no securities are bought or sold, no funds are held, and nothing you do there moves real money. Stockr is not a broker-dealer, exchange, investment adviser or bank. Simulated results have limits. They do not reflect real trading, liquidity, fees, taxes, slippage or the pressure of real money, and trades are filled at the price Stockr shows, which can be delayed, illustrative or wrong. Hypothetical and simulated performance does not predict or guarantee real results, and nobody should expect similar results with real money. Returns are measured on the starting $5,000 of play money and only closed trades count. Real-money trading is not available yet. If it launches it will need a separate agreement."
+     "Everything in the Simulated Money account, the Weekly Paper Trading Challenge, leagues, the leaderboard and copy trades is paper trading. Paper trading uses play money. No real orders are placed, no securities are bought or sold, no funds are held, and nothing you do there moves real money. Stocker is not a broker-dealer, exchange, investment adviser or bank. Simulated results have limits. They do not reflect real trading, liquidity, fees, taxes, slippage or the pressure of real money, and trades are filled at the price Stocker shows, which can be delayed, illustrative or wrong. Hypothetical and simulated performance does not predict or guarantee real results, and nobody should expect similar results with real money. Returns are measured on the starting $5,000 of play money and only closed trades count. Real-money trading is not available yet. If it launches it will need a separate agreement."
     ],
     [
      "Play money, gems and paper cash",
@@ -666,7 +666,7 @@
     ],
     [
      "Weekly challenge, AI agents and calls",
-     "The Weekly Paper Trading Challenge is an educational model-evaluation benchmark. The Stockr AI agents trade play money under fixed strategies so you can compare your own paper results. Their results are hypothetical and are not advice or recommendations. A call is a member's opinion about where a price may close. Crowd votes, odds and track records are not verified, are not predictions and are not offers to trade. Copying a trader in paper trading only mirrors their trades with play money, and it does not mean we vouch for that trader."
+     "The Weekly Paper Trading Challenge is an educational model-evaluation benchmark. The Stocker AI agents trade play money under fixed strategies so you can compare your own paper results. Their results are hypothetical and are not advice or recommendations. A call is a member's opinion about where a price may close. Crowd votes, odds and track records are not verified, are not predictions and are not offers to trade. Copying a trader in paper trading only mirrors their trades with play money, and it does not mean we vouch for that trader."
     ],
     [
      "Community and copy trades",
@@ -674,33 +674,33 @@
     ],
     [
      "Acceptable use",
-     "Do not use bots, scripts or scrapers against Stockr, create fake or duplicate accounts, post spam or misleading promotions, manipulate the leaderboard, the challenge, gems or referrals, harass others, or try to break or probe the service. We may limit, hide or remove accounts and content that break these rules."
+     "Do not use bots, scripts or scrapers against Stocker, create fake or duplicate accounts, post spam or misleading promotions, manipulate the leaderboard, the challenge, gems or referrals, harass others, or try to break or probe the service. We may limit, hide or remove accounts and content that break these rules."
     ],
     [
      "Advertising and promoted content",
-     "Companies can pay to be featured. Promoted content is labelled and is not a recommendation by Stockr. Advertisers are responsible for the accuracy of what they submit and for following the securities rules that apply to them. We can decline or remove any ad."
+     "Companies can pay to be featured. Promoted content is labelled and is not a recommendation by Stocker. Advertisers are responsible for the accuracy of what they submit and for following the securities rules that apply to them. We can decline or remove any ad."
     ],
     [
      "Premium and payments",
-     "Stockr Premium is billed through our payment provider, Stripe. Plans renew until cancelled and you can cancel any time. Prices and features may change with notice. Ad payments are one-time and refunded if the ad is not approved."
+     "Stocker Premium is billed through our payment provider, Stripe. Plans renew until cancelled and you can cancel any time. Prices and features may change with notice. Ad payments are one-time and refunded if the ad is not approved."
     ],
     [
      "Our content",
-     "Stockr, its design and software belong to us or our licensors. You keep what you post and give us permission to display it in the service."
+     "Stocker, its design and software belong to us or our licensors. You keep what you post and give us permission to display it in the service."
     ],
     [
      "No warranty and limits",
-     "Stockr is provided as is, without promises that it will be available, accurate or error-free. To the extent the law allows, we are not liable for losses from using it, including trading losses."
+     "Stocker is provided as is, without promises that it will be available, accurate or error-free. To the extent the law allows, we are not liable for losses from using it, including trading losses."
     ],
     [
      "Changes and contact",
-     "We may update these terms and will post the new date here. Questions: hello@stockrr.ai."
+     "We may update these terms and will post the new date here. Questions: hello@stockerup.com."
     ]
    ]
   },
   "privacy": {
    "title": "Privacy Policy",
-   "intro": "We keep this simple: we collect as little as we can to run Stockr at stockrr.ai, and we do not sell your data.",
+   "intro": "We keep this simple: we collect as little as we can to run Stocker at stockerup.com, and we do not sell your data.",
    "secs": [
     [
      "What we collect",
@@ -708,15 +708,15 @@
     ],
     [
      "How we use it",
-     "To sign you in, run your profile, watchlists, simulated account and leaderboard, send the one-time codes you request, keep the service safe from bots and spam, and improve Stockr."
+     "To sign you in, run your profile, watchlists, simulated account and leaderboard, send the one-time codes you request, keep the service safe from bots and spam, and improve Stocker."
     ],
     [
      "What other members see",
-     "Your username, display name, Stockr ID, league and public trading history are visible to other members. You control the rest in Settings under Privacy and social."
+     "Your username, display name, Stocker ID, league and public trading history are visible to other members. You control the rest in Settings under Privacy and social."
     ],
     [
      "Payments",
-     "Card payments are handled by Stripe. Card numbers go to Stripe and never reach Stockr. We keep only your plan and billing status."
+     "Card payments are handled by Stripe. Card numbers go to Stripe and never reach Stocker. We keep only your plan and billing status."
     ],
     [
      "Service providers",
@@ -724,7 +724,7 @@
     ],
     [
      "We do not sell your data",
-     "We do not sell your personal data and we do not use it for third-party advertising profiles. Ads on Stockr are placed by company, not by tracking you around the web."
+     "We do not sell your personal data and we do not use it for third-party advertising profiles. Ads on Stocker are placed by company, not by tracking you around the web."
     ],
     [
      "Cookies and storage",
@@ -732,7 +732,7 @@
     ],
     [
      "Your choices",
-     "You can edit your profile any time, and ask us to export or delete your account and data by emailing privacy@stockrr.ai."
+     "You can edit your profile any time, and ask us to export or delete your account and data by emailing privacy@stockerup.com."
     ],
     [
      "Security",
@@ -740,7 +740,7 @@
     ],
     [
      "Changes and contact",
-     "We may update this policy and will post the new date here. Questions: privacy@stockrr.ai."
+     "We may update this policy and will post the new date here. Questions: privacy@stockerup.com."
     ]
    ]
   }

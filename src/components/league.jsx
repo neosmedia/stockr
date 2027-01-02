@@ -8,7 +8,8 @@ function leagueFor(u,self,simRet){const base=leagueOf(self?simRet:u.ret);return 
 function streakFor(u,self){if(self)return AUTH.live?{n:u.streak||0,best:u.best||0}:{n:12,best:31};const r=mulberry((u.rank||1)*13);const n=Math.round(4+r()*60);return {n,best:n+Math.round(r()*40)}}
 // League icons: each league has its own shape (leaf, shield with 1 chevron, shield with 2 chevrons, shield with a star, hexagon, gem) so they read without colour. Tinted fill in the league colour.
 const LG_SHIELD='M12 2.5 L19.5 5.5 V11.5 C19.5 16.5 16.2 20 12 21.5 C7.8 20 4.5 16.5 4.5 11.5 V5.5 Z';
-function LeagueBadge({i,s=40,tile}){const l=LEAGUES[i],c=l.col,k=l.k,tint={fill:c,fillOpacity:.16,stroke:c,strokeWidth:1.7,strokeLinejoin:'round',strokeLinecap:'round'},ln={fill:'none',stroke:c,strokeWidth:1.7,strokeLinejoin:'round',strokeLinecap:'round'};
+const LeagueBadge=React.memo(LeagueBadgeBase);
+function LeagueBadgeBase({i,s=40,tile}){const l=LEAGUES[i],c=l.col,k=l.k,tint={fill:c,fillOpacity:.16,stroke:c,strokeWidth:1.7,strokeLinejoin:'round',strokeLinecap:'round'},ln={fill:'none',stroke:c,strokeWidth:1.7,strokeLinejoin:'round',strokeLinecap:'round'};
   const g=<svg aria-hidden="true" width={s} height={s} viewBox="0 0 24 24" style={{flex:'none',display:'inline-block'}}>
     {k==='green'&&<path d="M4 20 C4 11 11 4.5 20 4 L18.4 13 H14.5 V16.1 C11.5 17.9 8.6 17.4 6.2 17.3 V20 Z" {...tint} fillOpacity=".55"/>}
     {(k==='bronze'||k==='silver'||k==='gold')&&<path d={LG_SHIELD} {...tint}/>}
@@ -29,4 +30,4 @@ function applyTrades(h0,rows){const h={...h0};const out=rows.map(r=>{if(r.err)re
     if(r.qty>x.sh+1e-9)return {...r,err:'Sells '+r.qty+' but only '+x.sh+' held'};
     const left=x.sh-r.qty;if(left<=1e-9)delete h[r.sym];else h[r.sym]={...x,sh:left};return {...r,ok:true}});
   return {h,rows:out}}
-export {LG_SHIELD, LeagueBadge, STREAK_COL, StreakFlame, applyTrades, leagueFor, streakBonus, streakFor};
+export {LG_SHIELD, LeagueBadge, LeagueBadgeBase, STREAK_COL, StreakFlame, applyTrades, leagueFor, streakBonus, streakFor};

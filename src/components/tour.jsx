@@ -4,8 +4,8 @@ import {useS} from '../lib/context';
 // Optional mini tour. Pops over the real screen, ringing each spot with a pulsing dot. Offered once after sign-up; also reachable from the agent ("show me around") and the command bar (TOUR).
 const TOUR_KEY='stockr_tour';
 const TOUR_STEPS=[
- {t:'Welcome to Stockr',b:'A one minute tour of where things are. Use the buttons or the arrow keys, and skip any time.'},
- {sel:'[data-tour=composer]',page:'home',t:'Ask Stockr Intelligence',b:'Type a question or @mention a company. It researches, compares and draws tables and charts. Try: Compare @NVDA and @AMD.'},
+ {t:'Welcome to Stocker',b:'A one minute tour of where things are. Use the buttons or the arrow keys, and skip any time.'},
+ {sel:'[data-tour=composer]',page:'home',t:'Ask Stocker Intelligence',b:'Type a question or @mention a company. It researches, compares and draws tables and charts. Try: Compare @NVDA and @AMD.'},
  {sel:'[data-tour=nav-markets]',t:'Markets',b:'Every exchange in one place. Browse stocks and IPOs, open a company, and buy or sell from its page.'},
  {sel:'[data-tour=search]',t:'Search and commands',b:'Find any company or trader. Type a code such as NVDA GP for a chart or PORT for your portfolio.'},
  {sel:'[data-tour=nav-portfolio]',page:'portfolio',t:'Your $5,000 play money account',b:'Practice with no risk. Closed trades set your league. A red dot means something is ready to claim.'},

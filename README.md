@@ -1,6 +1,6 @@
-# Stockr (web app prototype)
+# Stocker (web app prototype)
 
-Clickable prototype of Stockr: a 24-hour, all-markets trading terminal with an agent-first interface. Think Bloomberg Terminal crossed with Google Finance and a Claude-style chat. Domain: stockrr.ai (TBD).
+Clickable prototype of Stocker: a 24-hour, all-markets trading terminal with an agent-first interface. Think Bloomberg Terminal crossed with Google Finance and a Claude-style chat. Domain: stockerup.com (TBD).
 
 This folder is the Vite + React version. The same prototype also ships as a single file, `../index.html`, which needs no install.
 
@@ -26,7 +26,7 @@ With no environment variables the app runs in **demo mode**: sign-in, payments, 
 
 ## What is in it
 
-- **Onboarding:** SSO (Google, Apple), email magic link, a profile with a unique, sequential Stockr ID (SID) and live handle check, markets of interest, and the first agent workflows.
+- **Onboarding:** SSO (Google, Apple), email magic link, a profile with a unique, sequential Stocker ID (SID) and live handle check, markets of interest, and the first agent workflows.
 - **Home:** Dashboard and Chat views. Chat is a full-screen agent with suggestions and an `@` mention picker for companies, people, files and reports.
 - **Markets:** exchange filters, recent IPOs, startups, ETFs, and a buy and sell ticket with a Review then Confirm step.
 - **Terminal:** company page with price chart, compare two companies on one chart, financials, balance sheet, earnings, leadership, analyst targets and forecasts. ETFs and companies loaded on demand show a shorter page (Overview, Orders, News).
@@ -62,7 +62,7 @@ Gems buy paper-trading cash (play money, never real money). The shop is a small 
 
 ### Feature flags
 
-Every rewards feature can be switched off: `paper_money`, `weekly_reload`, `leagues`, `streaks`, `league_webhooks` and `real_funds` (off by default). A flag that is off hides its screens completely and stops its awards, but keeps stored counts. Gems have no flag: the gem count always shows, number first and then the pink gem.
+Every rewards feature can be switched off: `paper_money`, `weekly_reload`, `leagues`, `streaks`, `league_webhooks` and `real_funds` (off by default). A flag that is off hides its screens completely and stops its awards, but keeps stored counts. Gems have no flag: the gem count always shows, number first and then the blue gem.
 
 - In production the flags live in the database (`feature_flags`, with per-user overrides in `user_flags`) and the app reads them with `my_flags()`. See `SETUP-FLAGS.md`.
 - In the prototype they start from `FLAG_DEFAULTS` in `src/App.jsx`. Settings, Trading lets you flip each one to preview the result.
@@ -146,10 +146,10 @@ Run once each: `schema.sql`, `sequential-sid.sql`, `profile-url.sql`, `avatar.sq
 
 ## Design system
 
-- Based on Uber's Base Web: black and white, 16px cards, pill buttons, soft shadows, tinted tiles, and a Base colour palette (blue, green, yellow, orange, red, purple, fuchsia in light, mid and dark).
+- Based on Uber's Base Web: black and white, 16px cards, pill buttons, soft shadows, tinted tiles, and a Base colour palette (blue, green, yellow, orange, red, purple, gem blue in light, mid and dark).
 - All colours are CSS variables in `tokens.css`. Light is the default and dark follows the system, or the theme switch.
 - Type: DM Sans for UI and Roboto Mono for every number in tables, cards, forms, counts and badges. Only jumbo hero numbers stay in DM Sans. The wordmark is DM Sans Light.
-- Gems use a pink gem icon (fuchsia hue), always written as the number then the icon. Premium is a gold-foil crown, never a diamond. Streaks use an orange flame. Notifications are small red dots.
+- Gems use a blue gem icon, always written as the number then the icon. Premium is a gold-foil crown, never a diamond. Streaks use an orange flame. Notifications are small red dots.
 - Category color uses one tinted-tile recipe (deep tint, lighter outline, mid fill) that works in light and dark. The rules and patterns are in `DESIGN.md`.
 - **Accessibility:** colour pairs were checked against WCAG 2.1 AA. Settings adds a colour-blind safe palette, text size, high contrast and reduce motion. Motion respects `prefers-reduced-motion`.
 
@@ -190,4 +190,4 @@ Before merging a UI change, use the checklist in `DESIGN.md`. Adding a real test
 ## Related files
 
 - `../index.html`: single-file version of the prototype.
-- Design boards: the Stockr design artboards in Claude (Home, Terminal, Markets, Hub, Profile, Public profile, Settings, Design system and more).
+- Design boards: the Stocker design artboards in Claude (Home, Terminal, Markets, Hub, Profile, Public profile, Settings, Design system and more).

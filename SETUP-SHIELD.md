@@ -1,4 +1,4 @@
-# Stockr Shield: anti-bot and anti-spam
+# Stocker Shield: anti-bot and anti-spam
 
 The prototype ships a **placeholder** layer (`src/components/shield.jsx`). It makes the UX real but is not security: a script can skip anything that runs in the browser. Before launch, enforce the same rules on the server.
 

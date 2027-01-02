@@ -4,7 +4,7 @@ import {test,expect} from '@playwright/test';
 test('app loads with no console errors',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/');
-  await expect(page.locator('body')).toContainText(/Stockr/i);
+  await expect(page.locator('body')).toContainText(/Stocker/i);
   expect(errors).toEqual([]);
 });
 

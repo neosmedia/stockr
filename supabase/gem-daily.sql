@@ -1,4 +1,4 @@
--- Stockr daily gem wheel: spin once every 24 hours (rolling clock) for 1 to 10 gems, then claim them.
+-- Stocker daily gem wheel: spin once every 24 hours (rolling clock) for 1 to 10 gems, then claim them.
 -- The server picks the result, so the wheel cannot be gamed from the browser. Spin power only changes how the wheel animates.
 -- Run after gem-shop.sql. Safe to re-run. Do not re-run gem-shop.sql afterwards without re-running this file.
 alter table public.profiles add column if not exists last_gem_claim_at timestamptz;

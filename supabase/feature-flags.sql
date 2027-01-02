@@ -1,4 +1,4 @@
--- Stockr feature flags, gems, weekly reload and league webhooks.
+-- Stocker feature flags, gems, weekly reload and league webhooks.
 -- Run once in the Supabase SQL editor, AFTER schema.sql, challenge.sql and league-streak-boost.sql. Safe to run again.
 -- Everything is server-side: the app only reads flags and calls the functions below. Clients can never write a balance, a flag or a gem count.
 

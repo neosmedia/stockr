@@ -28,13 +28,16 @@ function useSocial({me,toast,posts,setPosts}){
   const isId=id=>/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(id));   // demo posts have short ids and stay local
   const like=id=>{const on=!liked[id];setLiked(l=>({...l,[id]:on}));if(AUTH.live&&isId(id))AUTH.callRpc('set_like',{p_post:id,p_on:on})};
   const vote=(id,dir)=>{const p=posts.find(x=>x.id===id);setVotes(v=>({...v,[id]:v[id]===dir?null:dir}));if(AUTH.live&&isId(id))AUTH.callRpc('set_vote',{p_post:id,p_dir:votes[id]===dir?null:dir});if(p&&votes[id]!==dir)toast('Voted '+(dir==='up'?'Up':'Down')+' on @'+p.call.sym)};
-  const repost=id=>{const on=!reposted[id];setReposted(r=>({...r,[id]:on}));toast(on?'Reposted to your followers':'Repost removed')};
-  const addComment=(id,x)=>{if(!x.trim())return;setComments(c=>({...c,[id]:[...(c[id]||[]),{u:me.handle,x:x.trim(),h:0}]}));setPosts(ps=>ps.map(p=>p.id===id?{...p,c:p.c+1}:p))};
+  const repost=id=>{const on=!reposted[id];setReposted(r=>({...r,[id]:on}));toast(on?'Reposted to your followers':'Repost removed');if(AUTH.live&&isId(id))AUTH.callRpc('set_repost',{p_post:id,p_on:on}).then(r=>{if(!r.ok){setReposted(x=>({...x,[id]:!on}));toast('Could not save the repost. Try again.')}})};
+  const addComment=(id,x)=>{const t=x.trim();if(!t)return;const mine={u:me.handle,x:t,h:0};setComments(c=>({...c,[id]:[...(c[id]||[]),mine]}));setPosts(ps=>ps.map(p=>p.id===id?{...p,c:p.c+1}:p));
+    if(AUTH.live&&isId(id))AUTH.callRpc('add_reply',{p_post:id,p_body:t}).then(r=>{if(!r.ok){setComments(c=>({...c,[id]:(c[id]||[]).filter(y=>y!==mine)}));setPosts(ps=>ps.map(p=>p.id===id?{...p,c:Math.max(0,p.c-1)}:p));toast(r.error||'Could not post the reply. Try again.')}})};
+  // Loads the saved replies for one post (real posts only). Keeps any reply still being sent.
+  const loadComments=id=>{if(!AUTH.live||!isId(id))return;AUTH.callRpc('post_replies',{p_post:id}).then(r=>{if(!r.ok||!Array.isArray(r.data))return;const rows=r.data.map(y=>({u:y.handle,x:y.body,h:Math.max(0,Math.round((Date.now()-new Date(y.created_at).getTime())/36e5))}));setComments(c=>({...c,[id]:rows}))})};
   // Demo only: a few seconds after you post, someone reacts so the loop is visible. Real reactions come from the database.
   const engage=(kind)=>{if(AUTH.live)return;setTimeout(()=>push('like','@'+USERS[3].handle+' liked your '+(kind==='call'?'call':'post')),3500);setTimeout(()=>push(kind==='call'?'call':'comment',kind==='call'?'@'+USERS[5].handle+' voted on your call':'@'+USERS[9].handle+' replied to your post'),8000)};
   const readNotifs=()=>setNotifs(n=>n.map(x=>({...x,read:true})));
-  const hydrate=(l,v)=>{setLiked(l);setVotes(v)};
-  return {hydrate,liked,votes,reposted,comments,notifs,like,vote,repost,addComment,engage,readNotifs,pushNotif:push};
+  const hydrate=(l,v,rp)=>{setLiked(l);setVotes(v);if(rp)setReposted(rp)};
+  return {hydrate,loadComments,liked,votes,reposted,comments,notifs,like,vote,repost,addComment,engage,readNotifs,pushNotif:push};
 }
 
 function FollowBtn({h}){const S=useS();const on=S.following.includes(h);return <button className={'btn xs '+(on?'out':'pri')} aria-pressed={on} onClick={e=>{e.stopPropagation();S.toggleFollow(h)}}>{on?<><Icon n="check" s={12} sw={3}/>Following</>:<><Icon n="plus" s={12} sw={3}/>Follow</>}</button>}
@@ -63,7 +66,7 @@ function CallBlock({p}){const S=useS();const {call:c}=p;const co=COMP[c.sym];con
     <div className="crowd" role="img" aria-label={pc+' percent of voters expect up'}><div className="cbar"><i style={{width:pc+'%'}}/></div><div className="row" style={{justifyContent:'space-between',fontSize:12}}><span className="pos"><b className="num">{pc}%</b> expect up</span><span className="muted num">{(a+b).toLocaleString()} votes</span><span className="neg"><b className="num">{100-pc}%</b> expect down</span></div></div>
     <div className="row" style={{gap:8}}>{own?<span className="muted" style={{fontSize:13}}>Your call</span>:<><button className={'btn sm '+(mine==='up'?'pri':'out')} aria-pressed={mine==='up'} onClick={()=>S.vote(p.id,'up')}><Icon n="up" s={14} sw={3}/>Up</button><button className={'btn sm '+(mine==='down'?'pri':'out')} aria-pressed={mine==='down'} onClick={()=>S.vote(p.id,'down')}><Icon n="down" s={14} sw={3}/>Down</button></>}<span className="sp"/><button className="btn sm out" onClick={()=>S.openTrade(c.sym,c.dir==='up'?'buy':'sell')}>{c.dir==='up'?'Buy':'Sell'} {c.sym}</button></div></div>}
 
-function PostCard({p}){const S=useS();const {me,liked,reposted,comments}=S;const u=UMAP[p.u]||me;const self=p.u===me.handle;const [open,setOpen]=useState(false);const [reply,setReply]=useState('');const cs=comments[p.id]||[];const tr=p.call&&!self?trackFor(u):null;
+function PostCard({p}){const S=useS();const {me,liked,reposted,comments}=S;const u=UMAP[p.u]||me;const self=p.u===me.handle;const [open,setOpen]=useState(false);const [reply,setReply]=useState('');const cs=comments[p.id]||[];useEffect(()=>{if(open)S.loadComments(p.id)},[open]);const tr=p.call&&!self?trackFor(u):null;
   const lgi=self?leagueFor(me,true,S.simRet):leagueFor(u,false);
   return <div className="card col" style={{gap:10}}>
     <div className="row wrap" style={{gap:10}}><button onClick={()=>S.openProfile(u.handle)} aria-label={'Open @'+u.handle}><Avatar u={u} s={40}/></button>
@@ -75,7 +78,7 @@ function PostCard({p}){const S=useS();const {me,liked,reposted,comments}=S;const
       <button className={'row like'+(liked[p.id]?' on':'')} aria-pressed={!!liked[p.id]} aria-label="Like" onClick={()=>S.like(p.id)}><Icon n="heart" s={16} fill={liked[p.id]?'currentColor':'none'}/>{p.l+(liked[p.id]?1:0)}</button>
       <button className="row" aria-expanded={open} aria-label="Replies" onClick={()=>setOpen(!open)}><Icon n="msg" s={16}/>{p.c}</button>
       <button className={'row'+(reposted[p.id]?' on':'')} style={reposted[p.id]?{color:'var(--fg)',fontWeight:600}:null} aria-pressed={!!reposted[p.id]} aria-label="Repost" onClick={()=>S.repost(p.id)}><Icon n="refresh" s={16}/>{(p.rp||0)+(reposted[p.id]?1:0)}</button>
-      <span className="sp"/><ShareMenu path={'/p/'+p.id} text={(u.name||'@'+u.handle)+' on Stockr: '+p.x.replace(/@/g,'').slice(0,110)} cardHandle={self?undefined:u.handle}/></div>
+      <span className="sp"/><ShareMenu path={'/p/'+p.id} text={(u.name||'@'+u.handle)+' on Stocker: '+p.x.replace(/@/g,'').slice(0,110)} cardHandle={self?undefined:u.handle}/></div>
     {open&&<div className="col" style={{gap:8,borderTop:'1px solid var(--line)',paddingTop:10}}>{cs.map((c,i)=>{const cu=UMAP[c.u]||me;return <div key={i} className="row" style={{alignItems:'flex-start',gap:8}}><Avatar u={cu} s={26}/><div><b style={{fontSize:13}}>@{cu.handle}</b> <span className="muted" style={{fontSize:12}}>{fmtAge(c.h)}</span><div style={{fontSize:14,lineHeight:1.5}}><Inline text={c.x}/></div></div></div>})}
       <form className="row" onSubmit={e=>{e.preventDefault();S.addComment(p.id,reply);setReply('')}}><input className="in" aria-label="Write a reply" placeholder="Reply. Mention companies with @" value={reply} onChange={e=>setReply(e.target.value)}/><button className="btn sm pri" disabled={!reply.trim()}>Reply</button></form></div>}
   </div>}

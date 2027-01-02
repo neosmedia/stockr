@@ -3,7 +3,7 @@
 Flow: app -> `create-checkout-session` (Edge Function) -> Stripe Checkout -> `stripe-webhook` -> `subscriptions` table -> app reads it.
 The browser never holds a Stripe secret key. Premium is granted only by the webhook, so users cannot edit their way to it.
 
-1. Stripe Dashboard (test mode): create product "Stockr Premium" with two recurring prices (monthly $9.95, annual $99.50) and a one-time price "Advertise" ($19.95). Copy both `price_...` ids.
+1. Stripe Dashboard (test mode): create product "Stocker Premium" with two recurring prices (monthly $9.95, annual $99.50) and a one-time price "Advertise" ($19.95). Copy both `price_...` ids.
    Turn on the Customer Portal (Settings, Billing, Customer portal).
 2. Run the new "Billing" block at the bottom of `supabase/schema.sql`.
 3. Set secrets (never commit): 

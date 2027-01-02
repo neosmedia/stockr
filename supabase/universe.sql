@@ -1,4 +1,4 @@
--- Stockr universe: every ticker the app can open, searched from the database instead of bundled in the code.
+-- Stocker universe: every ticker the app can open, searched from the database instead of bundled in the code.
 -- Run once in the Supabase SQL editor. Safe to run again.
 create extension if not exists pg_trgm with schema extensions;
 

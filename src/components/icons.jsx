@@ -1,7 +1,7 @@
 import React,{useState} from 'react';
 import {AVC} from '../data/data';
 import {QSTAT} from '../lib/quotes';
-// Icon set (stroke icons by name), avatars and the Stockr loader. Each mark is defined once and reused.
+// Icon set (stroke icons by name), avatars and the Stocker loader. Each mark is defined once and reused.
 const P={
 shield:'M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6z',card:'M3 6h18v12H3zM3 10h18M7 15h4',mail:'M3 5h18v14H3zM3 7l9 6 9-6',keyboard:'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10',key:'M14 8a4 4 0 1 1 1.2 2.8L11 15v2H9v2H6v-2.5l6.2-6.2A4 4 0 0 1 14 8z',phone:'M7 3h10v18H7zM11 18h2',
 home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',trend:'M3 17l6-6 4 4 8-8M15 7h6v6',terminal:'M4 17l6-6-6-6M12 19h8',
@@ -30,7 +30,7 @@ const Ago=()=>{const [m,setM]=React.useState(5);const [,r]=React.useState(0);Rea
   if(QSTAT.mode==='live'&&QSTAT.at){const sec=Math.max(0,Math.round((Date.now()-QSTAT.at)/1000));return <span>{sec<45?'seconds':Math.round(sec/60)+' min'} ago (live)</span>}
   if(QSTAT.mode==='snapshot')return <span>{QSTAT.asof||'the last snapshot'} (snapshot)</span>;
   return <span>{m} mins ago</span>};
-const Wordmark=({size=28,inv,short})=><span className="wm" style={{fontSize:size,color:inv?'#fff':'var(--fg)'}} role="img" aria-label="Stockrr">{short?'S':<>Stockr<span className="r2">r</span></>}</span>;
+const Wordmark=({size=28,inv,short})=><span className="wm" style={{fontSize:size,color:inv?'#fff':'var(--fg)'}} role="img" aria-label="Stocker">{short?'S':'Stocker'}</span>;
 const CoLogo=({c,cls=''})=><span className={'logo alt '+cls}>{c.sym.replace(/[0-9]/g,'').slice(0,2)||c.sym.slice(0,2)}</span>;
 const Avatar=({u,s=36})=>{const [bad,setBad]=useState(false);const ph=u.photo&&!bad&&/^https:\/\//.test(u.photo)?u.photo:null;   // profile photo (from Google sign-in), falling back to initials
   return <span className="av" style={{width:s,height:s,fontSize:s*.38,background:AVC[(u.hue||0)%AVC.length],overflow:'hidden'}}>{ph?<img src={ph} alt="" width={s} height={s} referrerPolicy="no-referrer" onError={()=>setBad(true)} style={{width:'100%',height:'100%',objectFit:'cover',display:'block'}}/>:(u.name||u.handle||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()}</span>};

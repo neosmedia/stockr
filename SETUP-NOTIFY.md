@@ -1,6 +1,6 @@
 # Daily summary email
 
-Every day Stockr emails you the new signups and advertising requests from the last 24 hours.
+Every day Stocker emails you the new signups and advertising requests from the last 24 hours.
 
 1. **Resend.** Create a free account at resend.com, then API Keys, Create. Copy the key. Until you verify a domain, Resend only delivers to the email you signed up with, so use that address as `NOTIFY_EMAIL`.
 2. **Secrets.** From the repo folder (Supabase CLI installed and linked):

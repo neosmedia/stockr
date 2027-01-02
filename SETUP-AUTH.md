@@ -1,4 +1,4 @@
-# Stockr: real accounts with Supabase
+# Stocker: real accounts with Supabase
 
 Without keys the app runs as the original demo (demo code 123456, nothing is stored).
 With keys, sign-up, login and profiles are real and stored in your Supabase project.
@@ -10,10 +10,10 @@ With keys, sign-up, login and profiles are real and stored in your Supabase proj
 ## 2. Email one-time codes
 1. Authentication, Providers, Email: enable it. Turn **Confirm email** on.
 2. Authentication, Email Templates, **Magic Link**: replace the body so it shows the code, for example
-   `<h2>Your Stockr code</h2><p>{{ .Token }}</p><p>It expires in 10 minutes.</p>`
+   `<h2>Your Stocker code</h2><p>{{ .Token }}</p><p>It expires in 10 minutes.</p>`
    (Use `{{ .Token }}`, not `{{ .ConfirmationURL }}`.) Do the same for **Confirm signup**.
 3. Authentication, Providers, Email: keep **OTP length = 6** and expiry 600 seconds.
-4. The built-in mailer is limited to a few emails per hour. Before real users, Authentication, SMTP: add a sender such as Resend with your stockrr.ai domain.
+4. The built-in mailer is limited to a few emails per hour. Before real users, Authentication, SMTP: add a sender such as Resend with your stockerup.com domain.
 
 ## 3. Google sign-in
 1. Google Cloud Console, APIs and Services, Credentials, Create OAuth client ID (Web). Authorised redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`.
@@ -36,16 +36,16 @@ Vercel: Project Settings, Environment Variables, add `VITE_SUPABASE_URL` and `VI
 
 ## Magic link (optional, works alongside the code)
 The app sends `emailRedirectTo` (your site's address), so a link in the email brings the person back signed in. To offer both, put the code and the link in the same template:
-`<h2>Your Stockr code</h2><p>{{ .Token }}</p><p>Or <a href="{{ .ConfirmationURL }}">sign in with one tap</a>.</p>`
+`<h2>Your Stocker code</h2><p>{{ .Token }}</p><p>Or <a href="{{ .ConfirmationURL }}">sign in with one tap</a>.</p>`
 In Supabase, Authentication, URL Configuration: set Site URL to your Vercel address and add it (and `http://localhost:5173`) to Redirect URLs. Without that, the link is refused.
 
 ## MVP: link-only sign-in (current behavior with keys set)
 With Supabase keys present the app shows "Check your email" and no code box. Use this in Magic Link and Confirm signup templates:
-`<h2>Sign in to Stockr</h2><p><a href="{{ .ConfirmationURL }}">Tap here to sign in</a></p><p>If you did not ask for this, ignore this email.</p>`
+`<h2>Sign in to Stocker</h2><p><a href="{{ .ConfirmationURL }}">Tap here to sign in</a></p><p>If you did not ask for this, ignore this email.</p>`
 The link must go to your Vercel address, so Site URL and Redirect URLs (above) must be set. When the link is opened in the same browser, the waiting page continues on its own. Without keys (the prototype), the code screen with 123456 still works, and "Screens > 1d Check your email" shows the link screen.
 
-## Stockr IDs (sequential)
-Stockr IDs count up in sign-up order: 000001, 000002 ... 999999, then 1000000 and up (7 digits), and so on. The number is handed out by the database when the account is created, so nobody can pick or change theirs.
+## Stocker IDs (sequential)
+Stocker IDs count up in sign-up order: 000001, 000002 ... 999999, then 1000000 and up (7 digits), and so on. The number is handed out by the database when the account is created, so nobody can pick or change theirs.
 - **New project:** `supabase/schema.sql` already does this.
 - **Project you already ran the old schema on:** run `supabase/sequential-sid.sql` once in the SQL Editor. It renumbers existing profiles by sign-up time (the oldest becomes 000001). Read the warning at the top of that file first.
 - A number can be skipped if a sign-up fails part-way, but a number is never given out twice.

@@ -30,7 +30,7 @@ const MAX = 60
 type Q = { p: number; c: number; t: number }
 const cache = new Map<string, { at: number; q: Q | null }>()
 
-// Stockr writes BRK.B; Finnhub also uses BRK.B. Add a map here if a provider spells a ticker differently.
+// Stocker writes BRK.B; Finnhub also uses BRK.B. Add a map here if a provider spells a ticker differently.
 const alias: Record<string, string> = {}
 
 async function fetchOne(sym: string): Promise<Q | null> {

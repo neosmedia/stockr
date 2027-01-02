@@ -1,4 +1,4 @@
--- Stockr contact form (About > Contact page). Open to visitors who are not signed in.
+-- Stocker contact form (About > Contact page). Open to visitors who are not signed in.
 -- Safe to run again. Messages are read in the daily summary email or the Supabase dashboard (Table editor > contact_messages).
 create table if not exists public.contact_messages (
   id         uuid primary key default gen_random_uuid(),

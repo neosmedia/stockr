@@ -1,4 +1,4 @@
--- Stockr feedback inbox. People send feedback from the account menu.
+-- Stocker feedback inbox. People send feedback from the account menu.
 -- Safe to run again. Read messages in the Supabase dashboard (Table editor > feedback).
 create table if not exists public.feedback (
   id         uuid primary key default gen_random_uuid(),

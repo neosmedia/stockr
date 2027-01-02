@@ -538,7 +538,7 @@ const USERS=HANDLES.slice(0,100).concat([]).length?(()=>{const out=[];for(let i=
   [3,'Nina','nina_nav'],[11,'Omar','omar_orbit'],[23,'Priya','priya_pips'],[48,'Leo','leo_ledger'],[66,'Zara','zara_zen']];   // 20 named demo profiles in total
  NAMED.forEach(([k,n,h],j)=>{USERS[k].handle=h;USERS[k].name=n+' '+String.fromCharCode(65+(j*5)%26)+'.';USERS[k].pub=true});
  // Tyler is the demo poster child: Iridium league, founder, power trader, a long record of strong trades (see historyFor)
- {const ty=USERS[6];ty.name='Tyler L.';ty.win=93;ty.risk=6;ty.founder=true;ty.power=true;ty.prem=true;ty.fol=31840;ty.cop=6420;ty.aum=5200000;ty.tpm=96;ty.bio='Momentum and AI infrastructure. Poster child for copy trading on Stockr.'}
+ {const ty=USERS[6];ty.name='Tyler L.';ty.win=93;ty.risk=6;ty.founder=true;ty.power=true;ty.prem=true;ty.fol=31840;ty.cop=6420;ty.aum=5200000;ty.tpm=96;ty.bio='Momentum and AI infrastructure. Poster child for copy trading on Stocker.'}
  // Gems: 10 for each league level-up. Demo traders hold 10 per league they reached (some peaked a league higher before slipping back). Ties on return are broken by gems.
  // League index from a return. Mirrors LEAGUES (helpers) and sim_league() in SQL: 2, 11, 26, 41, 61. Kept local because helpers loads after this data file.
  const lgi=r=>[2,11,26,41,61].filter(m=>r>=m).length;
@@ -554,8 +554,8 @@ const rankFor=(ret,gems,tie=true)=>1+USERS.filter(x=>x.ret>ret||(tie&&x.ret===re
 const AVC=['#000','#276ef1','#077f45','#7356bf','#e11900','#c26a00','#1f6a7a','#4b4b4b'];
 const NEWS=[
 {h:'Nasdaq leads Wall Street higher as chip stocks rebound',s:'Markets Desk',t:'3h',c:['NVDA','PLTR']},
-{h:'Anthropic joins the Nasdaq-100 after a record post-IPO run',s:'Stockr Wire',t:'5h',c:['ANT']},
-{h:'SpaceX shares edge up 0.63% in a quiet session',s:'Stockr Wire',t:'8h',c:['SPCX']},
+{h:'Anthropic joins the Nasdaq-100 after a record post-IPO run',s:'Stocker Wire',t:'5h',c:['ANT']},
+{h:'SpaceX shares edge up 0.63% in a quiet session',s:'Stocker Wire',t:'8h',c:['SPCX']},
 {h:'Analysts keep Buy ratings on SpaceX into year-end',s:'Markets Desk',t:'12h',c:['SPCX']}];
 const POSTS=[
 {id:'p1',u:USERS[3].handle,h:.6,x:'Adding to @NVDA after the rebound. Watching how @ANT trades into the Nasdaq-100 inclusion this week.',l:214,c:31,rp:18},

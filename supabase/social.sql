@@ -1,4 +1,4 @@
--- Stockr networking layer: follows, posts, calls (predictions with crowd odds), likes, replies, votes, notifications.
+-- Stocker networking layer: follows, posts, calls (predictions with crowd odds), likes, replies, votes, notifications.
 -- Run after schema.sql. Safe to re-run. Assumes public.profiles(id uuid primary key, handle text).
 -- All writes go through the signed-in user's own id (RLS). Counts are computed by views so they cannot be forged from the browser.
 

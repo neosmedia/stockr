@@ -1,4 +1,4 @@
--- Stockr gem shop: one free gem a day, and 10 gems buy $5,000 of paper cash held as a voucher you can add to your balance any time.
+-- Stocker gem shop: one free gem a day, and 10 gems buy $5,000 of paper cash held as a voucher you can add to your balance any time.
 -- Run after feature-flags.sql (needs profiles.gems and profiles.sim_cash). Safe to re-run.
 -- The browser cannot edit gems, vouchers or cash directly (they are not in the profiles update grant). Every change goes through these functions.
 

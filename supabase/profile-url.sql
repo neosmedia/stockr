@@ -1,6 +1,6 @@
 -- Run once in the Supabase SQL editor on an existing project. Adds profile_path (for example /u/tyler_ltd) and the public_profile function behind the public /u/username page.
 
--- Public profile address, kept in step with the username automatically (a generated column nobody can edit). Join it to your site address: https://stockrr.ai + profile_path.
+-- Public profile address, kept in step with the username automatically (a generated column nobody can edit). Join it to your site address: https://stockerup.com + profile_path.
 alter table public.profiles add column if not exists profile_path text generated always as (case when handle is null then null else '/u/' || lower(handle) end) stored;
 
 -- Public profile card for the /u/username page. Visitors who are not signed in can call this; it returns only the fields a person chose to make public (nothing when their profile is private).

@@ -1,4 +1,4 @@
--- Stockr simulated account in the database. Run after feature-flags.sql. Safe to re-run.
+-- Stocker simulated account in the database. Run after feature-flags.sql. Safe to re-run.
 -- Fixes six gaps: (1) trades are saved, (2) the account loads on sign-in (my_sim), (3) prices are checked against a server quote cache,
 -- (4) copy allocations are saved, (5) stopping a copy returns the money, (6) orders are rate limited on the server.
 -- Browsers can never write cash, positions or fills directly. Everything goes through the functions below.

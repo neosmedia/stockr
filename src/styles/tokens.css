@@ -1,4 +1,4 @@
-/* Stockr design tokens, based on Uber Base Web: black and white, 8px radius, pill buttons.
+/* Stocker design tokens, based on Uber Base Web: black and white, 8px radius, pill buttons.
    Light is the default. Dark follows the system unless data-theme is set. */
 :root{--bg:var(--mono100);--bg2:var(--mono200);--bg3:var(--mono300);--line:#E6E6E6;--line2:#D8D8D8;--fg:var(--mono1000);--fg2:var(--mono900);--fg3:var(--mono800);
 --pos:var(--green-t);--neg:var(--red-t);--posbg:var(--green-bg);--negbg:var(--red-bg);--info:var(--blue-t);--infobg:var(--blue-bg);--warn:var(--yellow);

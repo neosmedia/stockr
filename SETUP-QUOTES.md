@@ -1,6 +1,6 @@
 # Live quotes
 
-Stockr shows prices from three sources, best first:
+Stocker shows prices from three sources, best first:
 
 1. **Live**: the `quotes` Supabase edge function calls Finnhub with a server-side key. The app polls it every 20 seconds for the open company, your watchlist and favourites, then the largest US names (40 symbols at most). The footer reads "Live US quotes, updated hh:mm:ss".
 2. **Snapshot**: `public/quotes-snapshot.json`, written by `scripts/quotes-snapshot.mjs`. Loaded once on start. The footer reads "Prices from snapshot of <date>".

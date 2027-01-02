@@ -21,10 +21,10 @@ Deno.serve(async (req) => {
   const done = (users ?? []).filter(u => u.onboarded).length
   const rows = (users ?? []).map(u => `<tr><td>${esc(u.name || '(no name yet)')}</td><td>${u.handle ? '@' + esc(u.handle) : '-'}</td><td>${esc(u.sid)}</td><td>${u.onboarded ? 'Finished' : 'Not finished'}</td></tr>`).join('')
   const html = `<div style="font-family:system-ui,sans-serif;max-width:560px">
-    <h2 style="margin:0 0 4px">Stockr daily summary</h2>
+    <h2 style="margin:0 0 4px">Stocker daily summary</h2>
     <p style="color:#555;margin:0 0 16px">Last 24 hours</p>
     <p><b>${n}</b> new signup${n === 1 ? '' : 's'} (${done} finished onboarding). <b>${total ?? 0}</b> accounts in total.</p>
-    ${n ? `<table cellpadding="6" style="border-collapse:collapse;width:100%;font-size:14px"><tr style="text-align:left;border-bottom:1px solid #ddd"><th>Name</th><th>Handle</th><th>Stockr ID</th><th>Status</th></tr>${rows}</table>` : ''}
+    ${n ? `<table cellpadding="6" style="border-collapse:collapse;width:100%;font-size:14px"><tr style="text-align:left;border-bottom:1px solid #ddd"><th>Name</th><th>Handle</th><th>Stocker ID</th><th>Status</th></tr>${rows}</table>` : ''}
     <p><b>${ads?.length ?? 0}</b> new advertising request${ads?.length === 1 ? '' : 's'}.</p>
     <p><b>${msgs?.length ?? 0}</b> new contact message${msgs?.length === 1 ? '' : 's'}.</p>
     ${(msgs ?? []).map(m => `<div style="border-top:1px solid #ddd;padding:10px 0;font-size:14px"><b>${esc(m.name)}</b> (${esc(m.email)}) &middot; ${esc(m.topic)}<br>${esc(m.message).replace(/\n/g, '<br>')}</div>`).join('')}
@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${Deno.env.get('RESEND_API_KEY')}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: 'Stockr <onboarding@resend.dev>', to: [Deno.env.get('NOTIFY_EMAIL')], subject: `Stockr: ${n} new signup${n === 1 ? '' : 's'} today`, html }),
+    body: JSON.stringify({ from: 'Stocker <onboarding@resend.dev>', to: [Deno.env.get('NOTIFY_EMAIL')], subject: `Stocker: ${n} new signup${n === 1 ? '' : 's'} today`, html }),
   })
   return new Response(r.ok ? 'sent' : await r.text(), { status: r.ok ? 200 : 502 })
 })

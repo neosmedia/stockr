@@ -6,10 +6,10 @@ import {Icon, Wordmark} from './components/icons';
 import {Ctx, SITE} from './lib/context';
 import {Chat, planSmart} from './components/chat';
 import {LegalPage} from './lib/lazy';
-import {NotFound, PublicCompany, PublicProfile, ROUTES, metaFor, parsePath, pushPath, setPageMeta} from './components/routes';
+import {NotFound, PublicCompany, PublicProfile, ROUTES, StatusPage, metaFor, parsePath, pushPath, setPageMeta} from './components/routes';
 import {SHIELD} from './components/shield';
 import {Footer} from './components/advertise';
-import {StatusBanner, WarnIcon, isErr, isWarn, useOnline} from './components/ui';
+import {Boundary, StatusBanner, WarnIcon, isErr, isWarn, useOnline} from './components/ui';
 import {GEMS_PER_LEVEL, GEM_TIERS, challengeWeek, reviewYear, seasonAt} from './components/challengecore';
 import {ChallengePage, PublicChallenge} from './lib/lazy';
 import {LeagueBadge, applyTrades, leagueFor} from './components/league';
@@ -40,9 +40,9 @@ function App(){
   const first=useRef(undefined);if(first.current===undefined)first.current=(ROUTES&&parsePath())||null;
   if(first.current&&first.current.t==='ref'){try{localStorage.setItem('stockr.ref',first.current.code)}catch(e){}try{history.replaceState(null,'','/')}catch(e){}first.current=null}   // a referral link: remember who sent them, then show the normal sign-up page   // the page the address asked for
   const [legal,setLegalRaw]=useState(first.current&&first.current.t==='legal'?first.current.doc:null);   // 'terms' | 'privacy' | null: full-page legal view over everything
-  const [pub,setPub]=useState(first.current&&(first.current.t==='company'||first.current.t==='missing'||first.current.t==='user'||first.current.t==='challenge'||first.current.t==='notfound')?first.current:null);   // public company page for visitors who are not signed in
+  const [pub,setPub]=useState(first.current&&(first.current.t==='company'||first.current.t==='missing'||first.current.t==='user'||first.current.t==='challenge'||first.current.t==='notfound'||first.current.t==='status')?first.current:null);   // public company page for visitors who are not signed in
   useEffect(()=>{if(pub&&pub.t==='missing'&&pub.sym&&REMOTE){let dead=false;ensureCompany(pub.sym).then(c=>{if(!dead&&c)setPub({t:'company',sym:pub.sym})});return()=>{dead=true}}},[pub&&pub.t,pub&&pub.sym]);
-  const applyRoute=rt=>{setLegalRaw(rt&&rt.t==='legal'?rt.doc:null);setPub(rt&&(rt.t==='company'||rt.t==='missing'||rt.t==='user'||rt.t==='challenge'||rt.t==='notfound')?rt:null)};
+  const applyRoute=rt=>{setLegalRaw(rt&&rt.t==='legal'?rt.doc:null);setPub(rt&&(rt.t==='company'||rt.t==='missing'||rt.t==='user'||rt.t==='challenge'||rt.t==='notfound'||rt.t==='status')?rt:null)};
   const nav=p=>{pushPath(p);applyRoute(parsePath(p))};
   const setLegal=d=>nav(d?'/'+d:'/');
   useEffect(()=>{if(!ROUTES)return;const on=()=>applyRoute(parsePath());window.addEventListener('popstate',on);return()=>window.removeEventListener('popstate',on)},[]);
@@ -160,14 +160,14 @@ function App(){
   useEffect(()=>{if(AUTH.live&&stage==='app')loadSim()},[stage]);
   // Restore saved lists after sign-in. A failed load keeps what is on screen.
   useEffect(()=>{if(!AUTH.live||stage!=='app')return;AUTH.myLists().then(d=>{if(!d)return;const rows=d.watch||[];setWatch(rows.filter(r=>r.watched).map(r=>r.sym));setFav(rows.filter(r=>r.fav).map(r=>r.sym));setFollowing(d.following||[]);
-    const l={};(d.liked||[]).forEach(id=>{l[id]=true});social.hydrate(l,d.votes||{})})},[stage]);
+    const l={};(d.liked||[]).forEach(id=>{l[id]=true});const rp={};(d.reposted||[]).forEach(id=>{rp[id]=true});social.hydrate(l,d.votes||{},rp)})},[stage]);
   const startCopy=h=>{if(!premium&&!(me.credits>0)&&!copied.some(c=>c.handle===h)){openPremium('Copy trades');return}if(copied.some(c=>c.handle===h)){const a=copied.find(c=>c.handle===h);setCopied(copied.filter(c=>c.handle!==h));setCash(c=>c+(a?a.amt:0));if(AUTH.live)AUTH.callRpc('copy_stop',{p_handle:h}).then(r=>{if(!r.ok){toast(r.error);loadSim()}});toast('Stopped copying @'+h+(a?'. '+usd(a.amt)+' returned to your balance':''));return}setModal({t:'copy',handle:h})};
   const spendCredit=()=>{if(premium)return '';AUTH.useCopyCredit();const left=Math.max(0,(me.credits||0)-1);setMe(m=>({...m,credits:left}));return ' Used 1 copy trade credit, '+left+' left.'};   // Premium members never spend credits
   const confirmCopy=(h,amt)=>{const note=spendCredit();setCopied([...copied,{handle:h,amt}]);setCash(cash-amt);if(AUTH.live)AUTH.callRpc('copy_start',{p_handle:h,p_amt:amt}).then(r=>{if(!r.ok){setCopied(c=>c.filter(x=>x.handle!==h));toast(r.error);loadSim()}});toast('Now copying @'+h+'.'+note)};
   const addPost=(x,call)=>{const lim=SHIELD.rate('post',6,60000);if(!lim.ok){toast('Slow down: too many posts. Try again in '+lim.wait+'s');return}setPosts(ps=>[{id:'m'+Date.now(),u:me.handle,h:0,x,l:0,c:0,rp:0,...(call?{call,up:0,dn:0}:{})},...ps]);toast(call?'Call posted. Others can vote on it':'Posted to Hub');social.engage(call?'call':'post')};
   // Facts the model may use: quotes and basics for the matched companies, plus the user's practice account.
   const agentContext=(sy,a)=>(sy||[]).slice(0,3).map(q=>{const c=COMP[q];return `${q} ${c.name}: price ${price(c)}, day ${pct(c.chg)}${c.ytd!=null?', 2026 YTD '+pct(c.ytd):''}, market cap ${cap(c.mcap)}, P/E ${pe1(c)}, dividend yield ${dv(c)}, sector ${c.sector}, CEO ${c.ceo}. ${c.blurb}`}).join('\n')+`\nUser practice account: cash ${usd(a.cash)}, realized return ${rp(a.simRet)}, positions: ${Object.keys(a.holdings).join(', ')||'none'}.`;
-  // Agent turn: plan locally (grounded in Stockr data), animate the work steps, then stream the answer. In live mode a real LLM
+  // Agent turn: plan locally (grounded in Stocker data), animate the work steps, then stream the answer. In live mode a real LLM
   // writes the opening paragraph (AUTH.agent); if it is slow or fails we fall back to the local text, so the chat never hangs.
   const send=text=>{const lim=SHIELD.rate('chat',12,60000);if(!lim.ok){toast('Too many messages. Try again in '+lim.wait+'s');return}const id=idc.current++;const lastAi=[...msgs].reverse().find(m=>m.role==='ai'&&m.syms&&m.syms.length);
     const p=planSmart(text,{last:lastAi&&lastAi.syms,focus:route.page==='terminal'?(route.sym||'MCD'):null,holdings,cash,simRet,gems,vouchers,dailyReady,following:following.length,name:me.name,simLeague:leagueFor(me,true,simRet),credits:me.credits,ref:me.ref?SITE.domain+'/r/'+me.ref:''});const t0=Date.now();
@@ -193,9 +193,10 @@ function App(){
   S.guest=guest;S.guestSignup=()=>{setGuest(false);setMe(blankMe());setModal(null);setOnbStep(0);setStage('onb');nav('/')};S.jumpOnb=n=>{setMe(demo);setModal(null);setOnbStep(n);setStage('onb')};S.setMsgs=setMsgs;S.setModal=setModal;
   const goApp=fn=>{if(stage==='onb'){setMe(demo);setStage('app')}setModal(null);fn()};
   const SJ={...S,go:(...a)=>goApp(()=>go(...a)),openPremium:(...a)=>goApp(()=>openPremium(...a)),openTrade:(...a)=>goApp(()=>openTrade(...a)),openProfile:(...a)=>goApp(()=>openProfile(...a)),send:(...a)=>goApp(()=>send(...a))};
-  useEffect(()=>{if(pub&&pub.t!=='notfound'&&stage==='app'&&!booting){const sy=pub.sym,hd=pub.handle,ch=pub.t==='challenge';setPub(null);pushPath('/');if(ch)go('challenge');else if(sy)go('terminal',{sym:sy});else if(hd)S.openProfile(hd)}},[pub,stage,booting]);   // signed-in people open the Terminal, not the public page
+  useEffect(()=>{if(pub&&pub.t!=='notfound'&&pub.t!=='status'&&stage==='app'&&!booting){const sy=pub.sym,hd=pub.handle,ch=pub.t==='challenge';setPub(null);pushPath('/');if(ch)go('challenge');else if(sy)go('terminal',{sym:sy});else if(hd)S.openProfile(hd)}},[pub,stage,booting]);   // signed-in people open the Terminal, not the public page
   if(booting)return <div role="status" aria-label="Loading" style={{display:'grid',placeItems:'center',minHeight:'100vh'}}><Wordmark size={34}/></div>;
   if(legal)return <Ctx.Provider value={S}><LegalPage doc={legal} setDoc={setLegal} signedIn={stage==='app'} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}} onApp={pg=>{setLegal(null);if(stage!=='app'){nav('/');return}if(pg==='advertise'){setModal({t:'advertise'});return}if(pg==='premium'){go('settings',{sec:'billing'});return}const m={leaderboard:['hub',{tab:'Leaderboard'}],copy:['hub',{tab:'Leaderboard'}],hub:['hub',{tab:'Feed'}],terminal:['terminal',{sym:'NVDA'}]}[pg]||[pg,{}];go(m[0],m[1])}}/></Ctx.Provider>;
+  if(pub&&pub.t==='status')return <Ctx.Provider value={S}><StatusPage nav={nav} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}}/></Ctx.Provider>;
   if(pub&&pub.t==='notfound')return <Ctx.Provider value={S}><NotFound nav={nav} path={pub.path} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}}/></Ctx.Provider>;
   if(pub&&stage!=='app'&&pub.t==='challenge')return <Ctx.Provider value={S}><PublicChallenge nav={nav} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}}/></Ctx.Provider>;
   if(pub&&stage!=='app'&&pub.t==='user')return <Ctx.Provider value={S}><PublicProfile handle={pub.handle} nav={nav} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}}/></Ctx.Provider>;
@@ -204,6 +205,7 @@ function App(){
   const pg=route.page;const ctxSym=pg==='terminal'?(route.sym||'MCD'):null;
   const Page=pg==='home'?HomePanel:pg==='markets'?Markets:pg==='terminal'?Terminal:pg==='watchlist'?Watchlist:pg==='portfolio'?Portfolio:pg==='trending'?Trending:pg==='hub'?Hub:pg==='profile'?Profile:pg==='settings'?Settings:pg==='challenge'?ChallengePage:HomePanel;
   return <Ctx.Provider value={S}><div className={'app'+(collapsed?' col':'')}><Sidebar/><div className="main"><TopBar/><StatusBanner/>{guest&&<GuestBar/>}<Tape/><div className="body">
-    {mode==='agent'?<Chat full/>:<><main className="page" id="main"><Page key={pg+(route.sym||route.user||'')}/></main>{dock&&<aside className="dock" aria-label="Stockr Agent"><div className="row" style={{padding:'12px 16px',borderBottom:'1px solid var(--line)'}}><span className="logo sm"><Icon n="spark" s={12}/></span><b className="sp">Stockr Agent</b><button className="ib sm" onClick={()=>setMsgs([])} aria-label="New chat" title="New chat"><Icon n="plus" s={16}/></button><button className="ib sm" onClick={()=>setDock(false)} aria-label="Close"><Icon n="x" s={16}/></button></div><Chat ctxSym={ctxSym}/></aside>}</>}
+    {mode==='agent'?<Chat full/>:<><main className="page" id="main"><Page key={pg+(route.sym||route.user||'')}/></main>{dock&&<aside className="dock" aria-label="Stocker Agent"><div className="row" style={{padding:'12px 16px',borderBottom:'1px solid var(--line)'}}><span className="logo sm"><Icon n="spark" s={12}/></span><b className="sp">Stocker Agent</b><button className="ib sm" onClick={()=>setMsgs([])} aria-label="New chat" title="New chat"><Icon n="plus" s={16}/></button><button className="ib sm" onClick={()=>setDock(false)} aria-label="Close"><Icon n="x" s={16}/></button></div><Chat ctxSym={ctxSym}/></aside>}</>}
     </div><Footer/></div><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t+(modal.sym||modal.handle||''):'none'}/><Tour/><TourOffer/>{toastMsg&&<ToastBox m={toastMsg} lg={toastLg} onHold={toastHold} onRelease={toastRelease} onClose={toastClose}/>}</div></Ctx.Provider>}
+ReactDOM.createRoot(document.getElementById('root')).render(<Boundary full><App/></Boundary>);
 export {App, FLAG_DEFAULTS, ToastBox, useFeatureFlags};

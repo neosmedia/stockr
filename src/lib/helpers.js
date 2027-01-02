@@ -19,7 +19,7 @@ const LEAGUES=[
 const leagueOf=ret=>{let i=0;LEAGUES.forEach((l,j)=>{if((ret||0)>=l.min)i=j});return i};
 const rp=n=>(n>=0?'+':'−')+Math.abs(n).toFixed(1)+'%';
 // ---- History: one timeline of everything a trader did: buys, sells (with realized %) and rewards (streaks, league promotions, join bonus).
-// Fake traders get a deterministic, randomized history seeded by their Stockr ID, so it is stable between visits. Live users read their own fills.
+// Fake traders get a deterministic, randomized history seeded by their Stocker ID, so it is stable between visits. Live users read their own fills.
 const TODAY=new Date(2026,11,30);
 const dayLabel=(ago,min)=>{const d=new Date(TODAY);d.setDate(d.getDate()-ago);return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+(min==null?'':' · '+String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0'))};
 const HIST={};
@@ -36,7 +36,7 @@ function historyFor(u){
     if(r()<(star?.85:.55)){const pl=r()<w?+((star?4:1)+r()*(star?36:14)).toFixed(1):-+(1+r()*(star?4:8)).toFixed(1);add(Math.max(0,ago-1-Math.floor(r()*18)),Math.floor(r()*1440),{t:'sell',sym,qty,px:+(px*(1+pl/100)).toFixed(2),plPct:pl})}}
   const st=streakFor(u,false);[7,14,30,60].forEach(m=>{if(m<=st.best)add(Math.floor(r()*80),Math.floor(r()*1440),{t:'reward',title:m+'-day streak',detail:'Streak badge earned'})});
   const lg=leagueOf(u.ret);for(let i=1;i<=lg;i++)add(Math.floor(r()*70),Math.floor(r()*1440),{t:'reward',title:'Promoted to '+LEAGUES[i].n,detail:'Return reached '+LEAGUES[i].rng.replace(' or more','+')});
-  add(95+Math.floor(r()*60),Math.floor(r()*1440),{t:'reward',title:'Joined Stockr',detail:'$5,000 play money added'});
+  add(95+Math.floor(r()*60),Math.floor(r()*1440),{t:'reward',title:'Joined Stocker',detail:'$5,000 play money added'});
   ev.sort((a,b)=>a.ago-b.ago||a.min-b.min);return HIST[u.handle]=ev}
 // Winning trades: a trader's closed trades with a gain, best first. Each has an entry and exit price so it can be copied at today's price.
 function winningTrades(u){return historyFor(u).filter(e=>e.t==='sell'&&e.plPct>0).sort((a,b)=>b.plPct-a.plPct).slice(0,5).map(e=>({...e,entry:+(e.px/(1+e.plPct/100)).toFixed(2)}))}
@@ -98,7 +98,7 @@ function installMono(){
 
 // Plain-language text for server and network errors. Never shows raw database messages to people.
 function errMsg(raw){const t=String(raw&&raw.message||raw||'');
-  const M=[[/failed to fetch|networkerror|load failed|network request failed|fetch failed/i,'Cannot reach Stockr. Check your connection and try again.'],[/not signed in|jwt|session|expired/i,'Your session expired. Sign in again.'],
+  const M=[[/failed to fetch|networkerror|load failed|network request failed|fetch failed/i,'Cannot reach Stocker. Check your connection and try again.'],[/not signed in|jwt|session|expired/i,'Your session expired. Sign in again.'],
     [/not enough buying power/i,'Not enough buying power for that order.'],[/not enough shares/i,'You do not hold enough shares to sell that many.'],[/price moved/i,'Price moved. Refresh and try again.'],[/too many orders/i,'Slow down: too many orders. Try again in a minute.'],
     [/not enough gems/i,'You need 10 gems for that.'],[/no paper cash/i,'You have no paper cash to add.'],[/already copying/i,'You are already copying that trader.'],[/not copying/i,'You are not copying that trader.'],
     [/nothing to claim/i,'Nothing to claim yet. The next week has not started.'],[/weekly reload is off/i,'The weekly reload is off right now.'],[/paper money is off/i,'Paper money is off for this account.'],[/rate limit|429|too many requests/i,'Too many requests. Wait a moment and try again.'],[/bad order|bad copy|bad side/i,'That order is not valid. Check the quantity and price.']];
