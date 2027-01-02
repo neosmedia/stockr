@@ -115,11 +115,11 @@ function GemsCard({u}){const S=useS();const ret=S.simRet,bi=leagueOf(ret),nx=LEA
     <div className="row" style={{gap:10,alignItems:'center'}}><span data-n="j" style={{fontSize:34,fontWeight:700,lineHeight:1.1}}>{S.gems}</span><GemIco s={30} label={S.gems===1?'1 gem':S.gems+' gems'}/></div>
     <button className="btn sm out" style={{alignSelf:'flex-start'}} onClick={S.openGemShop}>Open Diamond Store</button><div className="muted" style={{fontSize:12}}>{nx?'Reach '+nx.n+' to earn '+GEMS_PER_LEVEL+' more gems. Each league level-up pays '+GEMS_PER_LEVEL+'.':'Top league reached. Every level-up paid '+GEMS_PER_LEVEL+' gems.'}</div></div>}
 
-function GemShopModal({close}){const S=useS();const short=S.gems<GEM_TIERS[0][1];
+function GemShopModal({close}){const S=useS();const short=S.gems<GEM_TIERS[0][1];const now=useNow(1000);const leftMs=S.lastClaim+864e5-now;const cdTxt=(t=>{t=Math.max(0,Math.ceil(t/1000));const z=n=>String(n).padStart(2,'0');return z(Math.floor(t/3600))+':'+z(Math.floor(t%3600/60))+':'+z(t%60)})(leftMs);
   return <div className="col gsm" style={{gap:16}} aria-label="Store"><div className="row" style={{gap:10,alignItems:'center'}}><h2 className="sp" style={{fontSize:22}}>Store</h2><span className="gsbal" title="Your gems"><b className="num">{S.gems}</b><GemIco s={16} label={S.gems+' gems'}/></span><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div>
     <p className="muted" style={{fontSize:14,margin:'-6px 0 0'}}>For paper-trading only, not real money.</p>
     <div className="gsgrid" role="list">{GEM_TIERS.map(([amt,cost],i)=>{const ok=S.gems>=cost;return <div key={amt} role="listitem" className="gstile"><b className="num gsv">{usd(amt)}</b><button className={'btn sm block '+(ok?'soft':'out')} disabled={!ok} title={ok?'Add '+usd(amt)+' to your balance':'Need '+(cost-S.gems)+' more gems'} aria-label={'Get '+usd(amt)+' for '+cost+' gems'} onClick={()=>S.buyCash(i)}><span className="num">{cost}</span><GemIco s={15}/></button></div>})}</div>
-    {S.dailyReady&&<div className="row"><button className="btn go block" onClick={()=>{close();S.claimDaily()}}>Daily claim</button></div>}</div>}
+    {S.dailyReady?<div className="row"><button className="btn go block" onClick={()=>{close();S.claimDaily()}}>Daily claim</button></div>:<p className="muted num" style={{fontSize:13,textAlign:'center',margin:0}} aria-live="polite">Next daily spin in {cdTxt}</p>}</div>}
 // Currency picker. "Follow the market" shows amounts in the currency of the market being viewed; a fixed currency stays put.
 function CurrencyModal({close}){const S=useS();const auto=S.ccyMode==='auto';const pick=k=>{S.setCcyMode(k);close()};
   const r=1/FX[S.dispCcy];

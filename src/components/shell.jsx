@@ -364,7 +364,6 @@ function ProfileMenu(){const S=useS();const {me,go,route}=S;const [open,setOpen]
   {open&&pos&&<div ref={box} className="pm" role="menu" aria-label="Account" style={{left:pos.left,bottom:pos.bottom}}>
     <div className="pm-h">{S.guest?'Guest':(me.email||(me.handle?'@'+me.handle:me.name))}</div>
     {item('user','Profile',()=>S.openProfile(me.handle))}
-    <button role="menuitem" className="pm-i" onClick={()=>{setOpen(false);S.openGemShop()}}><GemIco s={18}/><span className="sp">Diamond Store</span><span className="muted pm-k num">{S.gems}</span></button>
     {item('globe','Currency: '+S.dispCcy,()=>S.setModal({t:'currency'}))}
     {item('gear','Settings',()=>go('settings'),<span className="muted pm-k">⌘ ,</span>)}
     {item('help','Tour',()=>S.startTour())}

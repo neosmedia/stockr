@@ -422,6 +422,7 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 .ib.pm-on{color:var(--pm-text)}
 /* Gem shop modal: six paper-cash tiles, three across */
 .gsm{min-width:0}.gsbal{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line);font-size:14px}
+.pfact{gap:6px}.pfact .btn{height:38px;padding:0 14px;font-size:14px}
 .gstile .btn:disabled{opacity:.5;cursor:not-allowed}
 .gsgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .gstile{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:16px 12px 12px;border-radius:16px;background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line);text-align:center;transition:box-shadow .12s}
