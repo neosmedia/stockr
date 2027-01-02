@@ -496,7 +496,7 @@ function Sidebar(){const S=useS();const {route,go,collapsed,setCollapsed,fav,me,
     <div className="sec">Trending</div><button className={'nav'+(route.page==='trending'&&S.mode==='panel'?' on':'')} style={{height:38}} onClick={()=>go('trending')} title="Trending"><Icon n="flame" s={18}/><span className="lbl">Trending companies</span></button>
     <div className="sec">Hub</div>{[['Feed','msg'],['Network','users'],['Leaderboard','trophy'],['Copy trades','copy']].map(([t,i])=><button key={t} data-tour={'hub-'+t} className={'nav'+(route.page==='hub'&&hubTab===t&&S.mode==='panel'?' on':'')} style={{height:38}} onClick={()=>{setHubTab(t);go('hub')}} title={t}><Icon n={i} s={18}/><span className="lbl">{t}</span></button>)}<button data-tour="nav-challenge" className={'nav'+(route.page==='challenge'&&S.mode==='panel'?' on':'')} style={{height:38}} onClick={()=>go('challenge')} title="Weekly challenge"><Icon n="trophy" s={18}/><span className="lbl">Challenge</span></button>
     <span className="sp"/>
-    {!premium&&<div className="card upsell col" style={{padding:14,gap:8,marginTop:12,background:'var(--bg)'}}><div className="row"><span className="tag inv dia">Premium</span></div><b style={{fontSize:13}}>Copy the top 100 traders</b><button className="btn sm pri" onClick={()=>openPremium()}>Try free for 14 days</button></div>}
+    {!premium&&<div className="card upsell col prem-card" style={{padding:14,gap:8,marginTop:12}}><div className="row"><span className="tag inv dia">Premium</span></div><b style={{fontSize:13}}>Copy the top 100 traders</b><button className="btn sm pri" onClick={()=>openPremium()}>Try free for 14 days</button></div>}
     <div className="row" style={{padding:'12px 4px 4px',borderTop:'1px solid var(--line)',marginTop:12}}><ProfileMenu/></div></nav>}
 /* Ticker tape: Bloomberg-style scrolling quotes under the top bar. Pauses on hover; static when motion is reduced. */
 function Tape(){const {go}=useS();
@@ -587,6 +587,12 @@ function Modals(){const S=useS();const m=S.modal;
   useEffect(()=>{if(!REMOTE||!m||m.t!=='search'||q.trim().length<1){setRem([]);return}let dead=false;const t=setTimeout(async()=>{const r=await searchSecurities(q);if(!dead)setRem(r)},220);return()=>{dead=true;clearTimeout(t)}},[q,m&&m.t]);
   const openRemote=async sym=>{setOpening(sym);const c=await ensureCompany(sym);setOpening('');if(c){close();S.go('terminal',{sym})}else S.toast('Could not load '+sym+' right now')};
   const [side,setSide]=useState((m&&m.side)||'buy');const [amt,setAmt]=useState(1000);
+  const mt=m&&m.t;
+  useEffect(()=>{if(!mt)return;const prev=document.activeElement;
+    const raf=requestAnimationFrame(()=>{const d=document.querySelector('.modal[role="dialog"]');if(!d||d.contains(document.activeElement))return;const f=d.querySelector('input:not([type=hidden]),select,textarea')||d.querySelector('button:not(.ib)')||d;try{f.focus({preventScroll:true})}catch(e){}});
+    const trap=e=>{if(e.key!=='Tab')return;const d=document.querySelector('.modal[role="dialog"]');if(!d)return;const els=[...d.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(x=>x.offsetParent!==null);if(!els.length)return;const f=els[0],l=els[els.length-1];if(!d.contains(document.activeElement)){e.preventDefault();f.focus()}else if(e.shiftKey&&document.activeElement===f){e.preventDefault();l.focus()}else if(!e.shiftKey&&document.activeElement===l){e.preventDefault();f.focus()}};
+    document.addEventListener('keydown',trap);
+    return()=>{cancelAnimationFrame(raf);document.removeEventListener('keydown',trap);try{prev&&prev.focus&&document.contains(prev)&&prev.focus({preventScroll:true})}catch(e){}}},[mt]);
   if(!m)return null;
   const close=S.closeModal;
   let body=null,wide=false;
@@ -614,5 +620,5 @@ function Modals(){const S=useS();const m=S.modal;
   const ts=e=>{const mo=e.currentTarget;if(mo.scrollTop>0||e.touches.length!==1){drag.current=null;return}drag.current={y:e.touches[0].clientY,dy:0,mo}};
   const tm=e=>{const d=drag.current;if(!d)return;d.dy=e.touches[0].clientY-d.y;if(d.dy>0){d.mo.style.transform='translateY('+Math.min(d.dy,220)+'px)';d.mo.style.transition='none'}else d.mo.style.transform=''};
   const te=()=>{const d=drag.current;drag.current=null;if(!d)return;d.mo.style.transition='transform .18s ease';if(d.dy>110)close();else d.mo.style.transform=''};
-  return <div className="scrim" onMouseDown={e=>{if(e.target===e.currentTarget)close()}}><div className={'modal'+(wide?' wide':'')+(m.t==='qa'?' sheet':'')} role="dialog" aria-modal="true" style={m.t==='premium'?{maxWidth:720}:{}} onTouchStart={ts} onTouchMove={tm} onTouchEnd={te} onTouchCancel={te}>{body}</div></div>}
+  return <div className="scrim" onMouseDown={e=>{if(e.target===e.currentTarget)close()}}><div className={'modal'+(wide?' wide':'')+(m.t==='qa'?' sheet':'')} role="dialog" aria-modal="true" aria-label={({trade:"Place order",share:"Share my card",feedback:"Send feedback",wheel:"Daily wheel",copytrade:"Copy trade",advertise:"Advertise",import:"Import trades",premium:"Stocker Premium",search:"Search",qa:"Quick actions"})[m.t]||"Dialog"} tabIndex={-1} style={m.t==='premium'?{maxWidth:720}:{}} onTouchStart={ts} onTouchMove={tm} onTouchEnd={te} onTouchCancel={te}>{body}</div></div>}
 export {AlertModal, CMDS, FeedbackForm, JUMPS, KeyCap, Modals, MorningBrief, PREFS, ProfileMenu, QuickActions, SDESC, SET, SGROUPS, SUPPORT_FAQ, ScreensMenu, Settings, Sidebar, SupportChat, Tape, TopBar, WS0, Workspaces, applyPref, parseCmd, supTokens, supportLocal, up, useTouchGestures};
