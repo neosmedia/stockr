@@ -19,7 +19,7 @@ create policy le_read on public.league_events for select to authenticated using 
 -- Moving up for the first time is paid by award_league_gems(); this records every move and emits league.demoted (and league.promoted for a climb back that pays no gems).
 create or replace function public.sync_league() returns json
 language plpgsql security definer set search_path = public as $$
-declare uid uuid := auth.uid(); p public.profiles; v int; r numeric; names text[] := array['green','bronze','silver','gold','iridium','diamond'];
+declare uid uuid := auth.uid(); p public.profiles; v int; r numeric; names text[] := array['green','bronze','silver','gold','platinum','diamond'];
 begin
   if uid is null then raise exception 'not signed in'; end if;
   if not public.flag_on('leagues') then return json_build_object('moved', false, 'off', true); end if;

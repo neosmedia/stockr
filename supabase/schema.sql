@@ -252,7 +252,7 @@ grant insert (user_id, company, symbol, price, target_price, website, linkedin, 
 -- ============================================================
 -- Simulated money account ($5,000 play money) and leagues
 -- League = realized return on the sim account:
---   Green <2% | Bronze 2-10 | Silver 11-25 | Gold 26-40 | Iridium 41-60 | Diamond 61+
+--   Green <2% | Bronze 2-10 | Silver 11-25 | Gold 26-40 | Platinum 41-60 | Diamond 61+
 -- Clients can never write balances. All changes go through sim_trade().
 -- ============================================================
 alter table public.profiles
@@ -260,7 +260,7 @@ alter table public.profiles
   add column if not exists sim_realized numeric(14,2) not null default 0;
 
 create or replace function public.sim_league(ret numeric) returns text language sql immutable as $$
-  select case when ret >= 61 then 'diamond' when ret >= 41 then 'iridium' when ret >= 26 then 'gold'
+  select case when ret >= 61 then 'diamond' when ret >= 41 then 'platinum' when ret >= 26 then 'gold'
               when ret >= 11 then 'silver' when ret >= 2 then 'bronze' else 'green' end $$;
 
 create table if not exists public.sim_positions (
@@ -317,7 +317,7 @@ create or replace function public.sim_league_boosted(ret numeric, streak int, la
   with t as (
     select (case when ret >= 61 then 5 when ret >= 41 then 4 when ret >= 26 then 3 when ret >= 11 then 2 when ret >= 2 then 1 else 0 end) as base,
            (case when last_active >= (now() at time zone 'utc')::date - 1 then (case when streak >= 30 then 2 when streak >= 7 then 1 else 0 end) else 0 end) as bonus)
-  select (array['green','bronze','silver','gold','iridium','diamond'])[least(5, base + bonus) + 1] from t $$;
+  select (array['green','bronze','silver','gold','platinum','diamond'])[least(5, base + bonus) + 1] from t $$;
 create or replace view public.leaderboard as
   select handle, name, hue, round(sim_realized / 50, 2) as ret_pct,
          public.sim_league_boosted(sim_realized / 50, streak, last_active) as league,

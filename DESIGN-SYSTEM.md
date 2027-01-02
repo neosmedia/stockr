@@ -36,7 +36,7 @@ Charts use green, blue, purple #8B4FD6, orange and grey in that order. The color
 
 ## Where the colors are used
 - Tinted tiles (`.tile.red|orange|yellow|green|blue|purple|gem`, `.sm` for 40px): pale tint with a deep glyph in light mode, deep tint with a bright glyph in dark mode. Used on empty states (blue), file cards (blue), the play-money and challenge banners (green), Referrals (purple).
-- League badges sit on a tint of their own color when shown large (`<LeagueBadge tile/>`). Green is a leaf with a stepped edge. League colors: Green #53AD68, Bronze #C77B30, Silver grey, Gold amber, Iridium purple #8B4FD6, Diamond #4A86EE.
+- League badges sit on a tint of their own color when shown large (`<LeagueBadge tile/>`). Green is a leaf with a stepped edge. League colors: Green #53AD68, Bronze #C77B30, Silver grey, Gold amber, Platinum silver gradient #F5F7FA to #7F8B9A, Diamond #4A86EE.
 - Always give a tile a light and a dark value. Never put color on text alone.
 
 ## Shape and elevation (Base)

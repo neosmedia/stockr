@@ -152,7 +152,7 @@ begin
   v_add := (v_base - p.gem_league) * 10;                                      -- 10 gems per level, even if several were skipped at once
   update public.profiles set gems = gems + v_add, gem_league = v_base where id = uid;
   insert into public.gem_ledger(user_id, delta, reason, league) values (uid, v_add, 'league_level_up', v_base);
-  perform public.emit_event('league.promoted', uid, jsonb_build_object('league', (array['green','bronze','silver','gold','iridium','diamond'])[v_base+1], 'level', v_base));
+  perform public.emit_event('league.promoted', uid, jsonb_build_object('league', (array['green','bronze','silver','gold','platinum','diamond'])[v_base+1], 'level', v_base));
   perform public.emit_event('gems.awarded', uid, jsonb_build_object('gems', v_add, 'total', p.gems + v_add, 'reason', 'league_level_up'));
   return json_build_object('awarded', v_add, 'gems', p.gems + v_add, 'league', v_base);
 end $$;

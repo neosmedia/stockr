@@ -4,7 +4,7 @@ create or replace function public.sim_league_boosted(ret numeric, streak int, la
   with t as (
     select (case when ret >= 61 then 5 when ret >= 41 then 4 when ret >= 26 then 3 when ret >= 11 then 2 when ret >= 2 then 1 else 0 end) as base,
            (case when last_active >= (now() at time zone 'utc')::date - 1 then (case when streak >= 30 then 2 when streak >= 7 then 1 else 0 end) else 0 end) as bonus)
-  select (array['green','bronze','silver','gold','iridium','diamond'])[least(5, base + bonus) + 1] from t $$;
+  select (array['green','bronze','silver','gold','platinum','diamond'])[least(5, base + bonus) + 1] from t $$;
 create or replace view public.leaderboard as
   select handle, name, hue, round(sim_realized / 50, 2) as ret_pct,
          public.sim_league_boosted(sim_realized / 50, streak, last_active) as league,
