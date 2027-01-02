@@ -21,7 +21,7 @@ h3{font-size:14px;font-weight:600}
 .btn.sm{height:32px;padding:0 14px;font-size:13px}.btn.xs{height:26px;padding:0 10px;font-size:12px}
 .btn.buy{background:var(--pos);color:var(--onpos)}.btn.sell{background:var(--neg);color:var(--onneg)}
 .btn.lg{height:44px;font-size:15px;padding:0 20px}.btn.block{width:100%}
-.btn[disabled]{opacity:.4;pointer-events:none}
+.btn[disabled]{opacity:.4}
 .ib{width:40px;height:40px;border-radius:999px;display:grid;place-items:center;transition:background .12s}.ib:hover{background:var(--bg3)}
 .ib.sm{width:32px;height:32px}
 .chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:999px;background:var(--chip);box-shadow:inset 0 0 0 1px var(--chipb);font-weight:500;font-size:13px;white-space:nowrap}
@@ -424,6 +424,15 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 .gsm{min-width:0}.gsbal{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line);font-size:14px}
 .pfact{gap:6px}.pfact .btn{height:38px;padding:0 14px;font-size:14px}
 .gstile .btn:disabled{opacity:.5;cursor:not-allowed}
+/* Disabled controls show the not-allowed cursor and do not react to hover. */
+button:disabled,[aria-disabled="true"]{cursor:not-allowed}
+:root:root:root:root .btn[disabled]:hover,:root:root:root:root .btn[disabled]:active{cursor:not-allowed;filter:none;transform:none;opacity:.4;box-shadow:none}
+:root:root:root:root .btn[disabled]:not(.pri):not(.go):not(.out):not(.buy):not(.sell):not(.soft):not(.si):hover{background:var(--bg3)}
+:root:root:root:root .btn.out[disabled]:hover{background:transparent;box-shadow:inset 0 0 0 1px var(--line2)}
+:root:root:root:root .btn.soft[disabled]:hover{background:var(--bg3);box-shadow:inset 0 0 0 1px var(--line)}
+:root:root:root:root .btn.pri[disabled]:hover{background:var(--fg);color:var(--bg)}
+:root:root:root:root .btn.go[disabled]:hover{color:#fff;background:linear-gradient(180deg,color-mix(in srgb,var(--go,var(--pos)) 88%,#fff),var(--go,var(--pos)));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(0,0,0,.2)}
+:root:root:root:root .btn.buy[disabled]:hover{background:var(--pos)}:root:root:root:root .btn.sell[disabled]:hover{background:var(--neg)}
 .gsgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .gstile{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:16px 12px 12px;border-radius:16px;background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line);text-align:center;transition:box-shadow .12s}
 .gstile:hover{box-shadow:inset 0 0 0 1px var(--line2)}
