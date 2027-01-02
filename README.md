@@ -44,13 +44,13 @@ With no environment variables the app runs in **demo mode**: sign-in, payments, 
 - **Leagues:** Green, Bronze, Silver, Gold, Iridium, Diamond, set by realized return on the $5,000 play-money account: Bronze 2%, Silver 11%, Gold 26%, Iridium 41%, Diamond 61% (the same bands live in `sim_league()` and `sim_league_boosted()` in SQL and `LEAGUES` in the app). Your league moves both ways: it rises with your return and you are demoted if it falls below a band (gems are paid once per level and never taken back). A 7 day streak lifts you 1 league and a 30 day streak lifts you 2.
 - **Gems:** 10 gems each time you reach a new league. Gems use the base league (return only), so a streak boost never pays gems. A level-up shows a toast in the league colour.
 - **Rank:** profiles show `Rank #N`. Ties on return are broken by gems: more gems ranks higher (`rankFor` in `data.js`).
-- **Weekly reload:** each sprint week (Friday to Thursday, midnight Pacific; week 1 opens Jan 1, 2027) you can claim a new $5,000. A countdown shows when it is due, then a Claim button appears. Claiming resets cash to $5,000 and clears open positions and orders. The old balance never carries over. League, gems and trade history stay.
+- **Weekly reload:** each sprint week (Friday to Thursday, 00:00 UTC; week 1 opens Jan 1, 2027) you can claim a new $5,000. A countdown shows when it is due, then a Claim button appears. Claiming resets cash to $5,000 and clears open positions and orders. The old balance never carries over. League, gems and trade history stay.
 - **Red dots:** a small red dot marks the Portfolio nav item, your avatar and the Claim button when there is something to claim, and your avatar when you have new gems.
 
 ### Seasons and winners
 
-- A **week** runs Friday to Thursday and resets at midnight Pacific. Week 1 opens Fri Jan 1, 2027. The weekly winner is announced at each reset.
-- A **season** is a calendar quarter on New York time. Season 1 is Q1 2027, Season 2 is Q2 2027, and so on (Season 5 is Q1 2028). The season score is the sum of weekly returns, counting only the part of a week that falls inside the quarter.
+- A **week** runs Friday to Thursday and resets at 00:00 UTC. Week 1 opens Fri Jan 1, 2027. The weekly winner is announced at each reset.
+- A **season** is a calendar quarter on UTC dates. Season 1 is Q1 2027, Season 2 is Q2 2027, and so on (Season 5 is Q1 2028). The season score is the sum of weekly returns, counting only the part of a week that falls inside the quarter.
 - The **year in review** shows only in the first week of January, for the year just ended. In demo builds a button previews it.
 - Winner cards draw the real winner's return curve. The weekly reload still happens every week.
 

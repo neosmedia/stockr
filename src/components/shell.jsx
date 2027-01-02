@@ -102,7 +102,7 @@ const SET=[
  {t:'Account limits',r:[
   {k:'dloss',l:'Daily loss limit',h:'Pause trading for the day after this loss. 0 means no limit.',c:'num',u:'USD',d:0},
   {k:'copycap',l:'Copy-trade allocation cap',h:'Most you can put into copied traders in total',c:'num',u:'USD',d:5000,p:1},
-  {k:'kill',l:'Kill switch',h:'Cancel all open orders and pause copy trades now',c:'btn',b:'Cancel all orders',m:'Prototype: no live orders to cancel'}]}]},
+  {k:'kill',l:'Kill switch',h:'Cancel all open orders and pause copy trades now',c:'btn',b:'Cancel all orders',m:'No open orders to cancel'}]}]},
 
 {id:'charts',l:'Charts',i:'pie',g:[
  {t:'Defaults',r:[
@@ -189,7 +189,7 @@ const SET=[
 
 {id:'security',l:'Security and account',i:'lock',g:[
  {t:'Sign in',r:[
-  {c:'prov',rows:[['mail','Email','One-time code to tyler@example.com','Enabled','Email sign-in is on'],['G','Google','Sign in with your Google account','Enabled','Google is connected'],['GH','GitHub','Sign in with your GitHub account','Enabled','GitHub is available'],['X','X (Twitter)','Sign in with your X account','Enabled','X is available'],['A','Apple','Coming soon','Disabled','Prototype: Apple sign-in not wired'],['key','Passkeys','Use Face ID, Touch ID or a security key','Beta','Prototype: passkeys not wired']]},
+  {c:'prov',rows:[['mail','Email','One-time code to tyler@example.com','Enabled','Email sign-in is on'],['G','Google','Sign in with your Google account','Enabled','Google is connected'],['GH','GitHub','Sign in with your GitHub account','Enabled','GitHub is available'],['X','X (Twitter)','Sign in with your X account','Enabled','X is available'],['A','Apple','Coming soon','Disabled','Coming soon'],['key','Passkeys','Use Face ID, Touch ID or a security key','Beta','Coming soon']]},
   {k:'2fa',l:'Two-factor authentication',h:'Required for trading and withdrawals',c:'tog',d:true},
   {k:'loginalert',l:'Alert me about new sign-ins',c:'tog',d:true}]},
  {t:'Bot protection',r:[
@@ -204,7 +204,7 @@ const SET=[
 {id:'billing',l:'Billing and Premium',i:'card',g:[
  {t:'Plan',r:[{c:'plan'}]},
  {t:'Payment',r:[
-  {k:'card',l:'Payment method',h:'No card on file',c:'btn',b:'Add card',m:'Prototype: payments not wired'},
+  {k:'card',l:'Payment method',h:'No card on file',c:'btn',b:'Add card',m:'Coming soon'},
   {k:'inv',l:'Invoices',c:'btn',b:'Download all',m:'No invoices yet'},
   {k:'tax',l:'Tax residency',c:'sel',o:['Canada','United States','Germany','United Kingdom','Japan'],d:'Canada'}]}]},
 
@@ -216,10 +216,10 @@ const SET=[
  {t:'Connected partners',r:[
   {c:'list',rows:[['Brokerage link','Not connected','Connect'],['Bank account','Not connected','Connect'],['Tax software','Not connected','Connect']]}]},
  {t:'Developers',r:[
-  {k:'api',l:'API keys',h:'Read-only quotes and portfolio. Orders need Premium.',c:'btn',b:'Create key',m:'Prototype: API not wired',p:1},
+  {k:'api',l:'API keys',h:'Read-only quotes and portfolio. Orders need Premium.',c:'btn',b:'Create key',m:'Coming soon',p:1},
   {k:'hook',l:'Webhooks for alerts',h:'POST to your URL when an alert fires',c:'text',d:'',ph:'https://',p:1}]},
  {t:'Danger zone',r:[
-  {k:'del',l:'Delete account',h:'Removes your profile, Stockr ID and community posts',c:'btn',b:'Delete account',m:'Prototype: deletion disabled',danger:1}]}]},
+  {k:'del',l:'Delete account',h:'Removes your profile, Stockr ID and community posts',c:'btn',b:'Delete account',m:'Account deletion is not available yet',danger:1}]}]},
 
 {id:'access',l:'Accessibility',i:'eye',g:[
  {t:'Display',r:[
@@ -274,10 +274,10 @@ function Settings(){const S=useS();const {me,premium,openPremium,theme,toast,go}
     if(it.c==='matrix')return <div className="scroll"><table className="tbl mx"><thead><tr><th style={{textAlign:'left'}}>Alert</th>{it.cols.map(c=><th key={c}>{c}</th>)}</tr></thead><tbody>{it.rows.map(([n,d])=><tr key={n}><td style={{textAlign:'left',fontWeight:600}}>{n}</td>{it.cols.map((c,j)=>{const id='al.'+n+'.'+j;const on=PREFS[id]!==undefined?PREFS[id]:!!d[j];return <td key={c}><button className={'switch sm'+(on?' on':'')} role="switch" aria-checked={on} aria-label={n+' by '+c} onClick={()=>set({k:id},!on)}><i/></button></td>})}</tr>)}</tbody></table></div>;
     if(it.c==='ref')return <table className="tbl ref"><thead><tr>{it.cols.map(c=><th key={c} style={{textAlign:'left'}}>{c}</th>)}</tr></thead><tbody>{it.rows.map(([a,b])=><tr key={a}><td style={{textAlign:'left'}}><span className="kbd">{a}</span></td><td style={{textAlign:'left'}}>{b}</td></tr>)}</tbody></table>;
     if(it.c==='keys')return <table className="tbl ref"><tbody>{it.rows.map(([a,k])=><tr key={a}><td style={{textAlign:'left',fontWeight:600}}>{a}</td><td><KeyCap id={'hk.'+a} def={k}/></td></tr>)}<tr><td colSpan={2} style={{textAlign:'right',borderBottom:0}}><button className="btn sm out" onClick={()=>{Object.keys(PREFS).filter(x=>x.startsWith('hk.')).forEach(x=>delete PREFS[x]);bump(n=>n+1);toast('Shortcuts reset')}}>Reset to defaults</button></td></tr></tbody></table>;
-    if(it.c==='list')return <div>{it.rows.map(([a,b,c])=><div key={a} className="srow"><div className="sp"><b>{a}</b><div className="hint">{b}</div></div>{c==='Current'?<span className="tag pos">{c}</span>:<button className="btn sm out" onClick={()=>toast(c==='Sign out'?'Signed out of '+a:'Prototype: not wired')}>{c}</button>}</div>)}</div>;
+    if(it.c==='list')return <div>{it.rows.map(([a,b,c])=><div key={a} className="srow"><div className="sp"><b>{a}</b><div className="hint">{b}</div></div>{c==='Current'?<span className="tag pos">{c}</span>:<button className="btn sm out" onClick={()=>toast(c==='Sign out'?'Signed out of '+a:'Coming soon')}>{c}</button>}</div>)}</div>;
     if(it.c==='prov')return <div className="prov">{it.rows.map(([ic,n,d,st,m])=><button key={n} className="prow" onClick={()=>toast(m)}><span className="ptile" aria-hidden="true">{P[ic]?<Icon n={ic} s={18}/>:ic}</span><span className="sp"><b>{n}</b><span className="hint">{d}</span></span><span className={'spill '+st.toLowerCase()}>{st}</span><Icon n="right" s={16}/></button>)}</div>;
     if(it.c==='ws')return <Workspaces/>;
-    if(it.c==='plan')return <div className="row wrap" style={{gap:16,padding:'6px 0'}}><div className="sp"><b style={{fontSize:16}}>{premium?'Stockr Premium':'Stockr Free'}</b><div className="hint">{premium?'Founders, connected partners, copy trades and VIP. Trial ends Jan 4, 2027.':'Upgrade for real-time data, copy trades, connected partners and VIP events.'}</div></div>{premium?<button className="btn out sm" onClick={()=>toast('Prototype: plan changes not wired')}>Manage plan</button>:<button className="btn pri sm" onClick={()=>openPremium('settings')}>Try Premium free</button>}</div>;
+    if(it.c==='plan')return <div className="row wrap" style={{gap:16,padding:'6px 0'}}><div className="sp"><b style={{fontSize:16}}>{premium?'Stockr Premium':'Stockr Free'}</b><div className="hint">{premium?'Founders, connected partners, copy trades and VIP. Trial ends Jan 4, 2027.':'Upgrade for real-time data, copy trades, connected partners and VIP events.'}</div></div>{premium?<button className="btn out sm" onClick={()=>toast('Plan changes are coming soon')}>Manage plan</button>:<button className="btn pri sm" onClick={()=>openPremium('settings')}>Try Premium free</button>}</div>;
     return null};
   const ql=q.trim().toLowerCase();
   const match=it=>!ql||[it.l,it.h,it.b,...(it.o||[]),...(it.rows||[]).flat(2).filter(x=>typeof x==='string')].some(x=>x&&String(x).toLowerCase().includes(ql));
@@ -329,7 +329,7 @@ function Workspaces(){const S=useS();const [,bump]=useState(0);const [edit,setEd
   const thumb=p=><span className="wsthumb" aria-hidden="true">{p.map((r,i)=><span key={i} style={{left:r[0]+'%',top:r[1]+'%',width:r[2]+'%',height:r[3]+'%',background:i?'var(--bg)':'var(--bg3)'}}/>)}</span>;
   const open=w=>{S.toast('Opened '+w.name);S.go(w.to.page,w.to)};
   const dup=w=>put([...list,{...w,id:Date.now(),name:w.name+' copy',key:''}]);
-  const del=w=>{if(w.id===start){S.toast('Choose another startup workspace first');return}put(list.filter(x=>x.id!==w.id));S.toast('Deleted '+w.name)};
+  const del=w=>{if(w.id===start){S.toast('Pick another layout first');return}put(list.filter(x=>x.id!==w.id));S.toast('Deleted '+w.name)};
   const commit=w=>{if(nm.trim())put(list.map(x=>x.id===w.id?{...x,name:nm.trim()}:x));setEdit(null)};
   const save=()=>{const n=newName.trim()||'Workspace '+(list.length+1);put([...list,{id:Date.now(),name:n,desc:'Saved from '+up(S.route.page),p:[[4,6,92,56],[4,66,44,28],[52,66,44,28]],tags:[up(S.route.page)],key:'',to:{...S.route}}]);setNewName('');S.toast('Saved workspace "'+n+'"')};
   return <div className="col" style={{gap:10,padding:'10px 0 6px'}}>
@@ -440,7 +440,7 @@ function Modals(){const S=useS();const m=S.modal;
   if(m.t==='premium'){wide=true;body=<><button className="ib sm" style={{position:'absolute',right:16,top:16}} onClick={close} aria-label="Close"><Icon n="x"/></button><Premium ctx={m.ctx}/></>}
   if(m.t==='gift')body=<><div className="row" style={{marginBottom:12}}><h2 className="sp">Invite friends</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div><p className="muted" style={{marginBottom:16}}>Friends get a free month of Premium. You get one for each friend who joins.</p><div className="row"><input id="ref" className="in mono" readOnly value={SITE.domain+'/r/'+S.me.sid}/><button className="btn pri" onClick={async()=>{S.toast(await copyText(SITE.domain+'/r/'+S.me.sid)?'Invite link copied':'Could not copy. Your link is '+SITE.domain+'/r/'+S.me.sid)}}>Copy</button></div></>;
   if(m.t==='gemshop'){body=<GemShopModal close={close}/>}
-  if(m.t==='copy'){const u=UMAP[m.handle];body=<><div className="row" style={{marginBottom:16}}><h2 className="sp">Copy @{u.handle}</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div><div className="row" style={{marginBottom:16}}><Avatar u={u} s={48}/><div className="sp"><b>{u.name}</b><div className="muted">{rp(u.ret)} simulated return · risk {u.risk}/10</div></div></div><label className="l" htmlFor="amt">Amount to allocate (USD)</label><input id="amt" className="in num" value={amt} onChange={e=>setAmt(Math.max(0,parseInt(e.target.value)||0))}/><div className="row wrap" style={{margin:'12px 0 20px'}}>{[500,1000,2500,5000].map(a=><button key={a} className={'chip'+(amt===a?' on':'')} onClick={()=>setAmt(a)}>{usd(a)}</button>)}</div><p className="muted" style={{fontSize:12,marginBottom:16}}>New trades by @{u.handle} are mirrored in proportion. You can stop copying at any time. Past returns do not predict future results.</p><button className="btn pri lg block" disabled={!amt||amt>S.cash} onClick={()=>{S.confirmCopy(u.handle,amt);close()}}>Start copying</button>{amt>S.cash&&<p className="neg" style={{marginTop:8,fontSize:12}}>Amount is above your buying power of {usd(S.cash)}.</p>}</>}
+  if(m.t==='copy'){const u=UMAP[m.handle];body=<><div className="row" style={{marginBottom:16}}><h2 className="sp">Copy @{u.handle}</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div><div className="row" style={{marginBottom:16}}><Avatar u={u} s={48}/><div className="sp"><b>{u.name}</b><div className="muted">{rp(u.ret)} practice return · risk {u.risk}/10</div></div></div><label className="l" htmlFor="amt">Amount to allocate (USD)</label><input id="amt" className="in num" value={amt} onChange={e=>setAmt(Math.max(0,parseInt(e.target.value)||0))}/><div className="row wrap" style={{margin:'12px 0 20px'}}>{[500,1000,2500,5000].map(a=><button key={a} className={'chip'+(amt===a?' on':'')} onClick={()=>setAmt(a)}>{usd(a)}</button>)}</div><p className="muted" style={{fontSize:12,marginBottom:16}}>New trades by @{u.handle} are mirrored in proportion. You can stop copying at any time. Past returns do not predict future results.</p><button className="btn pri lg block" disabled={!amt||amt>S.cash} onClick={()=>{S.confirmCopy(u.handle,amt);close()}}>Start copying</button>{amt>S.cash&&<p className="neg" style={{marginTop:8,fontSize:12}}>Amount is above your buying power of {usd(S.cash)}.</p>}</>}
   if(m.t==='search'){const l=q.toLowerCase();const cs=SYMS.filter(s=>!l||s.toLowerCase().includes(l)||COMP[s].name.toLowerCase().includes(l)).slice(0,6);const us=l?USERS.filter(u=>u.handle.includes(l)||u.sid.toLowerCase().includes(l)).slice(0,3):USERS.slice(0,2);
     const cmdOn=PREFS.cmdbar!==false;const cmd=cmdOn?parseCmd(q,S.route.sym):null;
     const run=c=>{close();if(CMDS[c.code][2])CMDS[c.code][2](S,c.a,c.b)};

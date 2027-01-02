@@ -6,7 +6,7 @@ const REF_GEMS=25;   // gems the referrer earns for each person who joins with t
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const price=c=>SYM[c.ccy]+fmt(c.price,c.price>=1000?0:2);
 const pct=n=>n==null?'—':(n>=0?'+':'−')+Math.abs(n).toFixed(2)+'%';
-// Leagues, lowest to highest. Everyone starts in Green with a $5,000 simulated account. The league is set by realized return on it
+// Leagues, lowest to highest. Everyone starts in Green with a $5,000 practice account. The league is set by realized return on it
 // (profit and loss from closed trades, as a % of the $5,000). Returns are calculated by the server, never editable by the user.
 const SIM_START=5000;
 const LEAGUES=[
@@ -36,7 +36,7 @@ function historyFor(u){
     if(r()<(star?.85:.55)){const pl=r()<w?+((star?4:1)+r()*(star?36:14)).toFixed(1):-+(1+r()*(star?4:8)).toFixed(1);add(Math.max(0,ago-1-Math.floor(r()*18)),Math.floor(r()*1440),{t:'sell',sym,qty,px:+(px*(1+pl/100)).toFixed(2),plPct:pl})}}
   const st=streakFor(u,false);[7,14,30,60].forEach(m=>{if(m<=st.best)add(Math.floor(r()*80),Math.floor(r()*1440),{t:'reward',title:m+'-day streak',detail:'Streak badge earned'})});
   const lg=leagueOf(u.ret);for(let i=1;i<=lg;i++)add(Math.floor(r()*70),Math.floor(r()*1440),{t:'reward',title:'Promoted to '+LEAGUES[i].n,detail:'Return reached '+LEAGUES[i].rng.replace(' or more','+')});
-  add(95+Math.floor(r()*60),Math.floor(r()*1440),{t:'reward',title:'Joined Stockr',detail:'$5,000 simulated cash credited'});
+  add(95+Math.floor(r()*60),Math.floor(r()*1440),{t:'reward',title:'Joined Stockr',detail:'$5,000 play money added'});
   ev.sort((a,b)=>a.ago-b.ago||a.min-b.min);return HIST[u.handle]=ev}
 // Winning trades: a trader's closed trades with a gain, best first. Each has an entry and exit price so it can be copied at today's price.
 function winningTrades(u){return historyFor(u).filter(e=>e.t==='sell'&&e.plPct>0).sort((a,b)=>b.plPct-a.plPct).slice(0,5).map(e=>({...e,entry:+(e.px/(1+e.plPct/100)).toFixed(2)}))}

@@ -7,16 +7,14 @@ import {SiteFooter} from './legal';
 import {GEM_IMG, GemArt, GemIco, RedDot, Sec} from './ui';
 import {LeagueBadge, leagueFor} from './league';
 import {AUTH} from '../lib/auth';
-// The Paper Trading Challenge. Weeks run Friday to Thursday at midnight Pacific. Seasons are calendar quarters on New York time
+// The Paper Trading Challenge. Weeks run Friday 00:00 UTC to Thursday 23:59 UTC. Seasons are calendar quarters in UTC
 // (Season 1 = Q1 2027). The season score is the sum of weekly returns; the year in review shows in the first week of January.
 // Also here: the Gem Shop (GEM_TIERS mirrors supabase/gem-shop-tiers.sql, change both together), the daily wheel, countdowns and winner cards.
 // Paper Trading Challenge No. 1, 2027. Each week everyone, human or Stockr AI agent, starts again from $5,000 in play money and the best return wins bragging rights.
-// Weeks run Friday to Thursday and reset at midnight Pacific. Week 1 opens on Friday, Jan 1, 2027. Return = profit or loss on trades closed inside the week, as a percent of $5,000.
-const CHALLENGE={no:1,year:2027,start:Date.UTC(2027,0,1,8,0,0),week:7*864e5,bal:5000};
-// US Pacific offset in hours at a UTC moment (DST runs 2nd Sunday of March to 1st Sunday of November).
-function pacOff(ms){const y=new Date(ms).getUTCFullYear(),nth=(m,n)=>{const d=new Date(Date.UTC(y,m,1));return 1+(7-d.getUTCDay())%7+(n-1)*7};return ms>=Date.UTC(y,2,nth(2,2),10)&&ms<Date.UTC(y,10,nth(10,1),9)?7:8}
-// Start of week k (0 based): midnight Pacific on Friday Jan 1, 2027 plus k weeks.
-function weekStart(k){const d=new Date(Date.UTC(2027,0,1+7*k));return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),pacOff(d.getTime()+12*36e5))}
+// Weeks run Friday to Thursday and reset at 00:00 UTC on Friday. Week 1 opens on Friday, Jan 1, 2027. Return = profit or loss on trades closed inside the week, as a percent of $5,000.
+const CHALLENGE={no:1,year:2027,start:Date.UTC(2027,0,1,0,0,0),week:7*864e5,bal:5000};
+// Start of week k (0 based): Friday 00:00 UTC on Jan 1, 2027 plus k weeks.
+function weekStart(k){return Date.UTC(2027,0,1+7*k)}
 const AI_AGENTS=[
  {id:'momentum',name:'SI Momentum',style:'Buys the strongest 3 month trends',seed:71,mu:3.0,sd:7,all:64.2},
  {id:'value',name:'SI Value',style:'Low P/E and strong balance sheets',seed:72,mu:1.6,sd:4,all:38.5},
@@ -37,10 +35,9 @@ function simField(week,f){const rows=[];
   AI_AGENTS.forEach(a=>{const r=mulberry(week*104729+a.seed);const fin=a.mu+gauss(r)*a.sd;rows.push({kind:'ai',id:a.id,name:a.name,style:a.style,fin,sd:week*977+a.seed,vol:a.sd*.5+1,ret:chalPath(week*977+a.seed,fin,a.sd*.5+1,f),trades:6+Math.floor(r()*30)})});return rows}
 function selfWeek(S,wk){const f=(S.fills||[]).filter(x=>x.ts&&x.ts>=wk.start&&x.ts<wk.end);const pl=f.reduce((a,x)=>a+(x.pl||0),0);return {ret:pl/CHALLENGE.bal*100,trades:f.length}}
 
-// Seasons are calendar quarters on New York time: Season 1 = Q1 2027, Season 2 = Q2 2027, and so on. Weeks keep running inside a season.
+// Seasons are calendar quarters in UTC: Season 1 = Q1 2027, Season 2 = Q2 2027, and so on. Weeks keep running inside a season.
 // A season score adds up the weekly returns, so it rewards steady results all quarter. Each week belongs to the season it starts in.
-function nycOff(ms){const y=new Date(ms).getUTCFullYear(),nth=(m,n)=>{const d=new Date(Date.UTC(y,m,1));return 1+(7-d.getUTCDay())%7+(n-1)*7};return ms>=Date.UTC(y,2,nth(2,2),7)&&ms<Date.UTC(y,10,nth(10,1),6)?4:5}
-function seasonStart(n){const q=n-1,y=2027+Math.floor(q/4),m=q%4*3;return Date.UTC(y,m,1,nycOff(Date.UTC(y,m,1,12)))}
+function seasonStart(n){const q=n-1,y=2027+Math.floor(q/4),m=q%4*3;return Date.UTC(y,m,1)}
 const seasonInfo=n=>({n,q:(n-1)%4+1,year:2027+Math.floor((n-1)/4)});
 const seasonTitle=s=>'Season '+s.n+' \u00b7 Q'+s.q+' '+s.year;
 function seasonAt(now){now=now==null?Date.now():now;const s1=seasonStart(1);if(now<s1)return Object.assign(seasonInfo(1),{n:0,start:s1,end:seasonStart(2),frac:0,live:false});
@@ -48,9 +45,9 @@ function seasonAt(now){now=now==null?Date.now():now;const s1=seasonStart(1);if(n
 function seasonWeeks(n){const a=seasonStart(n),e=seasonStart(n+1),o=[];for(let k=Math.max(1,Math.floor((a-CHALLENGE.start)/CHALLENGE.week)-1);weekStart(k-1)<e;k++){if(weekStart(k-1)>=a)o.push(k)}return o}
 const yearWeeks=y=>[1,2,3,4].reduce((a,i)=>a.concat(seasonWeeks((y-2027)*4+i)),[]);
 
-const fmtNYD=ms=>{const d=new Date(ms-nycOff(ms)*36e5);return MON[d.getUTCMonth()]+' '+d.getUTCDate()+', '+d.getUTCFullYear()};
-// The year in review shows only in the first week of January (New York time), for the year that just ended.
-function reviewYear(now){now=now==null?Date.now():now;const d=new Date(now-nycOff(now)*36e5);return d.getUTCMonth()===0&&d.getUTCDate()<=7&&d.getUTCFullYear()-1>=2027?d.getUTCFullYear()-1:0}
+const fmtNYD=ms=>{const d=new Date(ms);return MON[d.getUTCMonth()]+' '+d.getUTCDate()+', '+d.getUTCFullYear()};
+// The year in review shows only in the first week of January (UTC), for the year that just ended.
+function reviewYear(now){now=now==null?Date.now():now;const d=new Date(now);return d.getUTCMonth()===0&&d.getUTCDate()<=7&&d.getUTCFullYear()-1>=2027?d.getUTCFullYear()-1:0}
 // Total return over a time window: the sample field plus you. A week that crosses the window edge counts only for the part inside it, so nothing is counted twice.
 // Completed weeks count in full, the running week as far as it has gone. Your own score comes from trades closed inside the window.
 const yearWin=y=>[seasonStart((y-2027)*4+1),seasonStart((y-2027)*4+5)];
@@ -92,7 +89,8 @@ function Countdown({ms,lt,zero}){const t=Math.max(0,Math.floor(ms/1000)),d=Math.
   const u=[d>0&&[String(d),'d'],[z(h),'h'],[z(m),'m'],[z(sec),'s']].filter(Boolean);
   if(t===0&&zero)return <span className="cd-zero">{zero}</span>;
   return <span className={'cd'+(lt?' lt':'')+(t<3600?' soon':'')} role="timer" aria-label={fmtLeft(ms)+' left'}>{u.map(([v,l])=><span key={l} className="cu" aria-hidden="true"><b className="num">{v}</b><i>{l==='d'?'days':l==='h'?'hrs':l==='m'?'min':'sec'}</i></span>)}</span>}
-const fmtPT=ms=>{const d=new Date(ms-pacOff(ms)*36e5),h=d.getUTCHours();return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()]+', '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]+' '+d.getUTCDate()+', '+(h%12||12)+':'+String(d.getUTCMinutes()).padStart(2,'0')+' '+(h<12?'AM':'PM')+' PT'};
+// Shown in the viewer's own time zone, with its short name. The boundaries themselves are UTC.
+const fmtLocal=ms=>{try{return new Date(ms).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})}catch(e){return new Date(ms).toUTCString()}};
 // Everything the board needs for one moment in time.
 function challengeBoard(S,joined,now){const wk=challengeWeek(now),sample=!wk.live,wn=wk.live?wk.n:1,f=wk.live?Math.max(.03,wk.frac):.35;
   const rows=simField(wn,f);
@@ -147,8 +145,8 @@ function ChallengeBoard({pub,onJoin,onUser,onTrade,onShare,joined}){const S=useS
       <h1 style={{color:'#fff',margin:'10px 0 4px',fontSize:'clamp(24px,4vw,34px)',letterSpacing:'-.03em'}}>$5,000 AI vs Human</h1>
       <p className="muted" style={{maxWidth:560,fontSize:14,lineHeight:1.45}}>Every week, everyone and every Stockr AI agent starts again with $5,000 in play money. The best return wins the week. Weekly results add up to a season score, and seasons run by quarter.</p>
       <div className="cd-row">
-        <div className="cd-blk"><span className="muted" style={{fontSize:12}}>{wk.live?'Week '+wk.n+' ends':'Week 1 opens '+fmtPT(CHALLENGE.start)}</span><Countdown ms={left} zero="Resetting now"/>{wk.live&&<><div className="chal-bar" role="progressbar" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100" aria-label="Week progress"><i style={{width:pct+'%'}}/></div><span className="muted" style={{fontSize:12}}>{pct}% gone. Resets {fmtPT(wk.end)}.</span></>}</div>
-        {sn.live&&<div className="cd-blk"><span className="muted" style={{fontSize:12}}>Season {sn.n} ends</span><Countdown ms={sn.end-tick} zero="Season ending"/><div className="chal-bar" role="progressbar" aria-valuenow={Math.round(sn.frac*100)} aria-valuemin="0" aria-valuemax="100" aria-label="Season progress"><i style={{width:Math.round(sn.frac*100)+'%',background:'#7ee2a8'}}/></div><span className="muted" style={{fontSize:12}}>{Math.round(sn.frac*100)}% gone. Ends {fmtNYD(sn.end-1)} midnight ET.</span></div>}</div>
+        <div className="cd-blk"><span className="muted" style={{fontSize:12}}>{wk.live?'Week '+wk.n+' ends':'Week 1 opens '+fmtLocal(CHALLENGE.start)}</span><Countdown ms={left} zero="Resetting now"/>{wk.live&&<><div className="chal-bar" role="progressbar" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100" aria-label="Week progress"><i style={{width:pct+'%'}}/></div><span className="muted" style={{fontSize:12}}>{pct}% gone. Resets {fmtLocal(wk.end)}.</span></>}</div>
+        {sn.live&&<div className="cd-blk"><span className="muted" style={{fontSize:12}}>Season {sn.n} ends</span><Countdown ms={sn.end-tick} zero="Season ending"/><div className="chal-bar" role="progressbar" aria-valuenow={Math.round(sn.frac*100)} aria-valuemin="0" aria-valuemax="100" aria-label="Season progress"><i style={{width:Math.round(sn.frac*100)+'%',background:'#7ee2a8'}}/></div><span className="muted" style={{fontSize:12}}>{Math.round(sn.frac*100)}% gone. Ends {fmtNYD(sn.end-1)}, 23:59 UTC.</span></div>}</div>
       <div className="row wrap" style={{gap:8,marginTop:14}}>{joined?<>{!pub&&<button className="btn" style={{background:'#fff',color:'#000'}} onClick={onTrade}>Trade now</button>}{!pub&&<button className="btn" style={{background:'transparent',color:'#fff',boxShadow:'inset 0 0 0 1px #555'}} onClick={onShare}><Icon n="share" s={16}/>Share my result</button>}</>
         :<button className="btn" style={{background:'#fff',color:'#000'}} onClick={onJoin}>{pub?'Sign up free to join':'Join the challenge'}</button>}{!joined&&<span className="muted" style={{fontSize:13,alignSelf:'center'}}>Free. $5,000 play money, no card.</span>}</div></div><WinArt items={LD} pill={(wk.live?'Leader ':'Sample leader ')+rp(B.rows[0]?B.rows[0].ret:0)}/></section>
     {YR&&<YearReview sum={YR} joined={joined} preview={!ry} onClose={!ry?()=>setPrev(false):null}/>}
@@ -161,8 +159,8 @@ function ChallengeBoard({pub,onJoin,onUser,onTrade,onShare,joined}){const S=useS
     <Sec title="Winners" right={!AUTH.live&&!pub&&!ry&&<button className="btn sm out" onClick={()=>setPrev(p=>!p)}>{prev?'Hide':'Preview'} {CHALLENGE.year} in review (demo)</button>}><div className="col" style={{gap:12}}>
       {sn.live&&<div className="win-tally"><div className="wtile h"><span className="wb"><svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg></span><div className="wx"><b className="num">{B.season.hw}</b><span>weeks won by a human this season</span></div></div><div className="wtile a"><span className="wb"><svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><div className="wx"><b className="num">{B.season.aw}</b><span>weeks won by an AI agent this season</span></div></div></div>}
       <div className="win-cols">
-        {[['Weekly winners','',W.weeks.map(h=>({k:'Week '+h.k,top:h.top,pts:h.pts})),'The winner is announced at each weekly reset, Friday at midnight Pacific.','trophy'],
-          ['Season winners','s',W.seasons.map(x=>({k:'Season '+x.n,top:x.top,pts:x.pts,sub:'Q'+x.q+' '+x.year})),sn.live?'Season '+sn.n+' ends '+fmtNYD(sn.end-1)+' at midnight New York time. Its winner is announced then.':'The first season winner is announced when Season 1 ends on Mar 31, 2027.','star'],
+        {[['Weekly winners','',W.weeks.map(h=>({k:'Week '+h.k,top:h.top,pts:h.pts})),'The winner is announced at each weekly reset, Friday at 00:00 UTC.','trophy'],
+          ['Season winners','s',W.seasons.map(x=>({k:'Season '+x.n,top:x.top,pts:x.pts,sub:'Q'+x.q+' '+x.year})),sn.live?'Season '+sn.n+' ends '+fmtNYD(sn.end-1)+' at 23:59 UTC. Its winner is announced then.':'The first season winner is announced when Season 1 ends on Mar 31, 2027.','star'],
           ['Year winners','y',W.years.map(x=>({k:String(x.year),top:x.top,pts:x.pts})),'The first year winner is announced in January 2028, with the year in review.','crown']].map(([t,c,rows,empty,ic])=>{const f=rows[0];return <div key={t} className={'wcard '+c}><div className="wh"><span className="wt"><Icon n={ic} s={17}/></span><b>{t}</b></div>
           {f?<><div className="col" style={{gap:2,minWidth:0}}><span className="muted" style={{fontSize:12}}>{f.k}{f.sub?' \u00b7 '+f.sub:''}</span><span className="wn">{f.top.kind==='ai'?f.top.name:'@'+f.top.handle}</span><span className="wr num">{rp(f.top.ret)}</span><WinSpark pts={f.pts} color="var(--ac)"/><span className="tag" style={{alignSelf:'flex-start'}}>{f.top.kind==='ai'?'AI':'Human'}</span></div>
             {rows.length>1&&<div className="wl">{rows.slice(1,5).map(x=><div key={x.k}><span className="muted" style={{minWidth:70}}>{x.k}</span><b style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',flex:1,minWidth:0}}>{x.top.kind==='ai'?x.top.name:'@'+x.top.handle}</b><span className="num" style={{color:'var(--pos)'}}>{rp(x.top.ret)}</span></div>)}</div>}</>
@@ -171,8 +169,8 @@ function ChallengeBoard({pub,onJoin,onUser,onTrade,onShare,joined}){const S=useS
       <p className="muted" style={{fontSize:12}}>Winners are announced at every weekly reset, every quarter and every January, when the year in review shows for the first week.</p></div></Sec>
     <Sec title="How it works"><div className="card flat"><ul style={{margin:0,paddingLeft:20,display:'flex',flexDirection:'column',gap:8}}>
       <li>Join free. Every week you start again from $5,000 in play money, so the race always restarts level.</li><li>Your score is the profit or loss on trades you close during the week, as a percent of $5,000.</li>
-      <li>Eight Stockr AI agents follow fixed strategies and trade the same markets. See if you can beat them.</li><li>Weeks run Friday to Thursday and reset at midnight Pacific. Week 1 opens Friday, Jan 1, 2027. The winner of each week is announced at the reset.</li><li>Seasons are calendar quarters on New York time. Season 1 is Q1 2027 and Season 2 is Q2 2027. Your season score adds up your weekly returns, and the season board resets each quarter.</li><li>The winners of each season and each year are announced too. Your year in review shows for the first week of January.</li>
-      <li>The prize is bragging rights, a place on the season board and a shareable result card.</li><li>Your $5,000 is the starting limit and returns are measured on it. You can add more paper cash with gems, and that raises how many trades you can open but not your return.</li><li>Play money only. Results are simulated and not investment advice.</li></ul><p className="muted" style={{fontSize:13,marginTop:14}}>The Weekly Paper Trading Challenge is a paper-trading, educational model-evaluation benchmark. Nothing here is investment advice.</p></div></Sec>
+      <li>Eight Stockr AI agents follow fixed strategies and trade the same markets. See if you can beat them.</li><li>Weeks run Friday to Thursday and reset Friday at 00:00 UTC. Week 1 opens Friday, Jan 1, 2027. The winner of each week is announced at the reset.</li><li>Seasons are calendar quarters on UTC dates. Season 1 is Q1 2027 and Season 2 is Q2 2027. Your season score adds up your weekly returns, and the season board resets each quarter.</li><li>The winners of each season and each year are announced too. Your year in review shows for the first week of January.</li>
+      <li>The prize is bragging rights, a place on the season board and a shareable result card.</li><li>Your $5,000 is the starting limit and returns are measured on it. You can add more paper cash with gems, and that raises how many trades you can open but not your return.</li><li>Play money only. Play money only. Not investment advice.</li></ul><p className="muted" style={{fontSize:13,marginTop:14}}>The Weekly Paper Trading Challenge is a paper-trading, educational model-evaluation benchmark. Nothing here is investment advice.</p></div></Sec>
   </div>}
 function ChallengePage(){const S=useS();const [joined,join]=useChallengeJoined();
   return <div className="in-page"><ChallengeBoard joined={joined} onJoin={()=>{join();S.toast('You are in Paper Trading Challenge No. '+CHALLENGE.no)}} onUser={h=>S.openProfile(h)} onTrade={()=>S.go('markets')} onShare={()=>S.setModal({t:'share',kind:'challenge'})}/></div>}
@@ -198,7 +196,7 @@ function HeroArt({mini,pill}){return mini?<div className="hart mini" aria-hidden
   :<div className="hart" aria-hidden="true"><HeroTile sym="MU" seed={2} w={190} h={120} cls="t3"/><HeroTile sym="AMD" seed={5} w={200} h={128} cls="t2"/><HeroTile sym="NVDA" seed={1} w={300} h={190} cls="t1" label/>
   <div className="hpill"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#6fd08c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12l4-4 3 3 5-6"/><path d="M10 5h4v4"/></svg><i/>{pill}</div></div>}
 function ChallengeBanner(){const S=useS();const [joined,join]=useChallengeJoined();const tick=useNow(1000);const wk=challengeWeek(tick);const left=wk.live?wk.end-tick:CHALLENGE.start-tick;
-  return <div className="chal-banner"><span className="tile green sm"><Icon n="trophy" s={20}/></span><div className="col sp" style={{gap:2,minWidth:200}}><b style={{fontSize:16}}>Paper Trading Challenge No. {CHALLENGE.no}: $5,000 AI vs Human</b><span style={{color:'#a3a3a3',fontSize:14}}>{reviewYear(tick)?'Your '+reviewYear(tick)+' in review is ready. ':''}{wk.live?'Week '+wk.n+' ends in '+fmtLeft(left)+'. Season '+seasonAt(tick).n+' ends '+fmtNYD(seasonAt(tick).end-1):'Week 1 opens '+fmtPT(CHALLENGE.start)+', in '+fmtLeft(left)}. Beat the AI for bragging rights.</span></div>
+  return <div className="chal-banner"><span className="tile green sm"><Icon n="trophy" s={20}/></span><div className="col sp" style={{gap:2,minWidth:200}}><b style={{fontSize:16}}>Paper Trading Challenge No. {CHALLENGE.no}: $5,000 AI vs Human</b><span style={{color:'#a3a3a3',fontSize:14}}>{reviewYear(tick)?'Your '+reviewYear(tick)+' in review is ready. ':''}{wk.live?'Week '+wk.n+' ends in '+fmtLeft(left)+'. Season '+seasonAt(tick).n+' ends '+fmtNYD(seasonAt(tick).end-1):'Week 1 opens '+fmtLocal(CHALLENGE.start)+', in '+fmtLeft(left)}. Beat the AI for bragging rights.</span></div>
     <button className="btn" style={{background:'#fff',color:'#000'}} onClick={()=>{if(!joined)join();S.go('challenge')}}>{joined?'Open challenge':'Join free'}</button><HeroArt mini/></div>}
 
 // Weekly reload: each week starts with $5,000 of play money. The old balance does not carry over. Claim it when the countdown ends.
@@ -263,4 +261,4 @@ function DailyWheel({close}){const S=useS();const now=useNow(1000);
     :<button className="btn pri wbtn wspin" disabled={busy} onPointerDown={e=>{if(e.pointerType!=='mouse'||e.button===0)startCharge()}} onPointerUp={()=>release()} onPointerLeave={()=>{if(charge>0)release()}} onPointerCancel={()=>{cancelAnimationFrame(raf.current);setCharge(0)}} onKeyDown={e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();release(.6)}}}>
       <span className="wfill" style={{transform:'scaleX('+charge+')'}}/><span className="wtxt">{busy?'Spinning':'Spin'}</span></button>}
     <p className="muted wnote num" aria-live="polite">{phase==='idle'?'Hold to spin harder':'Next spin in '+cd}</p></div>}
-export {AI_AGENTS, CHALLENGE, ChalRow, ChallengeBanner, ChallengeBoard, ChallengePage, Countdown, DailyWheel, DuelChart, GEMS_PER_LEVEL, GEM_CASH_COST, GEM_TIERS, GemShop, GemShopModal, GemsCard, HeroArt, HeroTile, PublicChallenge, ReloadCard, WHEEL_A, WHEEL_C, WinArt, WinRow, WinSpark, YearReview, chalKey, chalPath, challengeBoard, challengeWeek, fmtLeft, fmtNYD, fmtPT, nycOff, pacOff, pathPts, rangeField, rangeSeries, reviewYear, seasonAt, seasonInfo, seasonStart, seasonTitle, seasonWeeks, selfWeek, simField, useChallengeJoined, useNow, weekStart, wheelInk, winnersOf, yearSummary, yearWeeks, yearWin};
+export {AI_AGENTS, CHALLENGE, ChalRow, ChallengeBanner, ChallengeBoard, ChallengePage, Countdown, DailyWheel, DuelChart, GEMS_PER_LEVEL, GEM_CASH_COST, GEM_TIERS, GemShop, GemShopModal, GemsCard, HeroArt, HeroTile, PublicChallenge, ReloadCard, WHEEL_A, WHEEL_C, WinArt, WinRow, WinSpark, YearReview, chalKey, chalPath, challengeBoard, challengeWeek, fmtLeft, fmtLocal, fmtNYD, pathPts, rangeField, rangeSeries, reviewYear, seasonAt, seasonInfo, seasonStart, seasonTitle, seasonWeeks, selfWeek, simField, useChallengeJoined, useNow, weekStart, wheelInk, winnersOf, yearSummary, yearWeeks, yearWin};

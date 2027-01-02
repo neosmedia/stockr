@@ -45,7 +45,7 @@ const Mutual=({u})=>{const S=useS();const m=mutualFor(u,S.following);if(!m)retur
 function ShareMenu({path,text,cardHandle}){const S=useS();const [open,setOpen]=useState(false);const ref=useRef(null);
   useEffect(()=>{if(!open)return;const h=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false)};document.addEventListener('mousedown',h);return()=>document.removeEventListener('mousedown',h)},[open]);
   const url=SITE.url+path;const enc=encodeURIComponent;
-  const out=u=>{let w=null;try{w=window.open(u,'_blank','noopener,noreferrer')}catch(e){}setOpen(false);if(!w)S.toast('Popup blocked. Allow popups for this site, or copy the link instead')};
+  const out=u=>{let w=null;try{w=window.open(u,'_blank','noopener,noreferrer')}catch(e){}setOpen(false);if(!w)S.toast('Your browser blocked the window. Allow popups or copy the link')};
   const items=[['Copy link','link',async()=>{setOpen(false);S.toast(await copyText(url)?'Link copied: '+SITE.domain+path:'Could not copy. Your link is '+url)}],
     ['Share as image card','share',()=>{setOpen(false);S.setModal({t:'share',kind:'profile',handle:cardHandle})}],
     ['Post to X','share',()=>out('https://twitter.com/intent/tweet?text='+enc(text)+'&url='+enc(url))],
