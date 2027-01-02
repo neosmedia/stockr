@@ -107,7 +107,7 @@ function ReloadCard({demo,bare}){const S=useS();const now=useNow(1000);const wk=
   if(!S.reloadOn)return null;
   return <div className={bare?"row wrap rl-bare":"card flat row wrap"} style={{gap:14}} aria-label="Weekly reload"><span className={'tile sm '+(ready?'gem':'green')}><Icon n={ready?'gift':'clock'} s={20}/></span>
     <div className="col sp" style={{gap:2,minWidth:200}}>{ready?<b>Week {S.wkN} reload is ready</b>:<><b>Next weekly reload</b><Countdown ms={left} lt zero="Reloading now"/></>}
-      <span className="muted" style={{fontSize:13}}>{ready?'Claim your new $5,000 in play money. Your old balance resets and does not carry over.':'Every week starts with $5,000 in play money. Your balance does not carry over.'}</span></div>
+      <span className="muted" style={{fontSize:13}}>{ready?'Claim your new $5,000 in play money. Your old cash balance resets. Your gems carry over.':'Every week starts with $5,000 in play money. Your cash resets, your gems carry over.'}</span></div>
     {demo&&<button className="btn sm out" onClick={S.skipWeek} title="Prototype only: jumps ahead to the next week so you can try the claim">Next week (demo)</button>}
     <button className={'btn has-dot '+(ready?'go':'out')} disabled={!ready} onClick={S.claimWeek}>{done?'Claimed':'Claim $5,000'}<RedDot on={ready} pulse/></button></div>}
 function GemsCard({u}){const S=useS();const ret=S.simRet,bi=leagueOf(ret),nx=LEAGUES[bi+1];
@@ -136,7 +136,7 @@ function GemShop(){const S=useS();const now=useNow(1000);const d=new Date(now);c
     {(S.gems>0||S.vouchers>0)&&<div className="row wrap" style={{gap:12}}><span className="tile sm blue"><Icon n="card" s={18}/></span><div className="col sp" style={{gap:2,minWidth:180}}><b>Paper cash</b><span className="muted" style={{fontSize:13}}>Spend gems on trading funds, from {usd(GEM_TIERS[0][0])} to {usd(GEM_TIERS[GEM_TIERS.length-1][0])}.</span></div>
       <button className="btn sm pri" onClick={S.openGemShop}>Open Diamond Store</button></div>}
     {S.vouchers>0&&<div className="row wrap card" style={{gap:12,padding:12,background:'var(--bg2)'}}><div className="col sp" style={{gap:2,minWidth:180}}><b>{S.vouchers} x {usd(SIM_START)} ready</b><span className="muted" style={{fontSize:13}}>Adds to your play money balance right away.</span></div><button className="btn sm pri" onClick={S.redeemCash}><Icon n="plus" s={14} sw={3}/>Add {usd(SIM_START)} to balance</button></div>}
-    {(S.gems>0||S.vouchers>0)&&<p className="muted" style={{fontSize:12}}>Paper cash is play money. It raises what you can trade with, but your return is still measured on the starting {usd(SIM_START)}, and a new week resets your balance.</p>}</div>}
+    {(S.gems>0||S.vouchers>0)&&<p className="muted" style={{fontSize:12}}>Paper cash is play money. It raises what you can trade with, but your return is still measured on the starting {usd(SIM_START)}, and a new week resets your cash balance. Gems always carry over.</p>}</div>}
 
 const WHEEL_A='#111111',WHEEL_C=['#D23B20','#469398','#B56D27','#771EBF','#C9B23A'];
 const wheelInk=h=>h==='#C9B23A'?'#111':'#fff';

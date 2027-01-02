@@ -343,19 +343,135 @@ function Workspaces(){const S=useS();const [,bump]=useState(0);const [edit,setEd
         <div className="row" style={{gap:12,fontSize:12}}>{w.id!==start&&<button className="link" onClick={()=>{PREFS.wsStart=w.id;bump(n=>n+1);S.toast(w.name+' will open at start')}}>Open at start</button>}<button className="link neg" onClick={()=>del(w)}>Delete</button></div></div></div>)}
     <div className="row wrap" style={{gap:10,paddingTop:8}}><input className="in" style={{maxWidth:260,height:38}} aria-label="New workspace name" placeholder="Name this layout" value={newName} onChange={e=>setNewName(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')save()}}/><button className="btn sm pri" onClick={save}><Icon n="plus" s={14}/>Save current layout</button><span className="muted" style={{fontSize:12}}>Saves the page you are on now</span></div></div>}
 
-function FeedbackForm({close}){const S=useS();const [kind,setKind]=useState('idea');const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);const [err,setErr]=useState('');const [done,setDone]=useState(false);
+const SUPPORT_FAQ=[
+[
+"What is Stocker?",
+"Stocker is a 24-hour markets terminal. You can research companies with the AI agent, compare them on one chart, follow other traders and practice trading with $5,000 of play money. Real-money trading is not open yet, and you can join the waitlist from Portfolio."
+],
+[
+"Is the money real?",
+"No. Everything in Stocker right now is play money. Play money, paper cash, gems, leagues and ranks have no cash value and can't be sold, transferred or redeemed."
+],
+[
+"How does the weekly reload work?",
+"Weeks run Friday to Thursday and reset Friday at 00:00 UTC. When a new week starts, a Claim button appears on your profile and Portfolio. Claim it to load a fresh $5,000. Your old cash balance and open positions reset. Your gems, league and trade history stay."
+],
+[
+"Do my gems reset?",
+"No. Gems carry over from week to week and are never part of the weekly reset. Only your cash balance and open positions reset."
+],
+[
+"How do I earn gems?",
+"You earn gems from the daily bonus spin, from moving up a league, from streaks and from referrals. You can spend them in the Store to top up your paper cash."
+],
+[
+"How does the daily spin work?",
+"You can spin once every 24 hours, counted from your last claim, not from midnight. The Store shows a countdown to your next spin. The wheel has 10 segments from 1 to 10 gems with equal odds, and the result is decided on the server."
+],
+[
+"What is paper cash and how do I buy it?",
+"Paper cash is extra play money you buy with gems in the Store. It goes straight onto your balance and raises how many trades you can open. Your return is still measured against the starting $5,000, so it doesn't inflate your rank."
+],
+[
+"How do leagues and the leaderboard work?",
+"Your return comes from the trades you close, measured against the starting $5,000. That return sets your league. The leaderboard ranks everyone by return, and ties are broken by gems."
+],
+[
+"What is the Weekly Paper Trading Challenge?",
+"A free weekly challenge that runs Friday to Thursday. You and the eight Stocker AI agents all start from $5,000 in play money, and your score is the return on trades you close during the week. Week 1 opened Friday, January 1, 2027."
+],
+[
+"How do copy trades work?",
+"Open a trader's profile and choose to copy them. Their trades are mirrored into your practice account with play money. Copies end with the old balance when a new week starts."
+],
+[
+"How do I set a price alert?",
+"Open a company page and use the alert button to set a price level. You get a notification when the price crosses it. You can review and remove alerts from your alerts list."
+],
+[
+"Are the prices live?",
+"Prices in Stocker are illustrative and can be delayed or out of date, so please don't use them for real trading. Nothing in Stocker is investment advice."
+],
+[
+"What is Premium?",
+"Premium adds extra features such as Founders, Connected partners, Copy trades and VIP. Open Premium from the menu to see what each one includes and the current price."
+],
+[
+"How do I sign in or change how I sign in?",
+"You can sign up free with Google, GitHub, X or email. Each account gets a unique Stocker ID, which you can copy from your profile."
+],
+[
+"How do I change my currency?",
+"Open Settings and choose Currency, or use the Currency item in the profile menu. You can show prices in another currency without changing your practice account."
+],
+[
+"How do I share my results?",
+"Open your profile and choose Share my card. You can pick profile, trade or challenge cards, in dark or light, and copy your profile link."
+],
+[
+"How do I delete my account or export my data?",
+"Email privacy@stockerup.com from the address on your account and we'll export or delete your data."
+],
+[
+"How do I contact the team?",
+"Use this chat to send a message to the team, or email hello@stockerup.com."
+]
+];
+
+function supTokens(t){return String(t).toLowerCase().replace(/[^a-z0-9$ ]+/g,' ').split(/\s+/).filter(w=>w.length>2&&!['the','and','for','how','what','does','can','you','with','this','that','are','is','my','not','why','your','have','has','when','from','about','please','help','need','want'].includes(w))}
+// Demo-mode support agent: answers from the FAQ by word overlap. In live mode the support-chat Edge Function does this with a real model.
+function supportLocal(text,kind,turn,page){
+  const q=supTokens(text);let best=null,bs=0;
+  for(const [fq,fa] of SUPPORT_FAQ){const ft=new Set(supTokens(fq+' '+fa));const fqt=new Set(supTokens(fq));let sc=0;for(const w of q){if(fqt.has(w))sc+=2;else if(ft.has(w))sc+=1}if(sc>bs){bs=sc;best=fa}}
+  if(kind==='bug'){
+    if(turn===0)return {text:'Thanks for flagging that, and sorry about the hassle. What did you expect to happen instead?'};
+    if(turn===1)return {text:'Got it. Is this on your phone or a computer, and does it happen every time? I can already see you were on the '+(page||'home')+' page.'};
+    return {text:'That helps a lot, thank you. I have put it all together for the team. Tap Send to the team and we will look into it.',ticket:{kind:'bug'}};
+  }
+  if(bs>=2)return {text:best+' Does that answer it?'};
+  if(turn===0)return {text:'I want to get this right. Could you tell me a bit more about what you are trying to do?'};
+  return {text:'I am not sure I have the answer for that one. I can pass it to the team with our chat attached, and they will email you back.',ticket:{kind:'support'}};
+}
+function SupportChat({kind,close}){const S=useS();const first=kind==='bug'?'Hi, this is Sam from Stocker support. What went wrong?':'Hi, this is Sam from Stocker support. What can I help with?';
+  const [msgs,setMsgs]=useState([{r:'a',t:first}]);const [txt,setTxt]=useState('');const [typing,setTyping]=useState(false);const [ticket,setTicket]=useState(null);const [sent,setSent]=useState(false);const [err,setErr]=useState('');const [busy,setBusy]=useState(false);const end=useRef(null);
+  useEffect(()=>{setMsgs([{r:'a',t:first}]);setTicket(null);setSent(false);setErr('')},[kind]);
+  useEffect(()=>{if(end.current&&end.current.scrollIntoView)end.current.scrollIntoView({block:'end'})},[msgs,typing,ticket]);
+  const turn=msgs.filter(m=>m.r==='u').length;
+  const ask=async()=>{const t=txt.trim();if(!t||typing)return;const lim=SHIELD.rate('support',14,60000);if(!lim.ok){setErr('Slow down a little. Try again in '+lim.wait+'s.');return}
+    setErr('');setTxt('');const hist=[...msgs,{r:'u',t}];setMsgs(hist);setTyping(true);const t0=Date.now();
+    let r=null;if(AUTH.live)r=await Promise.race([AUTH.support({kind,page:S.route.page||'',history:hist.map(m=>({role:m.r==='u'?'user':'assistant',text:m.t}))}),new Promise(x=>setTimeout(()=>x(null),15000))]).catch(()=>null);
+    if(!r)r=supportLocal(t,kind,turn,S.route.page);
+    const wait=Math.max(0,Math.min(2600,700+r.text.length*14)-(Date.now()-t0));
+    setTimeout(()=>{setTyping(false);setMsgs(m=>[...m,{r:'a',t:r.text}]);if(r.ticket)setTicket(r.ticket)},wait)};
+  const sendTeam=async()=>{const users=msgs.filter(m=>m.r==='u');if(!users.length||busy)return;const lim=SHIELD.rate('feedback',5,3600000);if(!lim.ok){setErr('You have sent several messages. Try again in '+Math.ceil(lim.wait/60)+' minutes.');return}
+    setBusy(true);setErr('');const summary=((ticket&&ticket.summary)||users.map(m=>m.t).join(' / ')).slice(0,1900);const transcript=msgs.map(m=>(m.r==='u'?'You: ':'Sam: ')+m.t).join('\n').slice(0,7900);
+    if(AUTH.live){try{const {error}=await SB.from('feedback').insert({kind:kind==='bug'?'bug':'support',message:summary,transcript,page:S.route.page||'',ua:String(navigator.userAgent||'').slice(0,200)});if(error){setBusy(false);setErr(errMsg(error.message)||'We could not send this. Try again.');return}}catch(e){setBusy(false);setErr('We could not send this. Check your connection and try again.');return}}
+    setBusy(false);setSent(true)};
+  if(sent)return <div className="col" style={{gap:14,alignItems:'flex-start'}}><p><b>Sent to the team.</b></p><p className="muted">We have your chat and the page you were on. If we need more, we will email you at the address on your account.</p><button className="btn pri" onClick={close}>Done</button></div>;
+  return <div className="col" style={{gap:10}}>
+    <div className="sup-log" role="log" aria-live="polite" aria-label="Support chat">
+      {msgs.map((m,i)=><div key={i} className={'sup-m '+m.r}><span>{m.t}</span></div>)}
+      {typing&&<div className="sup-m a"><span className="sup-dots" aria-label="Sam is typing"><i/><i/><i/></span></div>}
+      {ticket&&!typing&&<div className="sup-tk"><span className="muted" style={{fontSize:13}}>Want a person to look at this? We will attach this chat.</span><button className="btn sm go" disabled={busy} onClick={sendTeam}>{busy?<><Loader/>Sending…</>:'Send to the team'}</button></div>}
+      <div ref={end}/></div>
+    {err&&<Hint t={err}/>}
+    <div className="row" style={{gap:8,alignItems:'flex-end'}}><textarea className="in sup-in" rows={1} maxLength={1000} value={txt} aria-label="Your message" placeholder="Type your message" onChange={e=>{setTxt(e.target.value);setErr('')}} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask()}}}/><button className="btn pri" disabled={!txt.trim()||typing} onClick={ask}>Send</button></div>
+    <div className="row wrap" style={{gap:8}}><span className="muted" style={{fontSize:12}}>Sam is Stocker&rsquo;s AI support assistant.</span><span className="sp"/>{!ticket&&turn>0&&<button className="btn sm out" disabled={busy} onClick={sendTeam}>Send to the team</button>}</div></div>}
+function FeedbackForm({close}){const S=useS();const [kind,setKind]=useState('support');const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);const [err,setErr]=useState('');const [done,setDone]=useState(false);
+  const chat=kind==='support'||kind==='bug';
   const send=async()=>{const t=msg.trim();if(t.length<3){setErr('Write a few words so we can act on it.');return}
     const lim=SHIELD.rate('feedback',5,3600000);if(!lim.ok){setErr('You have sent several messages. Try again in '+Math.ceil(lim.wait/60)+' minutes.');return}
     setErr('');setBusy(true);
     if(AUTH.live){try{const {error}=await SB.from('feedback').insert({kind,message:t,page:S.route.page||'',ua:String(navigator.userAgent||'').slice(0,200)});if(error){setBusy(false);setErr(errMsg(error.message)||'We could not send your feedback. Try again.');return}}catch(e){setBusy(false);setErr('We could not send your feedback. Check your connection and try again.');return}}
     setBusy(false);setDone(true)};
   if(done)return <div className="col" style={{gap:14,alignItems:'flex-start'}}><div className="row" style={{width:'100%'}}><h2 className="sp">Thank you</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div><p className="muted">We read every message. If you asked for a feature, we will add it to the list.</p><button className="btn pri" onClick={close}>Done</button></div>;
-  return <div className="col" style={{gap:14}}><div className="row"><h2 className="sp">Send feedback</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div>
+  return <div className="col" style={{gap:14}}><div className="row"><h2 className="sp">Help and feedback</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div>
+    <div className="seg sup-seg" role="radiogroup" aria-label="Help or feedback type">{[['support','Get help'],['bug','Report a bug'],['idea','Idea'],['other','Other']].map(([k,l])=><button key={k} role="radio" aria-checked={kind===k} className={kind===k?'on':''} onClick={()=>{setKind(k);setErr('')}}>{l}</button>)}</div>
+    {chat?<SupportChat kind={kind} close={close}/>:<>
     <p className="muted">Tell us what to build, fix or change.</p>
-    <div className="seg" role="radiogroup" aria-label="Feedback type">{[['idea','Idea'],['bug','Something broke'],['other','Other']].map(([k,l])=><button key={k} role="radio" aria-checked={kind===k} className={kind===k?'on':''} onClick={()=>setKind(k)}>{l}</button>)}</div>
-    <div><label className="l" htmlFor="fbmsg">{kind==='bug'?'What happened?':kind==='idea'?'What would you like to see?':'Your message'}</label><textarea id="fbmsg" className="in" rows={5} maxLength={2000} value={msg} onChange={e=>{setMsg(e.target.value);setErr('')}} placeholder={kind==='bug'?'What you did, what you expected and what happened instead':'Write here'} style={{resize:'vertical',height:'auto',padding:12}}/><div className="muted" style={{fontSize:12,textAlign:'right',marginTop:4}}>{msg.length>1800?msg.length+' / 2000':''}</div></div>
+    <div><label className="l" htmlFor="fbmsg">{kind==='idea'?'What would you like to see?':'Your message'}</label><textarea id="fbmsg" className="in" rows={5} maxLength={2000} value={msg} onChange={e=>{setMsg(e.target.value);setErr('')}} placeholder="Write here" style={{resize:'vertical',height:'auto',padding:12}}/><div className="muted" style={{fontSize:12,textAlign:'right',marginTop:4}}>{msg.length>1800?msg.length+' / 2000':''}</div></div>
     {err&&<Hint t={err}/>}
-    <div className="row"><span className="sp"/><button className="btn out" onClick={close}>Cancel</button><button className="btn pri" disabled={busy} onClick={send}>{busy?<><Loader/>Sending…</>:'Send feedback'}</button></div></div>}
+    <div className="row"><span className="sp"/><button className="btn out" onClick={close}>Cancel</button><button className="btn pri" disabled={busy} onClick={send}>{busy?<><Loader/>Sending…</>:'Send feedback'}</button></div></>}</div>}
 function ProfileMenu(){const S=useS();const {me,go,route}=S;const [open,setOpen]=useState(false);const [pos,setPos]=useState(null);const btn=useRef(null);const box=useRef(null);
   const toggle=()=>{if(open){setOpen(false);return}const r=btn.current.getBoundingClientRect();setPos({left:Math.max(8,Math.min(r.left,window.innerWidth-256)),bottom:window.innerHeight-r.top+8});setOpen(true)};
   useEffect(()=>{if(!open)return;const off=e=>{if(box.current&&!box.current.contains(e.target)&&btn.current&&!btn.current.contains(e.target))setOpen(false)};const esc=e=>{if(e.key==='Escape')setOpen(false)};document.addEventListener('mousedown',off);document.addEventListener('touchstart',off);document.addEventListener('keydown',esc);return()=>{document.removeEventListener('mousedown',off);document.removeEventListener('touchstart',off);document.removeEventListener('keydown',esc)}},[open]);
@@ -367,7 +483,7 @@ function ProfileMenu(){const S=useS();const {me,go,route}=S;const [open,setOpen]
     {item('globe','Currency: '+S.dispCcy,()=>S.setModal({t:'currency'}))}
     {item('gear','Settings',()=>go('settings'),<span className="muted pm-k">⌘ ,</span>)}
     {item('help','Tour',()=>S.startTour())}
-    {item('msg','Feedback',()=>S.setModal({t:'feedback'}))}
+    {item('msg','Help and feedback',()=>S.setModal({t:'feedback'}))}
     <div className="pm-sep"/>
     {S.guest?item('user','Create account',()=>S.guestSignup()):item('out','Log out',()=>S.logout())}
   </div>}</>}
@@ -499,4 +615,4 @@ function Modals(){const S=useS();const m=S.modal;
   const tm=e=>{const d=drag.current;if(!d)return;d.dy=e.touches[0].clientY-d.y;if(d.dy>0){d.mo.style.transform='translateY('+Math.min(d.dy,220)+'px)';d.mo.style.transition='none'}else d.mo.style.transform=''};
   const te=()=>{const d=drag.current;drag.current=null;if(!d)return;d.mo.style.transition='transform .18s ease';if(d.dy>110)close();else d.mo.style.transform=''};
   return <div className="scrim" onMouseDown={e=>{if(e.target===e.currentTarget)close()}}><div className={'modal'+(wide?' wide':'')+(m.t==='qa'?' sheet':'')} role="dialog" aria-modal="true" style={m.t==='premium'?{maxWidth:720}:{}} onTouchStart={ts} onTouchMove={tm} onTouchEnd={te} onTouchCancel={te}>{body}</div></div>}
-export {AlertModal, CMDS, FeedbackForm, JUMPS, KeyCap, Modals, MorningBrief, PREFS, ProfileMenu, QuickActions, SDESC, SET, SGROUPS, ScreensMenu, Settings, Sidebar, Tape, TopBar, WS0, Workspaces, applyPref, parseCmd, up, useTouchGestures};
+export {AlertModal, CMDS, FeedbackForm, JUMPS, KeyCap, Modals, MorningBrief, PREFS, ProfileMenu, QuickActions, SDESC, SET, SGROUPS, SUPPORT_FAQ, ScreensMenu, Settings, Sidebar, SupportChat, Tape, TopBar, WS0, Workspaces, applyPref, parseCmd, supTokens, supportLocal, up, useTouchGestures};

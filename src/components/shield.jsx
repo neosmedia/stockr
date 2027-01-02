@@ -26,7 +26,7 @@ function HumanCheck({onChange,compact}){const [st,setSt]=useState('idle');
   return <div className={'human'+(st==='ok'?' ok':'')+(compact?' sm':'')} role="group" aria-label="Human check">
     <button type="button" className="hbox" onClick={run} role="checkbox" aria-checked={st==='ok'} aria-busy={st==='checking'} disabled={st==='ok'}>
       <span className="hchk">{st==='checking'?<span className="hspin"/>:st==='ok'?<Icon n="check" s={14} sw={3}/>:null}</span>
-      <span className="hlbl">{st==='ok'?'Verified human':st==='checking'?'Checking this browser…':'I am not a bot'}</span></button>
+      <span className="hlbl">{st==='ok'?'Verified human':st==='checking'?'Checking this browser…':'I\u2019m not a bot'}</span></button>
     <span className="hbrand" title="Placeholder for Cloudflare Turnstile or hCaptcha"><Icon n="lock" s={13}/><span>Stocker Shield</span></span></div>}
 // Small button on profiles and posts. Real version writes to a reports table that moderators review.
 function ReportButton({what,handle}){const {toast}=useS();const [open,setOpen]=useState(false);

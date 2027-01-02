@@ -67,6 +67,7 @@ const AUTH={
   async checkout(tier){if(!SB)return {demo:true};const {data,error}=await SB.functions.invoke('create-checkout-session',{body:{plan:tier}});return error||!data||!data.url?{error:'Could not start checkout. Try again.'}:{url:data.url}},   // tier: 'monthly' | 'annual'
   async adCheckout(meta){if(!SB)return {demo:true};const {data,error}=await SB.functions.invoke('create-ad-checkout',{body:meta});return error||!data||!data.url?{error:'Could not start checkout. Try again.'}:{url:data.url}},   // one-off $19.95
   // Agent (live): asks the agent-chat Edge Function, which calls the Anthropic API with the key kept on the server.
+  async support(body){if(!SB)return null;const {data,error}=await SB.functions.invoke('support-chat',{body});return error||!data||!data.text?null:{text:String(data.text),ticket:data.ticket||null}},
   async agent(body){if(!SB)return null;const {data,error}=await SB.functions.invoke('agent-chat',{body});return error||!data||!data.text?null:{text:String(data.text)}},
   async portal(){if(!SB)return {demo:true};const {data,error}=await SB.functions.invoke('create-portal-session');return error||!data||!data.url?{error:'Could not open billing.'}:{url:data.url}},
   async signOut(){if(SB)await SB.auth.signOut()},
