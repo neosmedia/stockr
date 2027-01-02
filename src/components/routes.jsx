@@ -91,7 +91,7 @@ function NotFound({nav,path,onSignup,onLogin}){const S=useS();
         <path className="nf-line" pathLength="1" d="M8 120 L60 98 L104 112 L160 64 L214 82 L268 30 L322 52 L372 22 L420 70 L452 150 L470 176 L512 176" fill="none" stroke="var(--neg)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
         <circle className="nf-dot" cx="512" cy="176" r="6" fill="var(--neg)"/>
       </svg>
-      <div className="nf-tick mono"><b>404</b><span>PAGE</span><span className="neg">-100.00%</span><span className="muted">Delisted</span></div>
+      <div className="nf-tick mono"><b>404</b><span>PAGE</span><span className="neg">-100.00%</span></div>
       <h1>Ooops. This page has been delisted.</h1>
       <p className="muted nf-p">The link may be old or mistyped{path?': ':'. '}{path&&<code>{path.length>40?path.slice(0,40)+'...':path}</code>}{path?'. ':''}Here is where to go next.</p>
       <div className="row wrap" style={{gap:10,marginTop:22}}>{S.dailyReady&&<button className="btn go" onClick={()=>{S.claimDaily();nav('/')}}>Daily claim</button>}<button className="btn pri" onClick={()=>nav('/')}>Home</button><button className="btn out" onClick={()=>nav('/challenge')}>See the challenge</button></div>
