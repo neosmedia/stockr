@@ -5,7 +5,7 @@ import {Ago, Avatar, CoLogo, Icon} from '../components/icons';
 import {Bars, Donut, LineChart, Spark, TargetRange} from '../components/charts';
 import {SITE, useS} from '../lib/context';
 import {Chip, Inline, ViewSwitch, WORKFLOWS, plan} from '../components/chat';
-import {Screens, Startups, TopPerformers} from '../lib/lazy';
+import {HeatMap, Screens, Startups, TopPerformers} from '../lib/lazy';
 import {ReportButton} from '../components/shield';
 import {PaymentForm} from '../lib/lazy';
 import {CoCell, Empty, GemIco, Hint, PM_ICON, PriceCell, Sec, Sponsored, WarnIcon, WatchStar} from '../components/ui';
@@ -81,8 +81,8 @@ function Markets(){const S=useS();const {go,sub,setSub,openTrade,askAgent}=S;con
   const list0=SYMS.filter(s=>ex==='All'||COMP[s].ex===ex||(ex==='Commodities'&&COMP[s].cmd));const list=sk?[...list0].sort((a,b)=>(SORTS[sk](COMP[a])-SORTS[sk](COMP[b]))*sd):list0;
   const sortBy=k=>{if(sk===k)setSd(-sd);else{setSk(k);setSd(-1)}};const Th=({k,l,right})=><th aria-sort={sk===k?(sd<0?'descending':'ascending'):'none'}><button className="sortb" onClick={()=>sortBy(k)} title={'Sort by '+l}>{l}<span aria-hidden="true">{sk===k?(sd<0?' ▼':' ▲'):''}</span></button></th>;
   return <div className="in-page"><div className="row wrap"><div className="col" style={{gap:2}}><h1>Markets</h1><p className="muted" style={{fontSize:14}}>Every market, around the clock. Stocks, IPOs and private companies.</p></div><span className="sp"/><span className="tag pos"><span className="dot"/> 24h markets · quotes as of 5 mins ago</span></div>
-    <div className="tabs">{['Stocks','Top performers','Startups','Research'].map(t=><button key={t} className={sub===t?'on':''} onClick={()=>setSub(t)}>{t}</button>)}</div>
-    {sub==='Top performers'&&<><TopPerformers/><div style={{height:28}}/><Screens/></>}{sub==='Startups'&&<Startups/>}
+    <div className="tabs">{['Stocks','Heat map','Top performers','Startups','Research'].map(t=><button key={t} className={sub===t?'on':''} onClick={()=>setSub(t)}>{t}</button>)}</div>
+    {sub==='Heat map'&&<HeatMap/>}{sub==='Top performers'&&<><TopPerformers/><div style={{height:28}}/><Screens/></>}{sub==='Startups'&&<Startups/>}
     {sub==='Stocks'&&<><div className="row wrap">{exs.map(e=><button key={e} className={'chip'+(ex===e?' on':'')} onClick={()=>setEx(e)}>{e}</button>)}<button className={'chip'+(ex==='IPO'?' on':'')} onClick={()=>setEx('IPO')}>Recent IPOs</button></div>
       {ex==='All'&&<GlobalTeaser setEx={setEx}/>}
       {GLC[ex]?<GlobalCard chip={ex}/>:ex!=='IPO'&&!list.length?<Empty icon="globe" title={'No tracked companies on '+ex+' yet'} text="This prototype follows a short list of companies. Show all exchanges or ask the agent to cover this one." action="Show all" onAction={()=>setEx('All')} sec="Ask the agent" onSec={()=>askAgent('Add coverage for '+ex)}/>:<div className="card scroll" style={{padding:0}}><table className="tbl"><thead><tr><th>Company</th><th>Exchange</th><Th k="Day" l="Price · Day %"/><Th k="Mkt cap" l="Mkt cap"/><Th k="P/E" l="P/E"/><Th k="2026" l="2026 YTD"/><th></th></tr></thead><tbody>

@@ -43,6 +43,7 @@ export const Watchlist=wrap(()=>import('../pages/pages'),'Watchlist');
 export const WinningTrades=wrap(()=>import('../pages/pages'),'WinningTrades');
 export const ShareCardModal=wrap(()=>import('../components/sharecard'),'ShareCardModal');
 export const PaymentForm=wrap(()=>import('../components/payment'),'PaymentForm');
+export const HeatMap=wrap(()=>import('../components/discover'),'HeatMap');
 export const Screens=wrap(()=>import('../components/discover'),'Screens');
 export const Startups=wrap(()=>import('../components/discover'),'Startups');
 export const TopPerformers=wrap(()=>import('../components/discover'),'TopPerformers');
@@ -73,6 +74,6 @@ export const FeaturePage=wrap(()=>import('../components/legal'),'FeaturePage');
 export const LegalDoc=wrap(()=>import('../components/legal'),'LegalDoc');
 export const LegalPage=wrap(()=>import('../components/legal'),'LegalPage');
 export const SiteFooter=wrap(()=>import('../components/legal'),'SiteFooter');
-const ALL=[CopyTradeForm,FactsCard,FillsTable,FirstSteps,GlobalCard,GlobalTeaser,GuestBar,HistoryTab,HomePanel,Hub,ImportTrades,MarketClock,Markets,MiniTable,NudgeSlot,OrderBook,OrderTicket,OrdersPanel,PlayMoney,PlayPromo,Portfolio,Premium,Profile,ProfileExtras,QuoteStrip,ReferralCard,Terminal,TimeSales,Trending,Watchlist,WinningTrades,ShareCardModal,PaymentForm,Screens,Startups,TopPerformers,CcyChip,ChalRow,ChallengeBanner,ChallengeBoard,ChallengePage,CurrencyModal,DailyWheel,DuelChart,GemShop,GemShopModal,GemsCard,HeroArt,HeroTile,PublicChallenge,ReloadCard,WinArt,WinRow,WinSpark,YearReview,AboutPage,CareersPage,CompanyPage,ContactPage,FeaturePage,LegalDoc,LegalPage,SiteFooter];
+const ALL=[CopyTradeForm,FactsCard,FillsTable,FirstSteps,GlobalCard,GlobalTeaser,GuestBar,HistoryTab,HomePanel,Hub,ImportTrades,MarketClock,Markets,MiniTable,NudgeSlot,OrderBook,OrderTicket,OrdersPanel,PlayMoney,PlayPromo,Portfolio,Premium,Profile,ProfileExtras,QuoteStrip,ReferralCard,Terminal,TimeSales,Trending,Watchlist,WinningTrades,ShareCardModal,PaymentForm,HeatMap,Screens,Startups,TopPerformers,CcyChip,ChalRow,ChallengeBanner,ChallengeBoard,ChallengePage,CurrencyModal,DailyWheel,DuelChart,GemShop,GemShopModal,GemsCard,HeroArt,HeroTile,PublicChallenge,ReloadCard,WinArt,WinRow,WinSpark,YearReview,AboutPage,CareersPage,CompanyPage,ContactPage,FeaturePage,LegalDoc,LegalPage,SiteFooter];
 // Fetch every lazy chunk in the background (call once the app is idle).
 export const preloadAll=()=>ALL.forEach(c=>c.preload().catch(()=>{}));

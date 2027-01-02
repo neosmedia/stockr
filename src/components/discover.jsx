@@ -1,4 +1,4 @@
-import React,{useState} from 'react';
+import React,{useState,useEffect,useRef} from 'react';
 import {COMP, PRIVATE, SYMS} from '../data/data';
 import {cap, price} from '../lib/helpers';
 import {CoLogo, Icon} from './icons';
@@ -17,6 +17,39 @@ const SCREENS=[
  {k:'mom',t:'Momentum',rule:'Up more than 100% in 2026, highest first',f:c=>c.ytd!=null&&c.ytd>100,o:(a,b)=>b.ytd-a.ytd,m:c=>'+'+c.ytd.toFixed(0)+'% YTD'},
  {k:'div',t:'Income',rule:'Dividend yield of 1% or more, highest first',f:c=>c.div>=1,o:(a,b)=>b.div-a.div,m:c=>c.div.toFixed(2)+'% yield'},
  {k:'lrg',t:'Quality at scale',rule:'Market cap over $1T and P/E under 40, largest first',f:c=>c.mcap>1000&&c.pe&&c.pe<40,o:(a,b)=>b.mcap-a.mcap,m:c=>cap(c.mcap)}];
+/* Market heat map: a treemap of companies grouped by sector. Tile size is market cap, colour is the day's move (Webull and Finviz style). */
+function treemap(items,x,y,w,h){   // squarified layout; items: [{v,...}] sorted by v desc; returns [{...item,x,y,w,h}]
+  const out=[];const tot=items.reduce((a,b)=>a+b.v,0);if(!tot||w<=0||h<=0)return out;
+  let rest=items.map(i=>({...i,a:i.v/tot*w*h}));let rx=x,ry=y,rw=w,rh=h;
+  const worst=(row,side)=>{const s2=row.reduce((a,b)=>a+b.a,0);const mx=Math.max(...row.map(r=>r.a)),mn=Math.min(...row.map(r=>r.a));return Math.max(side*side*mx/(s2*s2),s2*s2/(side*side*mn))};
+  while(rest.length){const side=Math.min(rw,rh);let row=[rest[0]];let i=1;
+    while(i<rest.length&&worst([...row,rest[i]],side)<=worst(row,side)){row.push(rest[i]);i++}
+    const rs=row.reduce((a,b)=>a+b.a,0);
+    if(rw>=rh){const cw=rs/rh;let cy=ry;row.forEach(r=>{const ch=r.a/cw;out.push({...r,x:rx,y:cy,w:cw,h:ch});cy+=ch});rx+=cw;rw-=cw}
+    else{const ch=rs/rw;let cx=rx;row.forEach(r=>{const cw=r.a/ch;out.push({...r,x:cx,y:ry,w:cw,h:ch});cx+=cw});ry+=ch;rh-=ch}
+    rest=rest.slice(row.length)}
+  return out}
+function heatBg(chg){if(chg==null)return 'var(--bg3)';const m=Math.min(1,Math.abs(chg)/4);const p=Math.round(14+m*46);return 'color-mix(in srgb,'+(chg>=0?'var(--green)':'var(--red)')+' '+p+'%,var(--bg3))'}
+function HeatMap(){const {go}=useS();const box=useRef(null);const [W,setW]=useState(960);const [ex,setEx]=useState('All');const [tip,setTip]=useState(null);
+  useEffect(()=>{const el=box.current;if(!el)return;const ro=new ResizeObserver(()=>setW(Math.max(280,el.clientWidth)));ro.observe(el);setW(Math.max(280,el.clientWidth));return()=>ro.disconnect()},[]);
+  const H=W<560?Math.round(W*1.15):Math.min(620,Math.round(W*.56));
+  const exs=['All','NASDAQ','NYSE','XETRA','TSE','LSE','HKEX'];
+  const list=SYMS.filter(q=>{const c=COMP[q];return c&&c.mcap>0&&c.chg!=null&&(ex==='All'||c.ex===ex)}).sort((a,b)=>COMP[b].mcap-COMP[a].mcap).slice(0,ex==='All'?90:60);
+  const groups={};list.forEach(q=>{const c=COMP[q];(groups[c.sector||'Other']=groups[c.sector||'Other']||[]).push({sym:q,v:c.mcap,c})});
+  const secs=Object.entries(groups).map(([n,it])=>({n,v:it.reduce((a,b)=>a+b.v,0),it})).sort((a,b)=>b.v-a.v);
+  const blocks=treemap(secs,0,0,W,H);
+  const day=n=>(n>=0?'+':'')+n.toFixed(2)+'%';
+  const legend=[-4,-2,-0.5,0.5,2,4];
+  return <div className="col" style={{gap:12}}>
+    <div className="row wrap" style={{gap:8}}><div className="seg" role="radiogroup" aria-label="Exchange">{exs.map(x=><button key={x} role="radio" aria-checked={ex===x} className={ex===x?'on':''} onClick={()=>setEx(x)}>{x}</button>)}</div><span className="sp"/>
+      <div className="row heat-lg" aria-label="Colour scale, day change">{legend.map(l=><span key={l} style={{background:heatBg(l)}}>{l>0?'+':''}{l}%</span>)}</div></div>
+    <div ref={box} className="heat" style={{height:H}} role="group" aria-label="Market heat map, sized by market cap and coloured by day change">
+      {blocks.map(b=>{const inner=treemap(b.it,0,0,b.w,b.h-(b.h>60?18:0));return <div key={b.n} className="heat-sec" style={{left:b.x,top:b.y,width:b.w,height:b.h}}>
+        {b.h>60&&b.w>70&&<span className="heat-h">{b.n}</span>}
+        <div style={{position:'absolute',left:0,top:b.h>60?18:0,right:0,bottom:0}}>{inner.map(t=>{const c=t.c;const big=t.w>64&&t.h>40,mid=t.w>36&&t.h>24;return <button key={t.sym} className="heat-t" style={{left:t.x,top:t.y,width:t.w,height:t.h,background:heatBg(c.chg)}} onClick={()=>go('terminal',{sym:t.sym})} onMouseEnter={()=>setTip(t.sym)} onMouseLeave={()=>setTip(null)} onFocus={()=>setTip(t.sym)} onBlur={()=>setTip(null)} aria-label={c.name+', '+day(c.chg)+', market cap '+cap(c.mcap)}>
+          {mid&&<b>{t.sym}</b>}{big&&<span className="num">{day(c.chg)}</span>}</button>})}</div></div>})}
+    </div>
+    <div className="muted" style={{fontSize:13,minHeight:20}} aria-live="polite">{tip?<><b style={{color:'var(--fg)'}}>{COMP[tip].name}</b> {COMP[tip].ex}:{tip} · {day(COMP[tip].chg)} today · market cap {cap(COMP[tip].mcap)} · {COMP[tip].sector}</>:'Tile size is market cap. Colour is the day\u2019s move. Select a tile to open the company.'}</div></div>}
 function Screens(){const {go}=useS();return <><div className="col" style={{gap:2}}><h3>Good buys</h3><p className="muted" style={{fontSize:13}}>Each list follows a visible rule, so you can see why a company appears. A screen is a filter, not a recommendation.</p></div>
   <div className="grid g2">{SCREENS.map(sc=>{const l=SYMS.map(s=>COMP[s]).filter(c=>!c.ipo&&sc.f(c)).sort(sc.o).slice(0,5);return <div key={sc.k} className="card col" style={{gap:10}}><div className="row"><b style={{fontSize:16}}>{sc.t}</b><span className="sp"/><span className="tag">{l.length} shown</span></div><div className="muted" style={{fontSize:12}}>Rule: {sc.rule}</div>
    {l.length?l.map((c,i)=><button key={c.sym} className="row" style={{padding:'10px 0',borderTop:'1px solid var(--line)',textAlign:'left'}} onClick={()=>go('terminal',{sym:c.sym})}><CoLogo c={c} cls="sm"/><div className="sp"><b>{c.sym}</b><div className="muted" style={{fontSize:12}}>{c.name}</div></div><span className="num" style={{fontSize:13}}>{sc.m(c)}</span></button>):<div className="muted">No company passes this screen.</div>}</div>})}</div>
@@ -36,4 +69,4 @@ function Startups(){const {toast,askAgent}=useS();const [g,setG]=useState('All')
    {l.map(x=><tr key={x.id} className="k" onClick={()=>setSel(x.id)}><td><div className="row" style={{gap:10}}><Ini x={x}/><div className="col" style={{gap:0}}><b>{x.name}</b><span className="muted" style={{fontSize:12}}>{x.leader}</span></div></div></td><td>{x.sector}</td><td>{x.hq}</td><td className="num">{x.val?cap(x.val):'n/d'}</td><td>{x.round}<div className="muted" style={{fontSize:12}}>{x.date}</div></td>
     <td><div className="row" style={{justifyContent:'flex-end'}} onClick={e=>e.stopPropagation()}><button className="btn xs out" onClick={()=>toast('We will notify you if '+x.name+' lists')}>Notify at IPO</button></div></td></tr>)}</tbody></table></div>
    <p className="muted" style={{fontSize:12}}>{PRIVATE.length} private companies. Valuations are last reported rounds (valueaddvc, Dec 30, 2026) and are not live prices. n/d means not disclosed. Not investment advice.</p></>}
-export {SCREENS, Screens, Startups, TopPerformers};
+export {HeatMap, SCREENS, Screens, Startups, TopPerformers, heatBg, treemap};
