@@ -143,7 +143,7 @@ const wheelInk=h=>h==='#C9B23A'?'#111':'#fff';
 // Wheel physics: a run is simulated first (ease-in spin-up, friction, and a small energy loss every time a peg passes the flapper; a slow wheel
 // can be stopped by a peg and rock back), then the path is stretched a few percent so it ends on the prize the server already chose.
 function wheelSim(power,th0,targetAbs,quick){
-  const dt=1/240,w0=quick?800:1500+power*450,tr=quick?.22:.18,MU=.42,COUL=24,EP=5200;let t=0,th=0,w=0;const arr=[0];let ph=Math.floor(th0/36);
+  const dt=1/240,w0=quick?800:650+power*350,tr=quick?.22:.4,MU=.36,COUL=20,EP=5200;let t=0,th=0,w=0;const arr=[0];let ph=Math.floor(th0/36);
   while(t<14){t+=dt;
     if(t<tr){const u=t/tr;w=w0*u*u*(3-2*u)}else if(w>0){w-=(MU*w+COUL)*dt;if(w<0)w=0}else if(w<0){w+=(MU*-w+COUL)*dt;if(w>0)w=0}
     th+=w*dt;const a=th0+th,pn=Math.floor(a/36);
