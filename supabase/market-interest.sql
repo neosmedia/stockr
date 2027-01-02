@@ -10,6 +10,8 @@ create table if not exists public.market_interest (
 );
 
 alter table public.market_interest enable row level security;
+revoke all on public.market_interest from anon, authenticated;
+grant select, insert, delete on public.market_interest to authenticated;
 
 drop policy if exists "market_interest select own" on public.market_interest;
 create policy "market_interest select own" on public.market_interest for select to authenticated using (user_id = auth.uid());
