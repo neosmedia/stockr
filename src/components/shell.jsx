@@ -6,7 +6,7 @@ import {SITE, useS} from '../lib/context';
 import {SHIELD} from './shield';
 import {AdvertiseForm} from './advertise';
 import {CoinIco, Empty, GemIco, Hint, PM_ICON, RedDot} from './ui';
-import {CcyChip, CurrencyModal, DailyWheel, GemShopModal} from '../lib/lazy';
+import {CurrencyModal, DailyWheel, GemShopModal} from '../lib/lazy';
 import {ShareCardModal} from '../lib/lazy';
 import {BellMenu} from './network';
 import {CopyTradeForm, ImportTrades, OrderTicket, Premium} from '../lib/lazy';
@@ -387,13 +387,13 @@ function Sidebar(){const S=useS();const {route,go,collapsed,setCollapsed,fav,me,
 function Tape(){const {go}=useS();
   const items=[...INDICES.map(i=>({k:i.n,p:fmt(i.v),c:i.c})),...SYMS.filter(s=>!COMP[s].ipo&&COMP[s].chg!=null).map(s=>({k:s,p:price(COMP[s]),c:COMP[s].chg,s}))];
   const row=(suffix)=>items.map(t=><button key={t.k+suffix} className="tk" tabIndex={suffix?-1:0} aria-hidden={suffix?true:undefined} onClick={()=>t.s&&go('terminal',{sym:t.s})}><b>{t.k}</b><span className="num">{t.p}</span><span className={'num '+dir(t.c)}>{t.c>=0?'▲':'▼'} {Math.abs(t.c).toFixed(2)}%</span></button>);
-  return <div className="tape" role="region" aria-label="Market quotes"><div className="tapetrack">{row('')}{row('b')}</div></div>}
+  return <div className="tape" role="region" aria-label="Market quotes"><div className="tapetrack" style={{animationDuration:Math.max(120,Math.round(items.length*6))+'s'}}>{row('')}{row('b')}</div></div>}
 function TopBar(){const S=useS();const {mode,setMode,theme,setTheme,dock,setDock,openSearch,openPremium,openGift,route,premium}=S;
   const mk=useMarkets(),n=mk.rows.filter(r=>r.open).length,mtip=mk.rows.map(r=>r.m.city+': '+r.label.toLowerCase()+(r.open?', closes in '+fmtIn(r.nextClose-mk.t):r.nextMs?', opens in '+fmtIn(r.nextMs-mk.t):'')).join('\n');
   return <header className="top">
     <button className="wmbtn show-sm" onClick={()=>S.go('home')} aria-label="Stocker home"><Wordmark size={22}/></button>
     <span className={'tag hide-sm'+(n?' pos':'')} title={mtip}><span className={'dot'+(n?'':' off')}/>{n} of {mk.rows.length} markets open</span><span className="sp"/>
-    <CcyChip cls="hide-sm"/><div className="balchip" data-tour="balance" role="group" aria-label="Balance and gems"><button className="bc" onClick={()=>S.go('portfolio')} aria-label={'Cash balance '+mny(S.cash==null?SIM_START:S.cash)+'. Open portfolio'} title={DISP.code==='USD'?'Paper cash balance':'Paper cash balance, '+usd(S.cash==null?SIM_START:S.cash)+' USD'}><b className="num hide-sm">{mny(S.cash==null?SIM_START:S.cash)}</b><b className="num show-sm">{mnyShort(S.cash==null?SIM_START:S.cash)}</b><span className="hide-sm" style={{display:"inline-flex"}}><CoinIco s={18}/></span></button><button className="bc bgem" onClick={S.openGemShop} aria-label={(S.gems||0)+' gems. Open the Diamond Store'} title="Gem shop"><GemIco s={14}/><b className="num">{S.gems||0}</b></button></div>
+    <div className="balchip" data-tour="balance" role="group" aria-label="Balance and gems"><button className="bc" onClick={()=>S.go('portfolio')} aria-label={'Cash balance '+mny(S.cash==null?SIM_START:S.cash)+'. Open portfolio'} title={DISP.code==='USD'?'Paper cash balance':'Paper cash balance, '+usd(S.cash==null?SIM_START:S.cash)+' USD'}><b className="num hide-sm">{mny(S.cash==null?SIM_START:S.cash)}</b><b className="num show-sm">{mnyShort(S.cash==null?SIM_START:S.cash)}</b><span className="hide-sm" style={{display:"inline-flex"}}><CoinIco s={18}/></span></button><button className="bc bgem" onClick={S.openGemShop} aria-label={(S.gems||0)+' gems. Open the Diamond Store'} title="Gem shop"><GemIco s={14}/><b className="num">{S.gems||0}</b></button></div>
     {mode==='panel'&&<button className={'btn sm'+(dock?' pri':' out si')} aria-label="Ask SI" aria-pressed={dock} onClick={()=>setDock(!dock)}><Icon n="spark" s={14}/><span className="asktxt">Ask SI</span></button>}
     <button className="ib" data-tour="search" onClick={openSearch} aria-label="Search"><Icon n="search" s={21}/></button><button className={'ib'+(premium?' pm-on':'')} onClick={()=>openPremium()} aria-label="Premium" title="Stocker Premium"><Icon n={PM_ICON} s={19}/></button><button className="ib hide-sm" onClick={openGift} aria-label="Invite friends"><Icon n="gift" s={19}/></button><BellMenu/>
     <button className="ib" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label="Toggle theme" title="Light or dark"><Icon n={theme==='dark'?'sun':'moon'} s={21}/></button></header>}
