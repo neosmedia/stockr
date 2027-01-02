@@ -1,6 +1,7 @@
 import React,{useState,useEffect} from 'react';
 import {Busy, Icon, Wordmark} from './icons';
 import {SITE} from '../lib/context';
+import {FEAT, FEATURES} from './routes';
 import {HumanCheck, SHIELD, useShield} from './shield';
 import {Hint} from './ui';
 import {AUTH} from '../lib/auth';
@@ -33,17 +34,18 @@ const LEGAL={
   ['Security','Sign-in uses one-time codes. Secret keys stay on our servers and never in the app. No system is perfectly secure, so use a strong email password and tell us if something looks wrong.'],
   ['Changes and contact','We may update this policy and will post the new date here. Questions: '+SITE.mail('privacy')+'.']]}};
 function SiteFooter({nav,signedIn,onSignup,onLogin,onApp,setDoc}){
-  const A=({to,children})=><a href={to} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();(setDoc&&/^\/(terms|privacy|about|careers|contact)$/.test(to))?setDoc(to.slice(1)):nav?nav(to):location.assign(to)}}>{children}</a>;
+  const A=({to,children})=><a href={to} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();(setDoc&&/^\/(terms|privacy|about|careers|contact|features\/[a-z-]+)$/.test(to))?setDoc(to.slice(1)):nav?nav(to):location.assign(to)}}>{children}</a>;
   const B=({page,children})=><button type="button" onClick={()=>onApp(page)}>{children}</button>;
   const cols=[['Product',[['markets','Markets'],['terminal','Terminal'],['watchlist','Watchlist'],['portfolio','Portfolio'],['trending','Trending']]],['Community',[['leaderboard','Leaderboard'],['copy','Copy trades'],['hub','Community hub'],['advertise','Advertise']]]];
   return <footer className="sfoot" aria-label="Site"><div className="sfoot-in"><div className="sfoot-top"><div className="col" style={{gap:10,maxWidth:340}}><Wordmark size={30} inv/><p className="sfoot-tag">Every market. Around the clock.</p><p className="sfoot-sm">Research with agents, compare companies on one chart and practice trading on a practice account.</p></div>
     <nav className="sfoot-cols" aria-label="Site map">{cols.map(([h,l])=><div key={h} className="sfoot-col"><h3>{h}</h3>{l.map(([k,t])=><B key={k} page={k}>{t}</B>)}{h==='Community'&&<A to="/challenge">Weekly challenge</A>}</div>)}
       <div className="sfoot-col"><h3>Account</h3>{signedIn?<B page="settings">Settings</B>:<><button type="button" onClick={onSignup}>Sign up</button><button type="button" onClick={onLogin}>Log in</button></>}<B page="premium">Stocker Premium</B></div>
+      <div className="sfoot-col"><h3>Features</h3>{FEATURES.map(f=><A key={f.slug} to={'/features/'+f.slug}>{f.name.charAt(0).toUpperCase()+f.name.slice(1)}</A>)}</div>
       <div className="sfoot-col"><h3>Company</h3><A to="/about">About</A><A to="/careers">Careers</A><A to="/contact">Contact</A><A to="/status">Status</A></div>
       <div className="sfoot-col"><h3>Legal</h3><A to="/terms">Terms</A><A to="/privacy">Privacy</A></div></nav></div>
     <p className="sfoot-disc">The Weekly Paper Trading Challenge is a paper-trading, educational model-evaluation benchmark. Nothing here is investment advice.</p>
     <div className="sfoot-bot"><span>© 2027 Stocker · {SITE.domain}. Illustrative data. Not investment advice.</span>{!signedIn&&<span className="row" style={{gap:8}}><button type="button" className="btn sm" style={{background:'#fff',color:'#000'}} onClick={onSignup}>Sign up free</button><button type="button" className="btn sm out sfoot-out" onClick={onLogin}>Log in</button></span>}</div></div></footer>}
-function LegalPage(p){return CO_PAGES.includes(p.doc)?<CompanyPage {...p}/>:<LegalDoc {...p}/>}
+function LegalPage(p){return /^features\//.test(p.doc)?<FeaturePage {...p}/>:CO_PAGES.includes(p.doc)?<CompanyPage {...p}/>:<LegalDoc {...p}/>}
 function LegalDoc({doc,setDoc,signedIn,onSignup,onLogin,onApp}){const d=LEGAL[doc];
   useEffect(()=>{window.scrollTo(0,0);const k=e=>{if(e.key==='Escape')setDoc(null)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[doc]);
   return <div className="legal"><header className="legal-h"><Wordmark size={24}/><span className="sp"/><nav aria-label="Legal pages" className="row" style={{gap:6}}>{[['terms','Terms'],['privacy','Privacy']].map(([k,l])=><a key={k} href={'/'+k} className={'chip'+(doc===k?' on':'')} aria-current={doc===k?'page':undefined} onClick={e=>{if(e.metaKey||e.ctrlKey)return;e.preventDefault();setDoc(k)}}>{l}</a>)}</nav><button className="btn sm out" onClick={()=>setDoc(null)}>{signedIn?'Back to Stocker':'Back to sign up'}</button></header>
@@ -60,6 +62,15 @@ function CompanyPage({doc,setDoc,signedIn,onSignup,onLogin,onApp}){
   const tabs=[['about','About'],['careers','Careers'],['contact','Contact']];
   return <div className="legal co"><header className="legal-h"><Wordmark size={24}/><span className="sp"/><nav aria-label="Company pages" className="row" style={{gap:6}}>{tabs.map(([k,l])=><a key={k} href={'/'+k} className={'chip'+(doc===k?' on':'')} aria-current={doc===k?'page':undefined} onClick={e=>{if(e.metaKey||e.ctrlKey)return;e.preventDefault();setDoc(k)}}>{l}</a>)}</nav><button className="btn sm out" onClick={()=>setDoc(null)}>{signedIn?'Back to Stocker':'Back to sign up'}</button></header>
     <main className="co-b" id="main">{doc==='about'?<AboutPage setDoc={setDoc} signedIn={signedIn} onSignup={onSignup}/>:doc==='careers'?<CareersPage setDoc={setDoc}/>:<ContactPage onApp={onApp}/>}</main>
+    <SiteFooter setDoc={setDoc} signedIn={signedIn} onSignup={onSignup} onLogin={onLogin} onApp={onApp}/></div>}
+function FeaturePage({doc,setDoc,signedIn,onSignup,onLogin,onApp}){const f=FEAT[doc.replace('features/','')];
+  useEffect(()=>{window.scrollTo(0,0);const k=e=>{if(e.key==='Escape')setDoc(null)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[doc]);
+  if(!f)return null;
+  return <div className="legal co"><header className="legal-h"><a href="/" onClick={e=>{if(e.metaKey||e.ctrlKey)return;e.preventDefault();setDoc(null)}} aria-label="Stocker home"><Wordmark size={24}/></a><span className="sp"/><nav aria-label="Features" className="row wrap" style={{gap:6}}>{FEATURES.map(x=><a key={x.slug} href={'/features/'+x.slug} className={'chip'+(x.slug===f.slug?' on':'')} aria-current={x.slug===f.slug?'page':undefined} onClick={e=>{if(e.metaKey||e.ctrlKey)return;e.preventDefault();setDoc('features/'+x.slug)}}>{x.name}</a>)}</nav><button className="ib" onClick={()=>setDoc(null)} aria-label="Close"><Icon n="x"/></button></header>
+    <main className="co-b" id="main"><section className="co-hero"><h1>{f.h1}</h1><p className="co-lede">{f.lede}</p><div className="row wrap" style={{gap:10,marginTop:18}}>{!signedIn?<button className="btn go lg" onClick={onSignup}>Try Stocker free</button>:<button className="btn go lg" onClick={()=>onApp('terminal')}>Open the terminal</button>}</div></section>
+      <section aria-labelledby="ft-h"><h2 id="ft-h" className="co-h">What you get</h2><div className="co-list">{f.points.map(([t,d])=><div key={t} className="co-li"><b>{t}</b><p>{d}</p></div>)}</div></section>
+      <section aria-labelledby="ft-q"><h2 id="ft-q" className="co-h">Questions</h2><div className="co-list">{f.faq.map(([q,a])=><div key={q} className="co-li"><b>{q}</b><p>{a}</p></div>)}</div></section>
+      <p className="muted" style={{fontSize:12,marginTop:24}}>Illustrative data. Not investment advice.</p></main>
     <SiteFooter setDoc={setDoc} signedIn={signedIn} onSignup={onSignup} onLogin={onLogin} onApp={onApp}/></div>}
 function AboutPage({setDoc,signedIn,onSignup}){
   const facts=[['Founded','2026'],['Based in','Vancouver and London'],['Team','3 people, and hiring soon']];
@@ -102,4 +113,4 @@ function ContactPage({onApp}){
         <div className="co-li"><b>Bug or idea?</b><p>Use Send feedback in the account menu. It goes straight to the team.</p></div>
         <div className="co-li"><b>Social</b><p>Our X account is coming soon.</p></div>
         <div className="co-li"><b>Where we are</b><p>Vancouver and London. Email only, no phone line.</p></div></aside></div></>}
-export {AboutPage, CO_PAGES, CareersPage, CompanyPage, ContactPage, LEGAL, LEGAL_UPDATED, LegalDoc, LegalPage, SiteFooter};
+export {AboutPage, CO_PAGES, CareersPage, CompanyPage, ContactPage, FeaturePage, LEGAL, LEGAL_UPDATED, LegalDoc, LegalPage, SiteFooter};

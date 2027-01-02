@@ -41,7 +41,7 @@ function seoPages(){
         const dir=join(out,path);mkdirSync(dir,{recursive:true});writeFileSync(join(dir,'index.html'),h);
         urls.push({loc:url,pri:path.startsWith('/company')?'0.8':'0.3'});
       };
-      const nav='<p><a href="/">Stocker home</a> · <a href="/about">About</a> · <a href="/careers">Careers</a> · <a href="/contact">Contact</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></p>';
+      const nav='<p><a href="/">Stocker home</a> · <a href="/features/ai-stock-research">AI stock research</a> · <a href="/features/trading-terminal">Trading terminal</a> · <a href="/features/paper-trading">Paper trading</a> · <a href="/about">About</a> · <a href="/careers">Careers</a> · <a href="/contact">Contact</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></p>';
       const crumbs=(name,path)=>({'@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Stocker',item:site+'/'},{'@type':'ListItem',position:2,name,item:site+path}]});
       // 2) legal pages
       for(const k of ['terms','privacy']){
@@ -57,6 +57,15 @@ function seoPages(){
         contact:['Contact | Stocker','Get in touch with the Stocker team about partnerships, advertising, press or support.','Contact us','<p>Partnerships, advertising, press or a question about Stocker. Use the form on this page and we will reply by email.</p>']};
       for(const k of Object.keys(CO)){const [title,desc,h,body]=CO[k];const path='/'+k;
         make({path,title,desc,ld:{'@context':'https://schema.org','@graph':[{'@type':k==='contact'?'ContactPage':k==='about'?'AboutPage':'WebPage',name:h,url:site+path,isPartOf:{'@type':'WebSite',url:site+'/'}},crumbs(h,path)]},body:nav+'<h1>'+esc(h)+'</h1>'+body});}
+      // 2c) feature pages (AI stock research, terminal, paper trading, compare, copy trading) with FAQ structured data
+      for(const f of (data.features||[])){const path='/features/'+f.slug;
+        make({path,title:f.title,desc:f.desc,
+          ld:{'@context':'https://schema.org','@graph':[{'@type':'WebPage',name:f.h1,url:site+path,description:f.desc,isPartOf:{'@type':'WebSite',url:site+'/'}},crumbs(f.name.charAt(0).toUpperCase()+f.name.slice(1),path),
+            {'@type':'FAQPage',mainEntity:f.faq.map(([q,a])=>({'@type':'Question',name:q,acceptedAnswer:{'@type':'Answer',text:a}}))}]},
+          body:nav+'<h1>'+esc(f.h1)+'</h1><p>'+esc(f.lede)+'</p><h2>What you get</h2><ul>'+f.points.map(([t,d])=>'<li><b>'+esc(t)+'</b>: '+esc(d)+'</li>').join('')+'</ul><h2>Questions</h2>'+f.faq.map(([q,a])=>'<h3>'+esc(q)+'</h3><p>'+esc(a)+'</p>').join('')
+            +'<p>More: '+data.features.filter(x=>x.slug!==f.slug).map(x=>'<a href="/features/'+x.slug+'">'+esc(x.name)+'</a>').join(' · ')+'</p><p><a href="/">Try Stocker free</a>. Illustrative data. Not investment advice.</p>'});
+        urls[urls.length-1].pri='0.9';
+      }
       // 3) one page per company
       for(const c of data.pages){
         const path='/company/'+c.sym;const f=c.facts||[];
@@ -73,8 +82,8 @@ function seoPages(){
           +'<p>Illustrative data. Not investment advice.</p>'});
       }
       // 4) sitemap and robots point at the real site address
-      writeFileSync(join(out,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(u=>'  <url><loc>'+u.loc+'</loc><lastmod>2026-12-30</lastmod><priority>'+u.pri+'</priority></url>').join('\n')+'\n</urlset>\n');
-      writeFileSync(join(out,'robots.txt'),'User-agent: *\nAllow: /\n\nSitemap: '+site+'/sitemap.xml\n');
+      writeFileSync(join(out,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(u=>'  <url><loc>'+u.loc+'</loc><lastmod>'+new Date().toISOString().slice(0,10)+'</lastmod><priority>'+u.pri+'</priority></url>').join('\n')+'\n</urlset>\n');
+      writeFileSync(join(out,'robots.txt'),'User-agent: *\nAllow: /\nDisallow: /markets\nDisallow: /terminal\nDisallow: /portfolio\nDisallow: /watchlist\nDisallow: /hub\nDisallow: /settings\nDisallow: /profile\nDisallow: /challenges\nDisallow: /trending\nDisallow: /status\n\nSitemap: '+site+'/sitemap.xml\n');
     }
   };
 }

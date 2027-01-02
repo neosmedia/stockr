@@ -6,7 +6,7 @@ import {Icon, Wordmark} from './components/icons';
 import {Ctx, SITE} from './lib/context';
 import {Chat, planSmart} from './components/chat';
 import {LegalPage} from './lib/lazy';
-import {NotFound, PublicCompany, PublicProfile, ROUTES, StatusPage, metaFor, parsePath, pushPath, setPageMeta} from './components/routes';
+import {APP_TITLE, NotFound, PublicCompany, PublicProfile, ROUTES, StatusPage, metaFor, parsePath, pushPath, routeToPath, setPageMeta} from './components/routes';
 import {SHIELD} from './components/shield';
 import {Footer} from './components/advertise';
 import {Boundary, StatusBanner, WarnIcon, isErr, isWarn, useOnline} from './components/ui';
@@ -16,8 +16,8 @@ import {LeagueBadge, applyTrades, leagueFor} from './components/league';
 import {TOUR_STEPS, Tour, TourOffer, tourMark} from './components/tour';
 import {useSocial} from './components/network';
 import {GuestBar, HomePanel, Hub, Markets, Portfolio, Profile, Terminal, Trending, Watchlist} from './lib/lazy';
-import {Modals, ScreensMenu, Settings, Sidebar, Tape, TopBar} from './components/shell';
-import {AUTH, blankMe, rowToMe} from './lib/auth';
+import {Modals, ScreensMenu, Settings, Sidebar, Tape, TopBar, useTouchGestures} from './components/shell';
+import {AUTH, blankMe, clearDemoMe, loadDemoMe, rowToMe, saveDemoMe} from './lib/auth';
 import {Onboarding} from './pages/onboarding';
 import {QSTAT, REMOTE, ensureCompany, useQuoteFeed} from './lib/quotes';
 // Feature switches. In production these live in the database (feature_flags, per-user overrides in user_flags). real_funds stays off until a brokerage partner is live.
@@ -47,27 +47,34 @@ function App(){
   const setLegal=d=>nav(d?'/'+d:'/');
   useEffect(()=>{if(!ROUTES)return;const on=()=>applyRoute(parsePath());window.addEventListener('popstate',on);return()=>window.removeEventListener('popstate',on)},[]);
   useEffect(()=>{const m=metaFor(legal?{t:'legal',doc:legal}:pub);setPageMeta(m.title,m.desc)},[legal,pub]);
-  const [stage,setStage]=useState('onb');const [onbStep,setOnbStep]=useState(0);const [booting,setBooting]=useState(AUTH.live);
+  const demoMe=useRef(AUTH.live?null:loadDemoMe());   // demo build: a returning visitor on this device goes straight to the app
+  const initApp=useRef(ROUTES&&first.current&&first.current.t==='app'?first.current.route:null);   // a deep link like /portfolio: open it once signed in
+  const [stage,setStage]=useState(demoMe.current?'app':'onb');const [onbStep,setOnbStep]=useState(0);const [booting,setBooting]=useState(AUTH.live);
   const [theme,setThemeS]=useState(()=>{try{return document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){return 'light'}});
   const setTheme=t=>{setThemeS(t);document.documentElement.dataset.theme=t};
   useEffect(()=>{document.documentElement.dataset.theme=theme},[]);
-  const [me,setMe]=useState(blankMe);
+  const [me,setMe]=useState(()=>demoMe.current?{...blankMe(),...demoMe.current}:blankMe());
+  useEffect(()=>{if(!AUTH.live&&stage==='app'&&me.handle)saveDemoMe(me)},[stage,me]);
   const [premium,setPremium]=useState(false);
   // Live mode: restore the session on load, route returning users to the app and new users to the profile step
+  const openInit=()=>{const r=initApp.current;initApp.current=null;if(r){setRoute(r);setMode(r.page==='home'?'agent':'panel')}else setRoute({page:'home'})};
   const routeAuth=async()=>{const ss=await AUTH.session();if(!ss){setBooting(false);return}AUTH.claimReferral();const p=await AUTH.profile();
     if(p&&p.onboarded){const m0=rowToMe(p,ss.user);setMe(m0);if(m0.photo&&p.avatar_url==null)AUTH.save(null,{avatar_url:m0.photo});AUTH.subscription().then(b=>setPremium(b.active));
       if(/ad=paid/.test(location.search)){history.replaceState(null,'',location.pathname);toast('Payment received. We\u2019ll review your ad within 2 business days')}
       if(/checkout=success/.test(location.search)){history.replaceState(null,'',location.pathname);toast('Payment received. Activating Premium…');let n=0;const iv=setInterval(async()=>{const b=await AUTH.subscription();if(b.active){setPremium(true);toast('Premium is active');clearInterval(iv)}else if(++n>=8)clearInterval(iv)},2000)}  // webhook can lag a few seconds
-      AUTH.touchStreak().then(t=>t&&setMe(m=>({...m,streak:t.streak,best:t.best})));setStage('app');setRoute({page:'home'})}else{setMe(rowToMe(p,ss.user));const back=/checkout=success/.test(location.search)&&p&&p.handle;if(back){history.replaceState(null,'',location.pathname);setPremium(true)}setOnbStep(back?4:1);setStage('onb')}   // returning from Stripe mid-onboarding lands on the last step
+      AUTH.touchStreak().then(t=>t&&setMe(m=>({...m,streak:t.streak,best:t.best})));setStage('app');openInit()}else{setMe(rowToMe(p,ss.user));const back=/checkout=success/.test(location.search)&&p&&p.handle;if(back){history.replaceState(null,'',location.pathname);setPremium(true)}setOnbStep(back?4:1);setStage('onb')}   // returning from Stripe mid-onboarding lands on the last step
     setBooting(false)};
   useEffect(()=>{if(!AUTH.live)return;routeAuth();return AUTH.onSignedOut(()=>{setMe(blankMe());setPremium(false);setOnbStep(0);setStage('onb')})},[]);
   const [guest,setGuest]=useState(false);
-  const logout=async()=>{await AUTH.signOut();setGuest(false);setMe(blankMe());setPremium(false);setOnbStep(0);setStage('onb')};
-  const [route,setRoute]=useState({page:'home'});const [mode,setMode]=useState('agent');const [dock,setDock]=useState(false);const [collapsed,setCollapsed]=useState(false);
+  const logout=async()=>{await AUTH.signOut();clearDemoMe();setGuest(false);setMe(blankMe());setPremium(false);setOnbStep(0);setStage('onb')};
+  const [route,setRoute]=useState(()=>(demoMe.current&&initApp.current)||{page:'home'});const [mode,setMode]=useState(()=>demoMe.current&&initApp.current&&initApp.current.page!=='home'?'panel':'agent');const [dock,setDock]=useState(false);const [collapsed,setCollapsed]=useState(false);
   const [ccyMode,setCcyModeS]=useState(()=>{try{const v=localStorage.getItem('stockr.ccy');return v&&(v==='auto'||FX[v])?v:'auto'}catch(e){return 'auto'}});const setCcyMode=v=>{setCcyModeS(v);try{localStorage.setItem('stockr.ccy',v)}catch(e){}};const [ccyCtx,setCcyCtx]=useState('USD');
   const dispCcy=ccyMode==='auto'?(FX[ccyCtx]?ccyCtx:'USD'):ccyMode;DISP.code=dispCcy;   // read by mny() during this render
-  const [sub,setSub]=useState('Stocks');const [hubTab,setHubTab]=useState('Feed');
+  const [sub,setSub]=useState(()=>(demoMe.current&&initApp.current&&initApp.current.sub)||'Stocks');const [hubTab,setHubTab]=useState(()=>(demoMe.current&&initApp.current&&initApp.current.tab&&initApp.current.page==='hub'&&initApp.current.tab)||'Feed');
   const [watch,setWatch]=useState(['NVDA','MCD','ANT','SPCX']);const [fav,setFav]=useState(['MCD','NVDA','ANT','SPCX']);const [following,setFollowing]=useState(['tyler_ltd']);
+  // Keep the address bar in step with the screen, and follow back/forward
+  useEffect(()=>{if(!ROUTES||stage!=='app'||pub||legal)return;const full=routeToPath(route);try{if(location.pathname+location.search!==full)history.pushState(null,'',full)}catch(e){}document.title=(route.page==='terminal'&&route.sym?route.sym+' | ':'')+(route.page==='terminal'?'Terminal':APP_TITLE[route.page]||'Stocker')+' | Stocker'},[route,stage,pub,legal]);
+  useEffect(()=>{if(!ROUTES)return;const on=()=>{const r=parsePath();if(stage!=='app')return;const a=r===null?{page:'home'}:r.t==='app'?r.route:null;if(!a)return;setRoute(a);setMode(a.page==='home'?'agent':'panel');if(a.page==='hub'&&a.tab)setHubTab(a.tab);if(a.page==='markets')setSub(a.sub||'Stocks')};window.addEventListener('popstate',on);return()=>window.removeEventListener('popstate',on)},[stage]);
   const [holdings,setHoldings]=useState({});const [cash,setCash]=useState(SIM_START);const [realPL,setRealPL]=useState(0);const [acct,setAcct]=useState('sim');  // $5,000 practice account; realPL = profit and loss from closed trades, in USD
   const simRet=+(realPL/SIM_START*100).toFixed(2);const [tick,setTick]=useState(0);
   useQuoteFeed([route&&route.sym,...watch,...fav].filter(Boolean),()=>setTick(t=>t+1));
@@ -203,7 +210,8 @@ function App(){
   if(pub&&stage!=='app'&&pub.t==='challenge')return <Ctx.Provider value={S}><PublicChallenge nav={nav} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}}/></Ctx.Provider>;
   if(pub&&stage!=='app'&&pub.t==='user')return <Ctx.Provider value={S}><PublicProfile handle={pub.handle} nav={nav} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}}/></Ctx.Provider>;
   if(pub&&stage!=='app')return <Ctx.Provider value={S}><PublicCompany sym={pub.sym} missing={pub.t==='missing'} nav={nav} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}}/></Ctx.Provider>;
-  if(stage==='onb')return <Ctx.Provider value={S}><Onboarding key={onbStep} setModal={setModal} start={onbStep} me={me} setMe={u=>setMe(u)} setPremium={setPremium} onAuthed={routeAuth} onDone={()=>{setMe(demo);setStage('app');if(AUTH.live)AUTH.touchStreak().then(t=>t&&setMe(m=>({...m,streak:t.streak,best:t.best})))}}/><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t:'none'}/>{toastMsg&&<ToastBox m={toastMsg} lg={toastLg} onHold={toastHold} onRelease={toastRelease} onClose={toastClose}/>}</Ctx.Provider>;
+  useTouchGestures(S);
+  if(stage==='onb')return <Ctx.Provider value={S}><Onboarding key={onbStep} setModal={setModal} start={onbStep} me={me} setMe={u=>setMe(u)} setPremium={setPremium} onAuthed={routeAuth} onDone={()=>{setMe(demo);setStage('app');openInit();if(AUTH.live)AUTH.touchStreak().then(t=>t&&setMe(m=>({...m,streak:t.streak,best:t.best})))}}/><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t:'none'}/>{toastMsg&&<ToastBox m={toastMsg} lg={toastLg} onHold={toastHold} onRelease={toastRelease} onClose={toastClose}/>}</Ctx.Provider>;
   const pg=route.page;const ctxSym=pg==='terminal'?(route.sym||'MCD'):null;
   const Page=pg==='home'?HomePanel:pg==='markets'?Markets:pg==='terminal'?Terminal:pg==='watchlist'?Watchlist:pg==='portfolio'?Portfolio:pg==='trending'?Trending:pg==='hub'?Hub:pg==='profile'?Profile:pg==='settings'?Settings:pg==='challenge'?ChallengePage:HomePanel;
   return <Ctx.Provider value={S}><div className={'app'+(collapsed?' col':'')}><Sidebar/><div className="main"><TopBar/><StatusBanner/>{guest&&<GuestBar/>}<Tape/><div className="body">

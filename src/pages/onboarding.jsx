@@ -1,7 +1,7 @@
 import React,{useState,useEffect,useRef,useMemo} from 'react';
 import {AVC, CCY_LIST, COMP, HANDLES, SYM, SYMS, TOP100} from '../data/data';
 import {fmt, pct} from '../lib/helpers';
-import {Avatar, Busy, Icon, Loader, Wordmark} from '../components/icons';
+import {Avatar, Busy, Icon, Loader, WordmarkUp} from '../components/icons';
 import {SITE, useS} from '../lib/context';
 import {WORKFLOWS, plan} from '../components/chat';
 import {HumanCheck, SHIELD, useShield} from '../components/shield';
@@ -22,7 +22,7 @@ function LiveQuotes({count=4}){
   return <div className="col" style={{gap:0,maxWidth:420}}>{syms.map(s=>{const c=base[s];const prev=c.price/(1+c.chg/100);const ch=(q[s]/prev-1)*100;
     return <div key={s} className="row" style={{padding:'12px 0',borderTop:'1px solid #2a2a2a'}}><b className="sp" title={c.name}>{s}</b><span className="mono" style={{color:'#8f8f8f'}}>{c.ex}</span>
       <span key={tick} className={'mono lq'+(mv[s]>0?' up':mv[s]<0?' dn':'')} style={{width:90,textAlign:'right'}}>{SYM[c.ccy]}{fmt(q[s])}</span>
-      <span className="mono" style={{width:70,textAlign:'right',color:ch>=0?'var(--pos)':'var(--neg)'}}>{pct(ch)}</span></div>})}</div>}
+      <span className="mono" style={{width:70,textAlign:'right',color:ch>=0?'var(--green-l)':'#FF8A70'}}>{pct(ch)}</span></div>})}</div>}
 // Headline that types one set of lines, holds, fades out, then types the next set. The last set stays on screen.
 function TypedHead({sets}){const reduce=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [k,setK]=useState(0);const full=sets[k].join('\n');const [n,setN]=useState(reduce?full.length:0);const [fade,setFade]=useState(false);
@@ -111,11 +111,11 @@ function Onboarding({me,setMe,onDone,setPremium,setModal,start=0,onAuthed}){cons
     if(step===3&&plan==='Premium'){setPaying(true);return}   // Premium needs a payment method first (Stripe), then continues to step 4
     step<4?setStep(step+1):finish()};
   const mkts=['NASDAQ','NYSE','XETRA','TSE','LSE','Euronext','HKEX','ASX'];
-  return <div className={'onb'+(step>0?' deep':'')}><div className="brand"><div className="row"><Wordmark size={34} inv/></div>
+  return <div className={'onb'+(step>0?' deep':'')}><div className="brand"><div className="row"><WordmarkUp size={34} inv/></div>
       <div className="col brandmid" style={{gap:20}}><TypedHead sets={[['Every market.','Around the clock.'],['Stalk stocks.','Agentic due diligence.']]}/><p style={{color:'#9b9b9b',maxWidth:420,fontSize:16}}>AI trading terminal + agent that researches and compares company profiles from Tokyo to New York.</p>
         <div className="col" style={{gap:0,maxWidth:420}}><LiveQuotes/></div></div>
       <span className="brandfoot" style={{color:'#888',fontSize:13}}>{SITE.domain} · <button className="lnk" onClick={()=>openLegal('terms')}>Terms</button> · <button className="lnk" onClick={()=>openLegal('privacy')}>Privacy</button> · Quotes as of 5 mins ago · <button className="lnk" onClick={()=>setModal({t:'advertise'})}>Add company</button></span></div>
-    <div className={'r'+(login?' login':'')}><div className="show-sm onbwm" style={{paddingBottom:14}}><Wordmark size={30}/></div><div className="row" style={{gap:16}}>{/* Progress bar + "Step n of 5 · Name" label */}<div className="prog sp" style={{maxWidth:320}} role="progressbar" aria-valuemin={1} aria-valuemax={5} aria-valuenow={step+1} aria-label="Onboarding progress">{[0,1,2,3,4].map(i=><i key={i} className={i<=step?'on':''}/>)}</div><span className="stepname">Step {step+1} of 5 · {STEPS[step]}</span><span className="sp"/>{step>(AUTH.live?1:0)&&<button className="btn sm out" disabled={busy} onClick={finish}>Skip setup</button>}</div>
+    <div className={'r'+(login?' login':'')}><div className="show-sm onbwm" style={{paddingBottom:14}}><WordmarkUp size={30}/></div><div className="row" style={{gap:16}}>{/* Progress bar + "Step n of 5 · Name" label */}<div className="prog sp" style={{maxWidth:320}} role="progressbar" aria-valuemin={1} aria-valuemax={5} aria-valuenow={step+1} aria-label="Onboarding progress">{[0,1,2,3,4].map(i=><i key={i} className={i<=step?'on':''}/>)}</div><span className="stepname">Step {step+1} of 5 · {STEPS[step]}</span><span className="sp"/>{step>(AUTH.live?1:0)&&<button className="btn sm out" disabled={busy} onClick={finish}>Skip setup</button>}</div>
       <div className="form">
       {step===0&&otp&&((AUTH.live||start==='link')&&!codeMode?<LinkSent email={email} login={login} onCode={()=>setCodeMode(true)} onBack={()=>setOtp(false)} onDone={()=>{if(AUTH.live){onAuthed&&onAuthed();return}if(login){onDone();return}setMe({...me,name:me.name||'New Trader',handle:me.handle||(email||SITE.mail('new_trader')).split('@')[0].replace(/[^a-z0-9_]/gi,'_').toLowerCase()});setOtp(false);setStep(1)}}/>:<OtpEntry email={email} login={login} demoErr={start==='otp-err'} onBack={()=>codeMode?setCodeMode(false):setOtp(false)} onVerified={()=>{if(AUTH.live){onAuthed&&onAuthed();return}if(login){onDone();return}setMe({...me,name:me.name||'New Trader',handle:me.handle||(email||SITE.mail('new_trader')).split('@')[0].replace(/[^a-z0-9_]/gi,'_').toLowerCase()});setOtp(false);setStep(1)}}/>)}
       {step===0&&!otp&&<><div className="col" style={{gap:6}}><h1>{login?'Log in to Stocker':'Create your free account'}</h1><p className="muted">{login?'Welcome back. Pick up where you left off.':'Start with $5k in play money to try trades, no card needed.'}</p></div>

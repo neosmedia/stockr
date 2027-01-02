@@ -4,6 +4,7 @@ import {errMsg} from './helpers';
 const CFG=(typeof window!=='undefined'&&window.STOCKR_CONFIG)||{};
 const SB=(/^https?:/.test(CFG.supabaseUrl||'')&&/^[\w.-]{20,}$/.test(CFG.supabaseAnonKey||'')&&typeof window!=='undefined'&&window.supabase)?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 // Shape of the signed-in user. rowToMe maps a Supabase `profiles` row onto it; blankMe is the demo/new-user default.
+const DEMO_ME='stockr.demo.me';const loadDemoMe=()=>{try{const j=JSON.parse(localStorage.getItem(DEMO_ME)||'null');return j&&j.handle?j:null}catch(e){return null}};const saveDemoMe=m=>{try{localStorage.setItem(DEMO_ME,JSON.stringify(m))}catch(e){}};const clearDemoMe=()=>{try{localStorage.removeItem(DEMO_ME)}catch(e){}};
 const blankMe=()=>({socials:{},streak:0,best:0,name:'',handle:'',hue:2,pub:true,bio:'',sid:String(1+Math.floor(Math.random()*60)).padStart(6,'0'),rank:0});
 const ssoPhoto=u=>{const m=u&&u.user_metadata||{};return m.avatar_url||m.picture||''};
 const rowToMe=(r,u)=>({...blankMe(),photo:r&&r.avatar_url!=null?r.avatar_url:ssoPhoto(u),sso:ssoPhoto(u),name:(r&&r.name)||(u&&u.user_metadata&&(u.user_metadata.full_name||u.user_metadata.name))||'',handle:(r&&r.handle)||'',bio:(r&&r.bio)||'',hue:r&&r.hue!=null?r.hue:2,pub:r?r.pub!==false:true,sid:(r&&r.sid)||blankMe().sid,ref:(r&&r.referral_code)||'',credits:(r&&r.copy_credits)||0,premUntil:(r&&r.premium_until)||null,since:(r&&r.created_at)||null,email:(u&&u.email)||'',socials:{linkedin:(r&&r.linkedin)||'',x:(r&&r.x_handle)||'',telegram:(r&&r.telegram)||'',discord:(r&&r.discord)||''},streak:(r&&r.streak)||0,best:(r&&r.best_streak)||0});
@@ -72,4 +73,4 @@ const AUTH={
   onSignedIn(cb){if(!SB)return ()=>{};const {data}=SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_IN')cb()});return ()=>data.subscription.unsubscribe()},
   onSignedOut(cb){if(!SB)return ()=>{};const {data}=SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')cb()});return ()=>data.subscription.unsubscribe()}
 };
-export {AUTH, CFG, SB, blankMe, rowToMe, ssoPhoto};
+export {AUTH, CFG, DEMO_ME, SB, blankMe, clearDemoMe, loadDemoMe, rowToMe, saveDemoMe, ssoPhoto};

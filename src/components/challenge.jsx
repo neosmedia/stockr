@@ -140,32 +140,74 @@ function GemShop(){const S=useS();const now=useNow(1000);const d=new Date(now);c
 
 const WHEEL_A='#111111',WHEEL_C=['#D23B20','#469398','#B56D27','#771EBF','#C9B23A'];
 const wheelInk=h=>h==='#C9B23A'?'#111':'#fff';
+// Wheel physics: a run is simulated first (ease-in spin-up, friction, and a small energy loss every time a peg passes the flapper; a slow wheel
+// can be stopped by a peg and rock back), then the path is stretched a few percent so it ends on the prize the server already chose.
+function wheelSim(power,th0,targetAbs,quick){
+  const dt=1/240,w0=quick?800:880+power*820,tr=quick?.22:.6,MU=.75,COUL=45,EP=7200;let t=0,th=0,w=0;const arr=[0];let ph=Math.floor(th0/36);
+  while(t<14){t+=dt;
+    if(t<tr){const u=t/tr;w=w0*u*u*(3-2*u)}else if(w>0){w-=(MU*w+COUL)*dt;if(w<0)w=0}else if(w<0){w+=(MU*-w+COUL)*dt;if(w>0)w=0}
+    th+=w*dt;const a=th0+th,pn=Math.floor(a/36);
+    if(pn>ph){const w2=w*w-EP;if(w2>0)w=Math.sqrt(w2);else{th=pn*36-1-th0;w=-Math.min(40,w*.3)}ph=Math.floor((th0+th)/36)}
+    else if(pn<ph){th=ph*36+1-th0;w=Math.min(40,-w*.3);ph=Math.floor((th0+th)/36)}
+    arr.push(th);if(t>tr+.2&&Math.abs(w)<1.2)break}
+  const end=arr[arr.length-1];const k=Math.round((end-(((targetAbs-th0)%360)+360)%360)/360);const tt=(((targetAbs-th0)%360)+360)%360+360*k;const sc=end>1?tt/end:1;
+  return {th:arr.map(v=>v*sc),dt,T:arr.length*dt}}
+const WH_R=150;
 function DailyWheel({close}){const S=useS();const now=useNow(1000);
-  const [phase,setPhase]=useState(S.pending>0?'won':'idle');const [res,setRes]=useState(S.pending||0);const [rot,setRot]=useState(0);const [dur,setDur]=useState(0);const [charge,setCharge]=useState(0);
-  const t0=useRef(0),raf=useRef(0),tm=useRef(0);
+  const [phase,setPhase]=useState(S.pending>0?'won':'idle');const [res,setRes]=useState(S.pending||0);const [charge,setCharge]=useState(0);
+  const land=(n,jit)=>-((n-1)*36+18)+jit;   // rotation (degrees, clockwise positive) that puts prize n under the pointer
+  const [rest,setRest]=useState(()=>S.pending>0?land(S.pending,0)-360:0);
+  const gRef=useRef(null),fRef=useRef(null),cur=useRef(rest),t0=useRef(0),raf=useRef(0),run=useRef(0);
   const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const land=(n,cur,turns,jit)=>{const c=(n-1)*36+18;return cur+((360-cur%360)%360)+360*turns-c+jit};
-  useEffect(()=>{if(S.pending>0&&phase==='won'){setRot(land(S.pending,0,1,0))}return()=>{cancelAnimationFrame(raf.current);clearTimeout(tm.current)}},[]);
-  const startCharge=()=>{if(phase!=='idle')return;t0.current=performance.now();const tick=()=>{const p=Math.min(1,(performance.now()-t0.current)/1300);setCharge(p);raf.current=requestAnimationFrame(tick)};tick()};
+  const setAng=a=>{cur.current=a;gRef.current&&gRef.current.setAttribute('transform','rotate('+a.toFixed(2)+')')};
+  useEffect(()=>()=>{cancelAnimationFrame(raf.current);cancelAnimationFrame(run.current)},[]);
+  const pull=()=>{const p=Math.min(1,(performance.now()-t0.current)/1300);setCharge(p);setAng(rest-14*p*p*(3-2*p));raf.current=requestAnimationFrame(pull)};   // wind back a little while holding, like drawing a bow
+  const startCharge=()=>{if(phase!=='idle')return;t0.current=performance.now();cancelAnimationFrame(raf.current);pull()};
   const release=async(fixed)=>{if(phase!=='idle')return;cancelAnimationFrame(raf.current);const power=fixed!=null?fixed:Math.min(1,(performance.now()-t0.current)/1300);setCharge(0);setPhase('busy');
-    const n=await S.spinDaily();if(!n){setPhase('idle');return}
-    setRes(n);const turns=3+Math.round(power*4),secs=reduced?.7:3.6+power*2.4,jit=(Math.random()-.5)*24;
-    setDur(secs);setPhase('spinning');requestAnimationFrame(()=>requestAnimationFrame(()=>setRot(r=>land(n,r,turns,jit))));
-    tm.current=setTimeout(()=>setPhase('won'),secs*1000+60)};
-  const R=150,pt=(a,r)=>[+(r*Math.sin(a*Math.PI/180)).toFixed(2),+(-r*Math.cos(a*Math.PI/180)).toFixed(2)];
-  const segs=Array.from({length:10},(_,i)=>{const [x0,y0]=pt(i*36,R),[x1,y1]=pt((i+1)*36,R);const a=i%2===0;const col=a?WHEEL_A:WHEEL_C[(i-1)/2];return <g key={i}><path d={`M0 0L${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}Z`} fill={col} stroke="var(--bg)" strokeWidth="2"/>
+    const n=await S.spinDaily();if(!n){setAng(rest);setPhase('idle');return}
+    setRes(n);const th0=cur.current,tgt=land(n,(Math.random()-.5)*22);const sim=wheelSim(power,th0,tgt,reduced);setPhase('spinning');
+    let fl=0,fv=0,last=performance.now(),tick=0,lastA=th0,start=last;
+    const frame=now=>{const el=(now-start)/1000,dtf=Math.min(.05,(now-last)/1000);last=now;const i=Math.min(sim.th.length-1,el/sim.dt),i0=Math.floor(i),f=i-i0;const th=sim.th[i0]+(sim.th[Math.min(sim.th.length-1,i0+1)]-sim.th[i0])*f;const a=th0+th;setAng(a);
+      const pn=Math.floor(a/36),po=Math.floor(lastA/36);const vel=dtf>0?(a-lastA)/dtf:0;
+      if(pn!==po){fv+=Math.max(-1,Math.min(1,vel/700))*240;tick++;if(Math.abs(vel)<500){try{navigator.vibrate&&navigator.vibrate(5)}catch(e){}}}
+      lastA=a;fv+=(-1100*fl-30*fv)*dtf;fl+=fv*dtf;fl=Math.max(-8,Math.min(44,fl));fRef.current&&fRef.current.setAttribute('transform','rotate('+fl.toFixed(1)+' 0 -194)');
+      if(el<sim.T+.35){run.current=requestAnimationFrame(frame)}else{setAng(th0+sim.th[sim.th.length-1]);fRef.current&&fRef.current.setAttribute('transform','rotate(0 0 -194)');setRest(cur.current);setPhase('won')}};
+    run.current=requestAnimationFrame(frame)};
+  const R=WH_R,pt=(a,r)=>[+(r*Math.sin(a*Math.PI/180)).toFixed(2),+(-r*Math.cos(a*Math.PI/180)).toFixed(2)];
+  const segs=Array.from({length:10},(_,i)=>{const [x0,y0]=pt(i*36,R),[x1,y1]=pt((i+1)*36,R);const a=i%2===0;const col=a?WHEEL_A:WHEEL_C[(i-1)/2];return <g key={i}><path d={`M0 0L${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}Z`} fill={col} stroke="rgba(0,0,0,.35)" strokeWidth="1.5"/>
     <g transform={`rotate(${i*36+18})`} fill={a?'#fff':wheelInk(col)}><text y="-104" textAnchor="middle" dominantBaseline="central" fontSize="30" fontWeight="700" style={{fontFamily:'inherit',fontVariantNumeric:'tabular-nums'}}>{i+1}</text>
     <g transform="translate(-11 -88) scale(.92)">{GEM_IMG?<image href={GEM_IMG} width="24" height="24"/>:<GemArt fixed/>}</g></g></g>});
+  const pegs=Array.from({length:10},(_,i)=>{const [x,y]=pt(i*36,R+15);return <g key={i}><circle cx={x+1.2} cy={y+1.8} r="6" fill="rgba(0,0,0,.45)"/><circle cx={x} cy={y} r="5.6" fill="url(#whPeg)" stroke="rgba(0,0,0,.5)" strokeWidth=".8"/></g>});
   const left=S.lastClaim+864e5-now;const cd=(ms=>{const t=Math.max(0,Math.ceil(ms/1000));const z=n=>String(n).padStart(2,'0');return z(Math.floor(t/3600))+':'+z(Math.floor(t%3600/60))+':'+z(t%60)})(left);
   const busy=phase==='busy'||phase==='spinning';
   return <div className="wheelbox"><button className="ib sm wx" onClick={()=>{if(!busy)close()}} aria-label="Close" disabled={busy}><Icon n="x"/></button>
     <div className="wheelwrap" role="img" aria-label={phase==='won'?'Daily wheel. You won '+res+(res===1?' gem':' gems'):'Daily bonus wheel with prizes from 1 to 10 gems'}>
-      <svg viewBox="-166 -176 332 342" className="wheelsvg" aria-hidden="true">
-        <g style={{transformOrigin:'0px 0px',transform:'rotate('+rot+'deg)',transition:dur?'transform '+dur+'s cubic-bezier(.12,.62,.08,1)':'none'}}>{segs}</g>
-        <circle r={R} fill="none" stroke="var(--fg)" strokeWidth="6"/><circle r="24" fill="var(--bg)" stroke="var(--fg)" strokeWidth="4"/>
-        <path d="M-13 -166 H13 L0 -140 Z" fill="var(--fg)" stroke="var(--bg)" strokeWidth="3" strokeLinejoin="round"/></svg></div>
+      <svg viewBox="-200 -212 400 424" className="wheelsvg" aria-hidden="true">
+        <defs>
+          <linearGradient id="whRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#5a5a5a"/><stop offset=".45" stopColor="#1b1b1b"/><stop offset="1" stopColor="#3b3b3b"/></linearGradient>
+          <linearGradient id="whRim2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f2f2f2"/><stop offset=".5" stopColor="#8a8a8a"/><stop offset="1" stopColor="#d6d6d6"/></linearGradient>
+          <radialGradient id="whShade" cx=".5" cy=".5" r=".5"><stop offset=".55" stopColor="#000" stopOpacity="0"/><stop offset="1" stopColor="#000" stopOpacity=".34"/></radialGradient>
+          <linearGradient id="whGloss" x1=".15" y1="0" x2=".7" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".38"/><stop offset=".45" stopColor="#fff" stopOpacity=".05"/><stop offset="1" stopColor="#fff" stopOpacity="0"/></linearGradient>
+          <radialGradient id="whHub" cx=".38" cy=".32" r=".8"><stop offset="0" stopColor="#8d8d8d"/><stop offset=".5" stopColor="#222"/><stop offset="1" stopColor="#000"/></radialGradient>
+          <radialGradient id="whPeg" cx=".35" cy=".3" r=".8"><stop offset="0" stopColor="#fff"/><stop offset=".6" stopColor="#bdbdbd"/><stop offset="1" stopColor="#6d6d6d"/></radialGradient>
+          <linearGradient id="whFlap" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#fff"/><stop offset="1" stopColor="#b9b9b9"/></linearGradient>
+          <radialGradient id="whFloor" cx=".5" cy=".5" r=".5"><stop offset="0" stopColor="#000" stopOpacity=".38"/><stop offset="1" stopColor="#000" stopOpacity="0"/></radialGradient>
+          <filter id="whDrop" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="7" stdDeviation="7" floodColor="#000" floodOpacity=".35"/></filter>
+        </defs>
+        <ellipse cx="0" cy="172" rx="150" ry="20" fill="url(#whFloor)"/>
+        <g filter="url(#whDrop)">
+          <circle r={R+34} fill="none" stroke="url(#whRim2)" strokeWidth="4"/>
+          <circle r={R+15} fill="none" stroke="url(#whRim)" strokeWidth="30"/>
+          <circle r={R+29.5} fill="none" stroke="rgba(255,255,255,.22)" strokeWidth="1"/>
+          <g ref={gRef} transform={'rotate('+rest+')'}>{segs}<circle r={R+15} fill="none" stroke="transparent"/>{pegs}</g>
+          <circle r={R} fill="url(#whShade)"/>
+          <circle r={R} fill="none" stroke="rgba(0,0,0,.55)" strokeWidth="2"/>
+          <path d={`M0 0L${pt(-62,R)[0]} ${pt(-62,R)[1]}A${R} ${R} 0 0 1 ${pt(38,R)[0]} ${pt(38,R)[1]}Z`} fill="url(#whGloss)"/>
+          <circle r="27" fill="rgba(0,0,0,.35)" cx="1.5" cy="3"/><circle r="26" fill="url(#whHub)" stroke="#9a9a9a" strokeWidth="2"/><circle r="9" fill="#d9d9d9" stroke="#555" strokeWidth="1.5"/>
+        </g>
+        <g ref={fRef} transform="rotate(0 0 -194)"><path d="M-9 -194 H9 L2.2 -156 Q0 -149 -2.2 -156 Z" fill="url(#whFlap)" stroke="rgba(0,0,0,.55)" strokeWidth="1.5" strokeLinejoin="round"/><circle cx="0" cy="-194" r="7" fill="url(#whHub)" stroke="#999" strokeWidth="1.5"/></g></svg></div>
     {phase==='won'?<button className="btn pri wbtn" onClick={()=>{S.claimSpin();close()}}>Claim {res}<GemIco s={18} label="gems"/></button>
-    :<button className="btn pri wbtn wspin" disabled={busy} onPointerDown={e=>{if(e.pointerType!=='mouse'||e.button===0)startCharge()}} onPointerUp={()=>release()} onPointerLeave={()=>{if(charge>0)release()}} onPointerCancel={()=>{cancelAnimationFrame(raf.current);setCharge(0)}} onKeyDown={e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();release(.6)}}}>
+    :<button className="btn pri wbtn wspin" disabled={busy} onPointerDown={e=>{if(e.pointerType!=='mouse'||e.button===0)startCharge()}} onPointerUp={()=>release()} onPointerLeave={()=>{if(charge>0)release()}} onPointerCancel={()=>{cancelAnimationFrame(raf.current);setCharge(0);setAng(rest)}} onKeyDown={e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();release(.6)}}}>
       <span className="wfill" style={{transform:'scaleX('+charge+')'}}/><span className="wtxt">{busy?'Spinning':'Spin'}</span></button>}
     <p className="muted wnote num" aria-live="polite">{phase==='idle'?'Hold to spin harder':'Next spin in '+cd}</p></div>}
-export {CcyChip, ChalRow, ChallengeBanner, ChallengeBoard, ChallengePage, CurrencyModal, DailyWheel, DuelChart, GemShop, GemShopModal, GemsCard, HeroArt, HeroTile, PublicChallenge, ReloadCard, WHEEL_A, WHEEL_C, WinArt, WinRow, WinSpark, YearReview, wheelInk};
+export {CcyChip, ChalRow, ChallengeBanner, ChallengeBoard, ChallengePage, CurrencyModal, DailyWheel, DuelChart, GemShop, GemShopModal, GemsCard, HeroArt, HeroTile, PublicChallenge, ReloadCard, WHEEL_A, WHEEL_C, WH_R, WinArt, WinRow, WinSpark, YearReview, wheelInk, wheelSim};

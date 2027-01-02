@@ -64,7 +64,7 @@ function Composer({onSend,ctxSym,placeholder='Ask SI to research, compare or tra
   useEffect(()=>{if(autoFocus&&ref.current&&!(window.matchMedia&&matchMedia('(pointer:coarse)').matches))ref.current.focus({preventScroll:true})},[]);
   return <div className={'composer edge'+(live?' work':'')} data-tour="composer">
     {(att.length>0||ctxSym)&&<div className="row wrap" style={{marginBottom:6}}>{ctxSym&&<span className="tag info" title="Page context">Context: {ctxSym}</span>}{att.map(a=><span key={a} className="chip" style={{height:28}}><Icon n="file" s={13}/>{a}<button onClick={()=>setAtt(att.filter(x=>x!==a))} aria-label="Remove"><Icon n="x" s={12}/></button></span>)}</div>}
-    <textarea ref={ref} id="composer-input" rows={1} value={text} placeholder={placeholder} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if((e.key==='Enter'&&!e.shiftKey||e.key==='Tab')&&items.length){e.preventDefault();pick(items[0])}else if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submit()}}}/>
+    <textarea ref={ref} id="composer-input" aria-label="Message Stocker" rows={1} value={text} placeholder={placeholder} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if((e.key==='Enter'&&!e.shiftKey||e.key==='Tab')&&items.length){e.preventDefault();pick(items[0])}else if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submit()}}}/>
     <div className="row" style={{marginTop:6}}>
       <div style={{position:'relative'}}><button className="ib sm" onClick={()=>setMenu(!menu)} aria-label="Add" style={{background:'var(--bg3)'}}><Icon n="plus" s={16}/></button>
         {menu&&<div className="pop" style={{minWidth:230}}>

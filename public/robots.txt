@@ -1,4 +1,14 @@
 User-agent: *
 Allow: /
+Disallow: /markets
+Disallow: /terminal
+Disallow: /portfolio
+Disallow: /watchlist
+Disallow: /hub
+Disallow: /settings
+Disallow: /profile
+Disallow: /challenges
+Disallow: /trending
+Disallow: /status
 
 Sitemap: https://stockr-term.vercel.app/sitemap.xml
