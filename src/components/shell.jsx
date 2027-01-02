@@ -5,7 +5,7 @@ import {Avatar, CoLogo, Icon, Loader, P, Wordmark} from './icons';
 import {SITE, useS} from '../lib/context';
 import {SHIELD} from './shield';
 import {AdvertiseForm} from './advertise';
-import {Empty, GemIco, Hint, PM_ICON, RedDot} from './ui';
+import {CoinIco, Empty, GemIco, Hint, PM_ICON, RedDot} from './ui';
 import {DailyWheel, GemShopModal} from './challenge';
 import {ShareCardModal} from '../lib/lazy';
 import {BellMenu} from './network';
@@ -390,7 +390,7 @@ function TopBar(){const S=useS();const {mode,setMode,theme,setTheme,dock,setDock
   return <header className="top">
     <button className="wmbtn show-sm" onClick={()=>S.go('home')} aria-label="Stockr home"><Wordmark size={22}/></button>
     <span className={'tag hide-sm'+(n?' pos':'')} title={mtip}><span className={'dot'+(n?'':' off')}/>{n} of {mk.rows.length} markets open</span><span className="sp"/>
-    <div className="balchip" data-tour="balance" role="group" aria-label="Balance and gems"><button className="bc" onClick={()=>S.go('portfolio')} aria-label={'Cash balance $'+fmt(S.cash==null?SIM_START:S.cash,0)+'. Open portfolio'} title="Cash balance"><b className="num">{'$'+fmt(S.cash==null?SIM_START:S.cash,0)}</b></button><button className="bc bgem" onClick={S.openGemShop} aria-label={(S.gems||0)+' gems. Open the gem shop'} title="Gem shop"><GemIco s={14}/><b className="num">{S.gems||0}</b></button></div>
+    <div className="balchip" data-tour="balance" role="group" aria-label="Balance and gems"><button className="bc" onClick={()=>S.go('portfolio')} aria-label={'Cash balance $'+fmt(S.cash==null?SIM_START:S.cash,0)+'. Open portfolio'} title="Paper cash balance"><b className="num">{'$'+fmt(S.cash==null?SIM_START:S.cash,0)}</b><CoinIco s={18}/></button><button className="bc bgem" onClick={S.openGemShop} aria-label={(S.gems||0)+' gems. Open the gem shop'} title="Gem shop"><GemIco s={14}/><b className="num">{S.gems||0}</b></button></div>
     {mode==='panel'&&<button className={'btn sm'+(dock?' pri':' out si')} onClick={()=>setDock(!dock)}><Icon n="spark" s={14}/><span className="asktxt">Ask SI</span></button>}
     <button className="ib" data-tour="search" onClick={openSearch} aria-label="Search"><Icon n="search" s={21}/></button><button className={'ib'+(premium?' pm-on':'')} onClick={()=>openPremium()} aria-label="Premium" title="Stockr Premium"><Icon n={PM_ICON} s={19}/></button><button className="ib hide-sm" onClick={openGift} aria-label="Invite friends"><Icon n="gift" s={19}/></button><BellMenu/>
     <button className="ib" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label="Toggle theme" title="Light or dark"><Icon n={theme==='dark'?'sun':'moon'} s={21}/></button></header>}
