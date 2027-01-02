@@ -140,7 +140,7 @@ app/
 
 ### SQL order (Supabase SQL editor)
 
-Run once each: `schema.sql`, `sequential-sid.sql`, `profile-url.sql`, `avatar.sql`, `play-money-5k.sql`, `streak-local-day.sql`, `league-streak-boost.sql`, `referrals.sql`, `challenge.sql`, `universe.sql`, `feature-flags.sql`, `league-moves.sql`, `social.sql`, `feedback.sql`, `gem-shop.sql`, `sim-account.sql`, `gem-daily.sql` (it replaces the daily-claim function from gem-shop.sql), `gem-shop-tiers.sql` (gem shop tiers, replaces buy_paper_cash), `market-interest.sql` (Notify me on non-US placeholders), `contact.sql` (Contact page form). Do not re-run gem-shop.sql afterwards without re-running gem-daily.sql and gem-shop-tiers.sql. The SQL is not tested against a live database yet.
+Run once each: `schema.sql`, `sequential-sid.sql`, `profile-url.sql`, `avatar.sql`, `play-money-5k.sql`, `streak-local-day.sql`, `league-streak-boost.sql`, `referrals.sql`, `challenge.sql`, `universe.sql`, `feature-flags.sql`, `league-moves.sql`, `social.sql`, `feedback.sql`, `gem-shop.sql`, `sim-account.sql`, `gem-daily.sql` (it replaces the daily-claim function from gem-shop.sql), `gem-shop-tiers.sql` (gem shop tiers, replaces buy_paper_cash), `market-interest.sql` (Notify me on non-US placeholders), `contact.sql` (Contact page form), `referral-gems.sql` (25 gems per successful referral; replaces claim_referral, run after referrals.sql and gem-shop.sql). Do not re-run gem-shop.sql afterwards without re-running gem-daily.sql and gem-shop-tiers.sql. The SQL is not tested against a live database yet.
 
 **Secrets rule:** never put a service-role key, Stripe secret or email key in the app or in a `VITE_` variable. Those go only in Supabase secrets or a gitignored `.env.local` on your own computer.
 

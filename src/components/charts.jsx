@@ -7,7 +7,8 @@ function useWidth(){const ref=useRef(null);const [w,setW]=useState(640);useEffec
 function Spark({data,w=88,h=28,up}){const mn=Math.min(...data),mx=Math.max(...data),sp=mx-mn||1;const u=up!==undefined?up:data[data.length-1]>=data[0];
   const pts=data.map((v,i)=>(i/(data.length-1)*w).toFixed(1)+','+(h-2-(v-mn)/sp*(h-4)).toFixed(1)).join(' ');
   return <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{display:'block'}}><polyline points={pts} fill="none" strokeWidth="1.6" strokeLinejoin="round" style={{stroke:u?'var(--pos)':'var(--neg)'}}/></svg>}
-function LineChart({series,range,height=300,pctMode}){
+// Line chart with an optional candlestick layer. Candles are built from the same plotted prices: each candle groups consecutive points (open = previous close, close = last point, high and low = the extremes), so no data is invented.
+function LineChart({series,range,height=300,pctMode,candle}){
   const [ref,w]=useWidth();const [hi,setHi]=useState(null);const gid='g'+React.useId().replace(/:/g,'');
   const pad={l:4,r:62,t:14,b:24};const n=series[0].data.length;
   const vals=series.map(s=>pctMode?s.data.map(v=>(v/s.data[0]-1)*100):s.data);
@@ -16,21 +17,26 @@ function LineChart({series,range,height=300,pctMode}){
   const ticks=[0,1,2,3].map(k=>mn+(mx-mn)*(k/3+(k===0?.04:k===3?-.04:0)));
   const fv=v=>pctMode?(v>=0?'+':'−')+Math.abs(v).toFixed(1)+'%':fmt(v,v>=1000?0:2);
   const move=e=>{const r=e.currentTarget.getBoundingClientRect();const f=(e.clientX-r.left-pad.l)/iw;setHi(Math.max(0,Math.min(n-1,Math.round(f*(n-1)))))};
-  const hx=hi!==null?X(hi):0;
+  const cm=!!candle&&series.length===1&&!pctMode;const G=cm?Math.max(1,Math.ceil(n/Math.max(10,Math.floor(iw/9)))):1;
+  const cs=cm?(()=>{const d=series[0].data,o=[];for(let i=0;i<n;i+=G){const sl=d.slice(i,i+G),op=i?d[i-1]:d[0],cl=sl[sl.length-1];o.push({x:i+(sl.length-1)/2,o:op,c:cl,h:Math.max(op,...sl),l:Math.min(op,...sl),i})}return o})():[];
+  const ci=cm&&hi!==null?Math.min(cs.length-1,Math.floor(hi/G)):null;const cw=cm?Math.max(2,Math.min(14,iw/Math.max(1,cs.length)*.6)):0;
+  const hx=hi!==null?X(cm&&ci!==null?cs[ci].x:hi):0;
   return <div className="chartwrap" ref={ref}>
-    <svg width={w} height={height} onMouseMove={move} onMouseLeave={()=>setHi(null)} style={{display:'block',touchAction:'none'}} role="img" aria-label="Price chart">
+    <svg width={w} height={height} onMouseMove={move} onMouseLeave={()=>setHi(null)} style={{display:'block',touchAction:'none'}} role="img" aria-label={cm?"Candlestick price chart":"Price chart"}>
       <defs><linearGradient id={gid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" style={{stopColor:series[0].color,stopOpacity:.28}}/><stop offset="1" style={{stopColor:series[0].color,stopOpacity:0}}/></linearGradient><filter id={gid+'g'} x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feColorMatrix in="b" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 .45 0" result="c"/><feMerge><feMergeNode in="c"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
       {ticks.map((t,i)=><g key={i}><line x1={pad.l} x2={w-pad.r} y1={Y(t)} y2={Y(t)} style={{stroke:'var(--line)'}} strokeDasharray="2 4"/><text x={w-pad.r+8} y={Y(t)+4} fontSize="11" className="mono" style={{fill:'var(--fg3)'}}>{fv(t)}</text></g>)}
       {pctMode&&<line x1={pad.l} x2={w-pad.r} y1={Y(0)} y2={Y(0)} style={{stroke:'var(--line2)'}}/>}
       {[0,1/3,2/3,1].map((f,i)=><text key={i} x={pad.l+iw*f} y={height-6} fontSize="11" textAnchor={i===0?'start':i===3?'end':'middle'} style={{fill:'var(--fg3)'}}>{labelAt(range,f)}</text>)}
-      {series.length===1&&!pctMode&&<path d={vals[0].map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')+`L${X(n-1)} ${pad.t+ih}L${X(0)} ${pad.t+ih}Z`} fill={`url(#${gid})`}/>}
+      {series.length===1&&!pctMode&&!cm&&<path d={vals[0].map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')+`L${X(n-1)} ${pad.t+ih}L${X(0)} ${pad.t+ih}Z`} fill={`url(#${gid})`}/>}
       {vals.map((v,si)=>{const col=series[si].color;const last=v[n-1];return <g key={si}>
-        <path d={v.map((q,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(q).toFixed(1)).join('')} fill="none" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" filter={`url(#${gid}g)`} style={{stroke:col}} strokeDasharray={series[si].dash||'none'}/>
-        <circle cx={X(n-1)} cy={Y(last)} r="4" style={{fill:col}}/>
+        {!cm&&<path d={v.map((q,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(q).toFixed(1)).join('')} fill="none" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" filter={`url(#${gid}g)`} style={{stroke:col}} strokeDasharray={series[si].dash||'none'}/>}
+        {!cm&&<circle cx={X(n-1)} cy={Y(last)} r="4" style={{fill:col}}/>}
         <g transform={`translate(${w-pad.r+6},${Y(last)-10})`}><rect width="54" height="20" rx="10" style={{fill:col}}/><text x="27" y="14" fontSize="11" textAnchor="middle" className="mono" style={{fill:'var(--bg)',fontWeight:600}}>{fv(last)}</text></g></g>})}
-      {hi!==null&&<g><line x1={hx} x2={hx} y1={pad.t} y2={pad.t+ih} style={{stroke:'var(--fg3)'}}/>{vals.map((v,si)=><circle key={si} cx={hx} cy={Y(v[hi])} r="4.5" strokeWidth="2" style={{fill:'var(--bg)',stroke:series[si].color}}/>)}</g>}
+      {cm&&<g aria-hidden="true">{cs.map((k,i)=>{const up=k.c>=k.o,col=up?'var(--pos)':'var(--neg)',x=X(k.x),yo=Y(k.o),yc=Y(k.c);return <g key={i} opacity={ci===null||ci===i?1:.55}><line x1={x} x2={x} y1={Y(k.h)} y2={Y(k.l)} strokeWidth="1.5" style={{stroke:col}}/><rect x={x-cw/2} y={Math.min(yo,yc)} width={cw} height={Math.max(1.5,Math.abs(yo-yc))} rx="1" style={{fill:up?col:col}}/></g>})}</g>}
+      {hi!==null&&<g><line x1={hx} x2={hx} y1={pad.t} y2={pad.t+ih} style={{stroke:'var(--fg3)'}}/>{!cm&&vals.map((v,si)=><circle key={si} cx={hx} cy={Y(v[hi])} r="4.5" strokeWidth="2" style={{fill:'var(--bg)',stroke:series[si].color}}/>)}</g>}
     </svg>
-    {hi!==null&&<div className="tip" style={{left:Math.min(Math.max(hx-60,0),w-150)}}><div style={{opacity:.7}}>{labelAt(range,hi/(n-1))}</div>{series.map((s,si)=><div key={si} className="mono" style={{display:'flex',gap:8,justifyContent:'space-between'}}><span>{s.name}</span><b>{fv(vals[si][hi])}</b></div>)}</div>}
+    {hi!==null&&cm&&ci!==null&&(()=>{const k=cs[ci],ch=k.o?(k.c/k.o-1)*100:0;return <div className="tip" style={{left:Math.min(Math.max(hx-60,0),w-150)}}><div style={{opacity:.7}}>{labelAt(range,Math.min(1,k.x/(n-1)))}</div>{[['Open',k.o],['High',k.h],['Low',k.l],['Close',k.c]].map(([l,v])=><div key={l} className="mono" style={{display:'flex',gap:8,justifyContent:'space-between'}}><span>{l}</span><b>{fv(v)}</b></div>)}<div className={'mono '+(ch>=0?'pos':'neg')} style={{textAlign:'right'}}>{(ch>=0?'+':'−')+Math.abs(ch).toFixed(2)+'%'}</div></div>})()}
+    {hi!==null&&!cm&&<div className="tip" style={{left:Math.min(Math.max(hx-60,0),w-150)}}><div style={{opacity:.7}}>{labelAt(range,hi/(n-1))}</div>{series.map((s,si)=><div key={si} className="mono" style={{display:'flex',gap:8,justifyContent:'space-between'}}><span>{s.name}</span><b>{fv(vals[si][hi])}</b></div>)}</div>}
   </div>}
 function Bars({c}){const [ref,w]=useWidth();const h=210,pad={l:36,b:26,t:10};const yrs=['2022','2023','2024','2025','2026E'];const mx=Math.max(...c.rev)*1.1;
   const bw=Math.min(28,(w-pad.l)/yrs.length/3);const gw=(w-pad.l)/yrs.length;

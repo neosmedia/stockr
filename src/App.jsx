@@ -9,7 +9,7 @@ import {LegalPage} from './components/legal';
 import {PublicCompany, PublicProfile, ROUTES, metaFor, parsePath, pushPath, setPageMeta} from './components/routes';
 import {SHIELD} from './components/shield';
 import {Footer} from './components/advertise';
-import {StatusBanner, WarnIcon, isWarn, useOnline} from './components/ui';
+import {StatusBanner, WarnIcon, isErr, isWarn, useOnline} from './components/ui';
 import {ChallengePage, GEMS_PER_LEVEL, GEM_TIERS, PublicChallenge, challengeWeek, reviewYear, seasonAt} from './components/challenge';
 import {LeagueBadge, applyTrades, leagueFor} from './components/league';
 import {TOUR_STEPS, Tour, TourOffer, tourMark} from './components/tour';
@@ -33,7 +33,7 @@ function useFeatureFlags(stage){
   return {flags,setFlag:(k,v)=>setFlags(f=>({...f,[k]:v})),paperOn,setPaperOn,realStatus,setRealStatus,paper,gemsOn:paper&&!!flags.leagues,reloadOn:paper&&!!flags.weekly_reload}}
 // Toast. On a level-up it carries the new league: its badge, a ring in the league colour and a short colour glow.
 function ToastBox({m,lg,onHold,onRelease,onClose}){const L=lg==null?null:LEAGUES[lg];
-  const w=!L&&isWarn(m);return <div key={m} className={'toast'+(L?' lg':'')+(w?' warn':'')} role={w?'alert':'status'} aria-live={w?'assertive':'polite'} style={L?{'--tc':L.col}:undefined} onMouseEnter={onHold} onMouseLeave={onRelease}>{L?<span className="tb"><LeagueBadge i={lg} s={26}/></span>:w?<WarnIcon s={16}/>:<Icon n="check" s={14}/>}<span className="tm">{m}</span><button className="tx" onClick={onClose} aria-label="Dismiss"><Icon n="x" s={14}/></button></div>}
+  const w=!L&&isWarn(m);return <div key={m} className={'toast'+(L?' lg':'')+(w?' warn':'')+(w&&isErr(m)?' err':'')} role={w?'alert':'status'} aria-live={w?'assertive':'polite'} style={L?{'--tc':L.col}:undefined} onMouseEnter={onHold} onMouseLeave={onRelease}>{L?<span className="tb"><LeagueBadge i={lg} s={26}/></span>:w?<WarnIcon s={16}/>:<Icon n="check" s={14}/>}<span className="tm">{m}</span><button className="tx" onClick={onClose} aria-label="Dismiss"><Icon n="x" s={14}/></button></div>}
 function App(){
   useEffect(()=>{installMono()},[]);
   const first=useRef(undefined);if(first.current===undefined)first.current=(ROUTES&&parsePath())||null;
