@@ -19,7 +19,11 @@ function applyQuotes(map,mode){
 async function loadSnapshot(){
   try{const r=await fetch('/quotes-snapshot.json',{cache:'no-cache'});if(!r.ok)return 0;const j=await r.json();if(!j||!j.quotes)return 0;QSTAT.asof=j.asof||null;return applyQuotes(j.quotes,'snapshot')}catch(e){return 0}
 }
+const _fl={k:'',t:0,p:null};   // one request at a time, and the same symbols are not asked for twice inside 15 seconds
 async function fetchLive(syms){
+  const k=syms.join(',');if(_fl.p&&_fl.k===k)return _fl.p;if(_fl.k===k&&Date.now()-_fl.t<15000)return null;
+  _fl.k=k;_fl.p=fetchLive0(syms).finally(()=>{_fl.t=Date.now();_fl.p=null});return _fl.p}
+async function fetchLive0(syms){
   const base=((typeof window!=='undefined'&&window.STOCKR_CONFIG&&window.STOCKR_CONFIG.supabaseUrl)||'').replace(/\/+$/,'');if(!base||!syms.length)return null;
   const key=window.STOCKR_CONFIG.supabaseAnonKey||'';
   try{const r=await fetch(base+'/functions/v1/quotes?symbols='+encodeURIComponent(syms.join(',')),{headers:{apikey:key,Authorization:'Bearer '+key}});if(!r.ok)return null;const j=await r.json();return j&&j.quotes?j.quotes:null}catch(e){return null}
@@ -37,7 +41,9 @@ function useQuoteFeed(first,onChange,ms=20000){
     };
     loadSnapshot().then(n=>{if(!dead&&n)onChange()});
     tick();
-    return()=>{dead=true;clearTimeout(t)};
+    const vis=()=>{if(!document.hidden&&!dead){clearTimeout(t);tick()}};   // refresh as soon as the tab is visible again
+    document.addEventListener('visibilitychange',vis);
+    return()=>{dead=true;clearTimeout(t);document.removeEventListener('visibilitychange',vis)};
   },[key]);
 }
 
@@ -76,4 +82,4 @@ const QuoteStatus=()=>{const m=QSTAT.mode;const t=QSTAT.at?new Date(QSTAT.at).to
   if(m==='live')return <span className="muted" style={{display:'inline-flex',alignItems:'center',gap:6}}><span aria-hidden="true" style={{width:7,height:7,borderRadius:99,background:'var(--brand)'}}/>Live US quotes, updated {t}</span>;
   if(m==='snapshot')return <span className="muted">Prices from snapshot{QSTAT.asof?' of '+QSTAT.asof:''}</span>;
   return <span className="muted">Illustrative data</span>};
-export {QSTAT, QuoteStatus, REMOTE, _loading, applyQuotes, ensureCompany, fetchLive, loadSnapshot, remoteHeaders, searchSecurities, useQuoteFeed, wantedQuotes};
+export {QSTAT, QuoteStatus, REMOTE, _fl, _loading, applyQuotes, ensureCompany, fetchLive, fetchLive0, loadSnapshot, remoteHeaders, searchSecurities, useQuoteFeed, wantedQuotes};

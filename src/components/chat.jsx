@@ -4,7 +4,7 @@ import {LEAGUES, REF_GEMS, cap, dv, findSyms, fmt, leagueOf, pct, pe1, price, re
 import {Ago, Avatar, CoLogo, Icon, Loader} from './icons';
 import {SITE, useS} from '../lib/context';
 import {ChartCard} from './ui';
-import {CHALLENGE, challengeWeek, fmtLeft, seasonAt} from './challenge';
+import {CHALLENGE, challengeWeek, fmtLeft, seasonAt} from './challengecore';
 import {leagueFor} from './league';
 import {up} from './shell';
 import {REMOTE, ensureCompany, searchSecurities} from '../lib/quotes';

@@ -3,7 +3,7 @@ import {AVC, UMAP, USERS, gauss, mulberry} from '../data/data';
 import {LEAGUES, copyText, rp, winningTrades} from '../lib/helpers';
 import {Icon} from './icons';
 import {SITE, useS} from '../lib/context';
-import {AI_AGENTS, CHALLENGE, challengeBoard, challengeWeek} from './challenge';
+import {AI_AGENTS, CHALLENGE, challengeBoard, challengeWeek} from './challengecore';
 import {LG_SHIELD, leagueFor, streakFor} from './league';
 import {AUTH} from '../lib/auth';
 // Draws clean, watermarked trade cards, profile cards and head-to-head charts on a canvas, then exports them as PNG. No libraries.

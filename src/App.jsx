@@ -5,12 +5,13 @@ import {LEAGUES, SIM_START, cap, dir, dv, fmt, installMono, leagueOf, pct, pe1, 
 import {Icon, Wordmark} from './components/icons';
 import {Ctx, SITE} from './lib/context';
 import {Chat, planSmart} from './components/chat';
-import {LegalPage} from './components/legal';
-import {PublicCompany, PublicProfile, ROUTES, metaFor, parsePath, pushPath, setPageMeta} from './components/routes';
+import {LegalPage} from './lib/lazy';
+import {NotFound, PublicCompany, PublicProfile, ROUTES, metaFor, parsePath, pushPath, setPageMeta} from './components/routes';
 import {SHIELD} from './components/shield';
 import {Footer} from './components/advertise';
 import {StatusBanner, WarnIcon, isErr, isWarn, useOnline} from './components/ui';
-import {ChallengePage, GEMS_PER_LEVEL, GEM_TIERS, PublicChallenge, challengeWeek, reviewYear, seasonAt} from './components/challenge';
+import {GEMS_PER_LEVEL, GEM_TIERS, challengeWeek, reviewYear, seasonAt} from './components/challengecore';
+import {ChallengePage, PublicChallenge} from './lib/lazy';
 import {LeagueBadge, applyTrades, leagueFor} from './components/league';
 import {TOUR_STEPS, Tour, TourOffer, tourMark} from './components/tour';
 import {useSocial} from './components/network';
@@ -39,9 +40,9 @@ function App(){
   const first=useRef(undefined);if(first.current===undefined)first.current=(ROUTES&&parsePath())||null;
   if(first.current&&first.current.t==='ref'){try{localStorage.setItem('stockr.ref',first.current.code)}catch(e){}try{history.replaceState(null,'','/')}catch(e){}first.current=null}   // a referral link: remember who sent them, then show the normal sign-up page   // the page the address asked for
   const [legal,setLegalRaw]=useState(first.current&&first.current.t==='legal'?first.current.doc:null);   // 'terms' | 'privacy' | null: full-page legal view over everything
-  const [pub,setPub]=useState(first.current&&(first.current.t==='company'||first.current.t==='missing'||first.current.t==='user'||first.current.t==='challenge')?first.current:null);   // public company page for visitors who are not signed in
+  const [pub,setPub]=useState(first.current&&(first.current.t==='company'||first.current.t==='missing'||first.current.t==='user'||first.current.t==='challenge'||first.current.t==='notfound')?first.current:null);   // public company page for visitors who are not signed in
   useEffect(()=>{if(pub&&pub.t==='missing'&&pub.sym&&REMOTE){let dead=false;ensureCompany(pub.sym).then(c=>{if(!dead&&c)setPub({t:'company',sym:pub.sym})});return()=>{dead=true}}},[pub&&pub.t,pub&&pub.sym]);
-  const applyRoute=rt=>{setLegalRaw(rt&&rt.t==='legal'?rt.doc:null);setPub(rt&&(rt.t==='company'||rt.t==='missing'||rt.t==='user'||rt.t==='challenge')?rt:null)};
+  const applyRoute=rt=>{setLegalRaw(rt&&rt.t==='legal'?rt.doc:null);setPub(rt&&(rt.t==='company'||rt.t==='missing'||rt.t==='user'||rt.t==='challenge'||rt.t==='notfound')?rt:null)};
   const nav=p=>{pushPath(p);applyRoute(parsePath(p))};
   const setLegal=d=>nav(d?'/'+d:'/');
   useEffect(()=>{if(!ROUTES)return;const on=()=>applyRoute(parsePath());window.addEventListener('popstate',on);return()=>window.removeEventListener('popstate',on)},[]);
@@ -192,9 +193,10 @@ function App(){
   S.guest=guest;S.guestSignup=()=>{setGuest(false);setMe(blankMe());setModal(null);setOnbStep(0);setStage('onb');nav('/')};S.jumpOnb=n=>{setMe(demo);setModal(null);setOnbStep(n);setStage('onb')};S.setMsgs=setMsgs;S.setModal=setModal;
   const goApp=fn=>{if(stage==='onb'){setMe(demo);setStage('app')}setModal(null);fn()};
   const SJ={...S,go:(...a)=>goApp(()=>go(...a)),openPremium:(...a)=>goApp(()=>openPremium(...a)),openTrade:(...a)=>goApp(()=>openTrade(...a)),openProfile:(...a)=>goApp(()=>openProfile(...a)),send:(...a)=>goApp(()=>send(...a))};
-  useEffect(()=>{if(pub&&stage==='app'&&!booting){const sy=pub.sym,hd=pub.handle,ch=pub.t==='challenge';setPub(null);pushPath('/');if(ch)go('challenge');else if(sy)go('terminal',{sym:sy});else if(hd)S.openProfile(hd)}},[pub,stage,booting]);   // signed-in people open the Terminal, not the public page
+  useEffect(()=>{if(pub&&pub.t!=='notfound'&&stage==='app'&&!booting){const sy=pub.sym,hd=pub.handle,ch=pub.t==='challenge';setPub(null);pushPath('/');if(ch)go('challenge');else if(sy)go('terminal',{sym:sy});else if(hd)S.openProfile(hd)}},[pub,stage,booting]);   // signed-in people open the Terminal, not the public page
   if(booting)return <div role="status" aria-label="Loading" style={{display:'grid',placeItems:'center',minHeight:'100vh'}}><Wordmark size={34}/></div>;
   if(legal)return <Ctx.Provider value={S}><LegalPage doc={legal} setDoc={setLegal} signedIn={stage==='app'} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}} onApp={pg=>{setLegal(null);if(stage!=='app'){nav('/');return}if(pg==='advertise'){setModal({t:'advertise'});return}if(pg==='premium'){go('settings',{sec:'billing'});return}const m={leaderboard:['hub',{tab:'Leaderboard'}],copy:['hub',{tab:'Leaderboard'}],hub:['hub',{tab:'Feed'}],terminal:['terminal',{sym:'NVDA'}]}[pg]||[pg,{}];go(m[0],m[1])}}/></Ctx.Provider>;
+  if(pub&&pub.t==='notfound')return <Ctx.Provider value={S}><NotFound nav={nav} path={pub.path}/></Ctx.Provider>;
   if(pub&&stage!=='app'&&pub.t==='challenge')return <Ctx.Provider value={S}><PublicChallenge nav={nav} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}}/></Ctx.Provider>;
   if(pub&&stage!=='app'&&pub.t==='user')return <Ctx.Provider value={S}><PublicProfile handle={pub.handle} nav={nav} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}}/></Ctx.Provider>;
   if(pub&&stage!=='app')return <Ctx.Provider value={S}><PublicCompany sym={pub.sym} missing={pub.t==='missing'} nav={nav} onSignup={()=>nav('/')} onLogin={()=>{setOnbStep('login');nav('/')}}/></Ctx.Provider>;

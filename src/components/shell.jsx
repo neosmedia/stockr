@@ -6,7 +6,7 @@ import {SITE, useS} from '../lib/context';
 import {SHIELD} from './shield';
 import {AdvertiseForm} from './advertise';
 import {CoinIco, Empty, GemIco, Hint, PM_ICON, RedDot} from './ui';
-import {DailyWheel, GemShopModal} from './challenge';
+import {DailyWheel, GemShopModal} from '../lib/lazy';
 import {ShareCardModal} from '../lib/lazy';
 import {BellMenu} from './network';
 import {CopyTradeForm, ImportTrades, OrderTicket, Premium} from '../lib/lazy';

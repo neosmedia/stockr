@@ -4,7 +4,9 @@ import React, {lazy, Suspense} from 'react';
 const wrap=(load,name)=>{
   // A stale chunk (404 after a new deploy) reloads the page once instead of crashing.
   const C=lazy(()=>load().then(m=>({default:m[name]})).catch(e=>{try{if(!sessionStorage.getItem('stockr-chunk-reload')){sessionStorage.setItem('stockr-chunk-reload','1');location.reload();return new Promise(()=>{})}}catch(_){}throw e}));
-  const W=props=><Suspense fallback={<div role="status" aria-label="Loading" style={{display:'grid',placeItems:'center',minHeight:240,flex:1}}><span className="ldr" style={{'--s':'20px'}}><i/><i/><i/></span></div>}><C {...props}/></Suspense>;
+  const big=['HomePanel','Markets','Portfolio','Terminal','Profile','Hub','Trending','Watchlist','Premium','ChallengePage'].includes(name);
+  const fb=big?<div role="status" aria-label="Loading" className="skl"><i className="sk" style={{width:'34%',height:28}}/><i className="sk" style={{width:'56%',height:14}}/><div className="skg"><i className="sk"/><i className="sk"/><i className="sk"/><i className="sk"/></div><i className="sk" style={{height:220}}/></div>:<div role="status" aria-label="Loading" style={{display:'grid',placeItems:'center',minHeight:240,flex:1}}><span className="ldr" style={{'--s':'20px'}}><i/><i/><i/></span></div>;
+  const W=props=><Suspense fallback={fb}><C {...props}/></Suspense>;
   W.preload=load;W.displayName='Lazy('+name+')';return W;
 };
 export const CopyTradeForm=wrap(()=>import('../pages/pages'),'CopyTradeForm');
@@ -42,6 +44,30 @@ export const PaymentForm=wrap(()=>import('../components/payment'),'PaymentForm')
 export const Screens=wrap(()=>import('../components/discover'),'Screens');
 export const Startups=wrap(()=>import('../components/discover'),'Startups');
 export const TopPerformers=wrap(()=>import('../components/discover'),'TopPerformers');
-const ALL=[CopyTradeForm,FactsCard,FillsTable,GlobalCard,GlobalTeaser,GuestBar,HistoryTab,HomePanel,Hub,ImportTrades,MarketClock,Markets,MiniTable,NudgeSlot,OrderBook,OrderTicket,OrdersPanel,PlayMoney,PlayPromo,Portfolio,Premium,Profile,ProfileExtras,QuoteStrip,ReferralCard,Terminal,TimeSales,Trending,Watchlist,WinningTrades,ShareCardModal,PaymentForm,Screens,Startups,TopPerformers];
+export const ChalRow=wrap(()=>import('../components/challenge'),'ChalRow');
+export const ChallengeBanner=wrap(()=>import('../components/challenge'),'ChallengeBanner');
+export const ChallengeBoard=wrap(()=>import('../components/challenge'),'ChallengeBoard');
+export const ChallengePage=wrap(()=>import('../components/challenge'),'ChallengePage');
+export const DailyWheel=wrap(()=>import('../components/challenge'),'DailyWheel');
+export const DuelChart=wrap(()=>import('../components/challenge'),'DuelChart');
+export const GemShop=wrap(()=>import('../components/challenge'),'GemShop');
+export const GemShopModal=wrap(()=>import('../components/challenge'),'GemShopModal');
+export const GemsCard=wrap(()=>import('../components/challenge'),'GemsCard');
+export const HeroArt=wrap(()=>import('../components/challenge'),'HeroArt');
+export const HeroTile=wrap(()=>import('../components/challenge'),'HeroTile');
+export const PublicChallenge=wrap(()=>import('../components/challenge'),'PublicChallenge');
+export const ReloadCard=wrap(()=>import('../components/challenge'),'ReloadCard');
+export const WinArt=wrap(()=>import('../components/challenge'),'WinArt');
+export const WinRow=wrap(()=>import('../components/challenge'),'WinRow');
+export const WinSpark=wrap(()=>import('../components/challenge'),'WinSpark');
+export const YearReview=wrap(()=>import('../components/challenge'),'YearReview');
+export const AboutPage=wrap(()=>import('../components/legal'),'AboutPage');
+export const CareersPage=wrap(()=>import('../components/legal'),'CareersPage');
+export const CompanyPage=wrap(()=>import('../components/legal'),'CompanyPage');
+export const ContactPage=wrap(()=>import('../components/legal'),'ContactPage');
+export const LegalDoc=wrap(()=>import('../components/legal'),'LegalDoc');
+export const LegalPage=wrap(()=>import('../components/legal'),'LegalPage');
+export const SiteFooter=wrap(()=>import('../components/legal'),'SiteFooter');
+const ALL=[CopyTradeForm,FactsCard,FillsTable,GlobalCard,GlobalTeaser,GuestBar,HistoryTab,HomePanel,Hub,ImportTrades,MarketClock,Markets,MiniTable,NudgeSlot,OrderBook,OrderTicket,OrdersPanel,PlayMoney,PlayPromo,Portfolio,Premium,Profile,ProfileExtras,QuoteStrip,ReferralCard,Terminal,TimeSales,Trending,Watchlist,WinningTrades,ShareCardModal,PaymentForm,Screens,Startups,TopPerformers,ChalRow,ChallengeBanner,ChallengeBoard,ChallengePage,DailyWheel,DuelChart,GemShop,GemShopModal,GemsCard,HeroArt,HeroTile,PublicChallenge,ReloadCard,WinArt,WinRow,WinSpark,YearReview,AboutPage,CareersPage,CompanyPage,ContactPage,LegalDoc,LegalPage,SiteFooter];
 // Fetch every lazy chunk in the background (call once the app is idle).
 export const preloadAll=()=>ALL.forEach(c=>c.preload().catch(()=>{}));

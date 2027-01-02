@@ -2,7 +2,8 @@ import React,{useState,useEffect} from 'react';
 import {COMP, FACTS, SYMS, UMAP} from '../data/data';
 import {LEAGUES, cap, dir, pct, price, rp, winningTrades} from '../lib/helpers';
 import {Avatar, CoLogo, Loader, Wordmark} from './icons';
-import {SiteFooter} from './legal';
+import {useS} from '../lib/context';
+import {SiteFooter} from '../lib/lazy';
 import {LeagueBadge, StreakFlame, leagueFor, streakFor} from './league';
 import {up} from './shell';
 import {AUTH} from '../lib/auth';
@@ -14,13 +15,16 @@ const parsePath=path=>{const p=((path||location.pathname).replace(/\/+$/,'')||'/
   const rm=p.match(/^\/r\/([A-Za-z0-9]{4,12})$/);if(rm)return {t:'ref',code:rm[1].toLowerCase()};
   if(p==='/challenge')return {t:'challenge'};
   const um=p.match(/^\/u\/([A-Za-z0-9_]{3,20})$/);if(um)return {t:'user',handle:um[1].toLowerCase()};
-  const m=p.match(/^\/company\/([A-Za-z0-9.-]+)$/);if(m){const sy=m[1].toUpperCase();return COMP[sy]?{t:'company',sym:sy}:{t:'missing',sym:sy}}return null};
+  const m=p.match(/^\/company\/([A-Za-z0-9.-]+)$/);if(m){const sy=m[1].toUpperCase();return COMP[sy]?{t:'company',sym:sy}:{t:'missing',sym:sy}}
+  if(p==='/'||p==='/index.html')return null;
+  return {t:'notfound',path:p}};
 const pushPath=p=>{if(!ROUTES)return;try{if(location.pathname!==p)history.pushState(null,'',p)}catch(e){}};
 const HOME_META=typeof document!=='undefined'?{title:document.title,desc:(document.querySelector('meta[name="description"]')||{}).content||''}:{title:'',desc:''};
 const setPageMeta=(title,desc)=>{if(!ROUTES)return;const set=(q,a,v)=>{const el=document.querySelector(q);if(el)el.setAttribute(a,v)};const u=location.origin+(location.pathname==='/'?'/':location.pathname);
   document.title=title;set('meta[name="description"]','content',desc);set('meta[property="og:title"]','content',title);set('meta[property="og:description"]','content',desc);set('meta[name="twitter:title"]','content',title);set('meta[name="twitter:description"]','content',desc);set('link[rel="canonical"]','href',u);set('meta[property="og:url"]','content',u)};
 const CO_META={about:{title:'About Stockr | Every market, around the clock',desc:'Stockr is a 24-hour trading terminal with an AI research agent and a community of investors. Founded in 2026, with a small team in Vancouver and London.'},careers:{title:'Careers | Stockr',desc:'Stockr is a small team of three in Vancouver and London. Open roles are coming soon.'},contact:{title:'Contact | Stockr',desc:'Get in touch with the Stockr team about partnerships, advertising, press or support.'}};
 const metaFor=r=>{if(!r)return {title:HOME_META.title,desc:HOME_META.desc};
+  if(r.t==='notfound')return {title:'Page not found | Stockr',desc:'This page does not exist. Head back to Stockr.'};
   if(r.t==='legal'&&CO_META[r.doc])return CO_META[r.doc];
   if(r.t==='legal')return r.doc==='terms'?{title:'Terms of Service | Stockr',desc:'The terms for using Stockr: simulated trading, community content, advertising and your account.'}:{title:'Privacy Policy | Stockr',desc:'What Stockr collects, how it is used and the choices you have. We collect as little as we can.'};
   if(r.t==='company'){const c=COMP[r.sym];return {title:c.name+' ('+c.ex+': '+r.sym+'): profile, due diligence and trading | Stockr',desc:c.name+' ('+r.sym+') on '+c.ex+'. '+(c.blurb||'')+' Research '+r.sym+' with agentic due diligence, compare it with other companies on one chart and practise trading on a practice account.'}}
@@ -45,6 +49,25 @@ function PublicProfile({handle,nav,onSignup,onLogin,onApp}){
     <p className="muted" style={{fontSize:12,marginTop:10}}>Results use a play-money account. Not investment advice.</p>
     <div className="pub-cta"><div className="col sp" style={{gap:4,minWidth:220}}><b style={{fontSize:18}}>Follow @{u.handle} and see their trades</b><span className="muted">Free to join. Start with $5k in play money.</span></div><button className="btn lg go" onClick={onSignup}>Sign up to follow</button></div>
   </main>{foot}</div>}
+// Fun 404. Shown for any address the app does not know, for signed-in and signed-out visitors alike.
+function NotFound({nav,path}){const S=useS();
+  useEffect(()=>{window.scrollTo(0,0);let m=document.querySelector('meta[name="robots"]');const old=m&&m.content;if(m)m.content='noindex, follow';return()=>{if(m&&old)m.content=old}},[]);
+  const A=({to,children})=><a href={to} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();nav(to)}}>{children}</a>;
+  const picks=['NVDA','AAPL','MSFT','MCD'].filter(x=>COMP[x]);
+  return <div className="pub"><header className="pub-h"><a href="/" onClick={e=>{e.preventDefault();nav('/')}} aria-label="Stockr home" style={{color:'inherit',textDecoration:'none'}}><Wordmark size={24}/></a><span className="sp"/></header>
+    <main className="pub-b nf" id="main">
+      <svg className="nf-chart" viewBox="0 0 520 190" role="img" aria-label="A chart that drops to zero">
+        <g stroke="var(--line)" strokeWidth="1"><path d="M0 40H520M0 95H520M0 150H520"/></g>
+        <path className="nf-line" pathLength="1" d="M8 120 L60 98 L104 112 L160 64 L214 82 L268 30 L322 52 L372 22 L420 70 L452 150 L470 176 L512 176" fill="none" stroke="var(--neg)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle className="nf-dot" cx="512" cy="176" r="6" fill="var(--neg)"/>
+      </svg>
+      <div className="nf-tick mono"><b>404</b><span>PAGE</span><span className="neg">-100.00%</span><span className="muted">Delisted</span></div>
+      <h1>Ooops. This page has been delisted.</h1>
+      <p className="muted nf-p">The link may be old or mistyped{path?': ':'. '}{path&&<code>{path.length>40?path.slice(0,40)+'...':path}</code>}{path?'. ':''}Here is where to go next.</p>
+      <div className="row wrap" style={{gap:10,marginTop:22}}>{S.dailyReady&&<button className="btn go" onClick={()=>{S.claimDaily();nav('/')}}>Daily claim</button>}<button className="btn pri" onClick={()=>nav('/')}>Home</button><button className="btn out" onClick={()=>nav('/challenge')}>See the challenge</button></div>
+      <div className="nf-sub muted">Or look up a company</div>
+      <div className="pub-links">{picks.map(x=><A key={x} to={'/company/'+x}>{x}</A>)}</div>
+    </main></div>}
 function PublicCompany({sym,nav,onSignup,onLogin,onApp,missing}){
   // Public company page, shown to visitors who are not signed in (signed-in people open the Terminal instead).
   const c=COMP[sym];const A=({to,children,cls})=><a href={to} className={cls} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();nav(to)}}>{children}</a>;
@@ -69,4 +92,4 @@ function PublicCompany({sym,nav,onSignup,onLogin,onApp,missing}){
     {rel.length>0&&<><h2>More in {c.sector}</h2><div className="pub-links">{rel.map(x=><A key={x} to={'/company/'+x}>{x}<span className="muted" style={{fontWeight:400}}>{COMP[x].name}</span></A>)}</div></>}
     <h2>All companies</h2><div className="pub-links">{more.map(x=><A key={x} to={'/company/'+x}>{x}</A>)}</div>
   </main>{foot}</div>}
-export {CO_META, HOME_META, PublicCompany, PublicProfile, ROUTES, metaFor, parsePath, pushPath, setPageMeta};
+export {CO_META, HOME_META, NotFound, PublicCompany, PublicProfile, ROUTES, metaFor, parsePath, pushPath, setPageMeta};
