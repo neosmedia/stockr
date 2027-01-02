@@ -373,6 +373,14 @@ const FACTS={
  'VUG':[null,2004,'Vanguard',null,'Exchange-traded fund',null,'Quarterly']
 };
 const SYMS=RAW.map(r=>r[0]);
+// Commodities: gold and silver (spot, per troy ounce) and copper (nearest COMEX futures contract, per pound). Copper has no public live spot market.
+// Prices and chart history are illustrative samples until a metals feed is connected (gold and silver are near early November 2026 levels). They trade on the paper account in fractional units.
+const CMDX={XAU:{unit:'oz',unitName:'troy ounce',basis:'Spot',q0:1,step:.1,quick:[.1,.5,1],drv:'Interest rates, the US dollar and safe-haven demand'},
+  XAG:{unit:'oz',unitName:'troy ounce',basis:'Spot',q0:10,step:1,quick:[1,10,50],drv:'Industrial demand, solar and electronics, and gold'},
+  HG:{unit:'lb',unitName:'pound',basis:'COMEX futures',q0:100,step:10,quick:[10,50,100],drv:'Construction, electric vehicles and China industrial output'}};
+[['XAU','Gold (spot)','Spot','USD',4140.25,0.31,null,null,null,'Commodities',201,'','','Gold priced per troy ounce in US dollars. The classic safe-haven asset.',.009],
+ ['XAG','Silver (spot)','Spot','USD',51.99,0.64,null,null,null,'Commodities',202,'','','Silver priced per troy ounce. Part industrial metal, part store of value.',.016],
+ ['HG','Copper (COMEX futures)','COMEX','USD',5.42,-0.28,null,null,null,'Commodities',203,'','','Copper priced per pound from the nearest COMEX futures contract. A gauge of global industry.',.012]].forEach((r,i)=>{const c=mkComp(r,RAW.length+i,true);Object.assign(c,{dyn:false,cmd:true,lite:true,asof:'Sample prices',ytd:[21.4,34.8,9.6][i],...CMDX[r[0]]});SYMS.push(r[0])});
 // Private companies: no ticker, no live price. Valuation is the last reported round (null = not disclosed). Most rows: valueaddvc, Dec 30, 2026. Biotech rows and leadership: company announcements to mid-2026, verify.
 // id,name,group,sector,hq,founded,valuation $B,last round,date,leader,blurb
 const PRIVATE_RAW=[
@@ -558,4 +566,4 @@ const POSTS=[
 {id:'c3',u:USERS[12].handle,h:4.5,x:'Staples hold up when rates stay put.',call:{sym:'KO',dir:'up',by:'Month end'},up:301,dn:88,l:77,c:12,rp:5},
 {id:'p4',u:USERS[12].handle,h:5,x:'Dividend screen for 2027: @KO, @MCD and @JPM all pay above 2%. Compare yield and payout in the agent.',l:77,c:12,rp:7},
 {id:'c4',u:USERS[8].handle,h:7,x:'Quiet tape into year end.',call:{sym:'AAPL',dir:'up',by:'Friday close'},up:520,dn:260,l:41,c:6,rp:1}];
-export {AVC, BAY, COMP, ETFX, FACTS, FILES, FIRST, FX, GLC, GLOBAL, HANDLES, INDICES, META, MKT, NEWS, POSTS, PRIVATE, PRIVATE_RAW, RAW, REPORTS, SYM, SYMS, TGREAL, TOP100, UMAP, USERS, _mf, bridge, fmtIn, gauss, hm, mkComp, mktDay, mktParts, mktStatus, mulberry, pad2, rankFor, useMarkets, walk};
+export {AVC, BAY, CMDX, COMP, ETFX, FACTS, FILES, FIRST, FX, GLC, GLOBAL, HANDLES, INDICES, META, MKT, NEWS, POSTS, PRIVATE, PRIVATE_RAW, RAW, REPORTS, SYM, SYMS, TGREAL, TOP100, UMAP, USERS, _mf, bridge, fmtIn, gauss, hm, mkComp, mktDay, mktParts, mktStatus, mulberry, pad2, rankFor, useMarkets, walk};

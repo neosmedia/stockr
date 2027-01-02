@@ -1,12 +1,11 @@
 import React,{useState,useEffect,useRef,useMemo} from 'react';
 import {COMP, FACTS, FILES, HANDLES, INDICES, NEWS, REPORTS, SYM, SYMS, TOP100, UMAP, USERS} from '../data/data';
-import {LEAGUES, cap, dv, findSyms, fmt, leagueOf, pct, pe1, price, ret1y, rp, usd, winningTrades} from '../lib/helpers';
+import {LEAGUES, REF_GEMS, cap, dv, findSyms, fmt, leagueOf, pct, pe1, price, ret1y, rp, usd, winningTrades} from '../lib/helpers';
 import {Ago, Avatar, CoLogo, Icon, Loader} from './icons';
 import {SITE, useS} from '../lib/context';
 import {ChartCard} from './ui';
 import {CHALLENGE, challengeWeek, fmtLeft, seasonAt} from './challenge';
 import {leagueFor} from './league';
-import {REF_GEMS} from '../pages/pages';
 import {up} from './shell';
 import {REMOTE, ensureCompany, searchSecurities} from '../lib/quotes';
 // Home chat, the agent workflows (research, due diligence, compare, forecast) and the ticket, profile and company pages that the chat can open.
@@ -173,7 +172,7 @@ function planSmart(text,ctx){
   if(!syms.length&&ctx.focus&&rx(/\b(dividend|earnings|balance|ceo|cfo|price|valuation|risk|why|should|compare|diligence|research|employees|founded|buy|sell|worth|doing|outlook|bull|bear)\b/))syms=[ctx.focus];
   const A=(l,type,extra)=>Object.assign({l,type},extra||{});const tag=s=>s.map(x=>'@'+x).join(' ');
   const out=(steps,blocks,follow,s)=>({steps,blocks,follow:follow||[],syms:s||syms});
-  if(syms.length&&syms.every(q=>COMP[q]&&COMP[q].lite)&&has('earning','balance','diligence','research','ceo','cfo','leader','employees')){const f=COMP[syms[0]];return out(['Check what @'+f.sym+' is'],[{t:'p',x:f.etf?`@${f.sym} (${f.name}) is an ETF, so it has no earnings, balance sheet or management team to review. It tracks ${f.idx}, charges ${f.er==null?'an unreported fee':f.er.toFixed(2)+'% a year'} and is run by ${f.iss}. Its biggest holdings are ${f.hold}.`:`I have the quote, market cap and valuation for @${f.sym} (${f.name}), but not its financial statements, earnings history or leadership yet. It trades on ${f.ex} at ${price(f)}${f.pe?` and ${f.pe.toFixed(1)}x earnings`:''}.`}],[`Show the price of @${f.sym}`]);}
+  if(syms.length&&syms.every(q=>COMP[q]&&COMP[q].lite)&&has('earning','balance','diligence','research','ceo','cfo','leader','employees')){const f=COMP[syms[0]];return out(['Check what @'+f.sym+' is'],[{t:'p',x:f.cmd?`@${f.sym} (${f.name}) is a commodity, so it has no earnings, balance sheet or management team. It is priced per ${f.unitName} in US dollars${f.basis==='Spot'?' at the spot price':' from the nearest COMEX futures contract'}. Main drivers: ${f.drv.toLowerCase()}. Prices here are illustrative samples until a metals feed is connected.`:f.etf?`@${f.sym} (${f.name}) is an ETF, so it has no earnings, balance sheet or management team to review. It tracks ${f.idx}, charges ${f.er==null?'an unreported fee':f.er.toFixed(2)+'% a year'} and is run by ${f.iss}. Its biggest holdings are ${f.hold}.`:`I have the quote, market cap and valuation for @${f.sym} (${f.name}), but not its financial statements, earnings history or leadership yet. It trades on ${f.ex} at ${price(f)}${f.pe?` and ${f.pe.toFixed(1)}x earnings`:''}.`}],[`Show the price of @${f.sym}`]);}
   const unknownNames=(text.match(/\b(tesla|netflix|oracle|nike|disney|boeing|visa|walmart|costco|berkshire|exxon|chevron|pfizer|uber|airbnb|coinbase|salesforce|adobe|intuit|qualcomm|cisco|ibm|arm|tsmc|asml|sap|shopify)\b/i)||[])[0];
   // --- seasons
   if(rx(/\bseasons?\b/)&&!rx(/\b(ai|agent)s? (vs|versus)\b/)&&has('what','how','explain','work','long','when','reset','reload','start','end','carry','lose','keep','new')){

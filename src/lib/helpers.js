@@ -1,6 +1,7 @@
 import React from 'react';
 import {COMP, SYM, SYMS, mulberry} from '../data/data';
 import {streakFor} from '../components/league';
+const REF_GEMS=25;   // gems the referrer earns for each person who joins with their link. Mirrors claim_referral() in supabase/referral-gems.sql.
 // Pure helpers with no UI: number and date formatting, seeded random walks for illustrative charts, league definitions, and trade maths.
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const price=c=>SYM[c.ccy]+fmt(c.price,c.price>=1000?0:2);
@@ -51,7 +52,7 @@ function cleanSocial(k,raw){let v=(raw||'').trim();if(!v)return {v:''};
  if(k==='x')return /^[A-Za-z0-9_]{1,15}$/.test(v)?{v}:{v:'',err:'X usernames use letters, numbers and _ (up to 15).'};
  if(k==='telegram')return /^[A-Za-z0-9_]{5,32}$/.test(v)?{v}:{v:'',err:'Telegram usernames are 5 to 32 letters, numbers or _.'};
  v=v.toLowerCase();return /^[a-z0-9_.]{2,32}$/.test(v)?{v}:{v:'',err:'Discord handles use lowercase letters, numbers, _ and . (2 to 32).'}}
-const cap=b=>b>=1000?'$'+(b/1000).toFixed(2)+'T':'$'+b.toFixed(b<10?1:0)+'B';
+const cap=b=>b==null?'n/a':b>=1000?'$'+(b/1000).toFixed(2)+'T':'$'+b.toFixed(b<10?1:0)+'B';
 const usd=n=>'$'+fmt(n,0);
 const dir=n=>n==null?'':n>=0?'pos':'neg';
 const pe1=c=>c.pe?c.pe.toFixed(1)+'x':'n/a';
@@ -105,4 +106,4 @@ function errMsg(raw){const t=String(raw&&raw.message||raw||'');
 // Copy to the clipboard with a fallback for browsers that block it. Resolves true when copied.
 async function copyText(text){try{await navigator.clipboard.writeText(text);return true}catch(e){}
   try{const a=document.createElement('textarea');a.value=text;a.setAttribute('readonly','');a.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');document.body.removeChild(a);return !!ok}catch(e){return false}}
-export {DAYS, HIST, LEAGUES, MON, MONO_RE, NAMEIDX, SIM_START, SOCIALS, TODAY, _NI, cap, cleanSocial, copyText, dayLabel, dir, dv, errMsg, findSyms, fmt, historyFor, installMono, labelAt, leagueOf, monoScan, pct, pe1, price, rangeData, ret1y, rp, usd, winningTrades};
+export {DAYS, HIST, LEAGUES, MON, MONO_RE, NAMEIDX, REF_GEMS, SIM_START, SOCIALS, TODAY, _NI, cap, cleanSocial, copyText, dayLabel, dir, dv, errMsg, findSyms, fmt, historyFor, installMono, labelAt, leagueOf, monoScan, pct, pe1, price, rangeData, ret1y, rp, usd, winningTrades};

@@ -25,7 +25,7 @@ async function fetchLive(syms){
   try{const r=await fetch(base+'/functions/v1/quotes?symbols='+encodeURIComponent(syms.join(',')),{headers:{apikey:key,Authorization:'Bearer '+key}});if(!r.ok)return null;const j=await r.json();return j&&j.quotes?j.quotes:null}catch(e){return null}
 }
 // Symbols worth refreshing now: the open page, favourites and watchlist first, then the largest US-listed names. Capped so the free tier of the data provider is not exhausted.
-function wantedQuotes(first,max=40){const seen=new Set(),out=[];const add=q=>{const c=COMP[q];if(c&&!c.ipo&&c.ccy==='USD'&&!seen.has(q)){seen.add(q);out.push(q)}};first.forEach(add);[...SYMS].sort((a,b)=>COMP[b].mcap-COMP[a].mcap).forEach(add);return out.slice(0,max)}
+function wantedQuotes(first,max=40){const seen=new Set(),out=[];const add=q=>{const c=COMP[q];if(c&&!c.ipo&&!c.cmd&&c.ccy==='USD'&&!seen.has(q)){seen.add(q);out.push(q)}};first.forEach(add);[...SYMS].sort((a,b)=>COMP[b].mcap-COMP[a].mcap).forEach(add);return out.slice(0,max)}
 function useQuoteFeed(first,onChange,ms=20000){
   const key=first.join(',');
   useEffect(()=>{
