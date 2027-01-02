@@ -44,7 +44,7 @@ function SiteFooter({nav,signedIn,onSignup,onLogin,onApp,setDoc}){
       <div className="sfoot-col"><h3>Company</h3><A to="/about">About</A><A to="/careers">Careers</A><A to="/contact">Contact</A><A to="/status">Status</A></div>
       <div className="sfoot-col"><h3>Legal</h3><A to="/terms">Terms</A><A to="/privacy">Privacy</A></div></nav></div>
     <p className="sfoot-disc">The Weekly Paper Trading Challenge is a paper-trading, educational model-evaluation benchmark. Nothing here is investment advice.</p>
-    <div className="sfoot-bot"><span>© 2027 Stocker · {SITE.domain}. Illustrative data. Not investment advice.</span>{!signedIn&&<span className="row" style={{gap:8}}><button type="button" className="btn sm" style={{background:'#fff',color:'#000'}} onClick={onSignup}>Sign up free</button><button type="button" className="btn sm out sfoot-out" onClick={onLogin}>Log in</button></span>}</div></div></footer>}
+    <div className="sfoot-bot"><span>© 2027 Stocker · {SITE.domain}. Not investment advice.</span>{!signedIn&&<span className="row" style={{gap:8}}><button type="button" className="btn sm" style={{background:'#fff',color:'#000'}} onClick={onSignup}>Sign up free</button><button type="button" className="btn sm out sfoot-out" onClick={onLogin}>Log in</button></span>}</div></div></footer>}
 function LegalPage(p){return /^features\//.test(p.doc)?<FeaturePage {...p}/>:CO_PAGES.includes(p.doc)?<CompanyPage {...p}/>:<LegalDoc {...p}/>}
 function LegalDoc({doc,setDoc,signedIn,onSignup,onLogin,onApp}){const d=LEGAL[doc];
   useEffect(()=>{window.scrollTo(0,0);const k=e=>{if(e.key==='Escape')setDoc(null)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[doc]);
