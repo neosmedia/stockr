@@ -9,7 +9,7 @@ import {Screens, Startups, TopPerformers} from '../lib/lazy';
 import {ReportButton} from '../components/shield';
 import {PaymentForm} from '../lib/lazy';
 import {CoCell, Empty, GemIco, Hint, PM_ICON, PriceCell, Sec, Sponsored, WarnIcon, WatchStar} from '../components/ui';
-import {GEMS_PER_LEVEL} from '../components/challengecore';
+import {GEMS_PER_LEVEL, useChallengeJoined} from '../components/challengecore';
 import {ChallengeBanner, GemShop, GemsCard, ReloadCard} from '../lib/lazy';
 import {LeagueBadge, StreakFlame, applyTrades, leagueFor, streakBonus, streakFor} from '../components/league';
 import {Endorse, FeedTab, NetworkTab} from '../components/network';
@@ -39,6 +39,24 @@ function GlobalTeaser({setEx}){const chips=Object.keys(GLC);return <div classNam
 function PlayPromo(){const {fills,cash,setModal,go,watch}=useS();if(fills&&fills.length)return null;const sym=(watch&&watch[0])||'NVDA';
   return <div className="playcard"><span className="tile green sm"><Icon n="bolt" s={20}/></span><div className="col sp" style={{gap:2,minWidth:200}}><b style={{fontSize:16}}>You have {usd(cash==null?SIM_START:cash)} in play money</b><span className="pc-s">Real quotes, no risk. Make your first trade and climb the leaderboard.</span></div><button className="btn pri" onClick={()=>setModal({t:'trade',sym,side:'buy'})}>Try a trade with {sym}</button></div>}
 // One nudge at a time on Home: the first-trade prompt until the person trades, then the challenge banner.
+// First-trade checklist on Home. Closes with the X, and hides itself once all four steps are done.
+const CL_KEY='stockr.checklist',CL_ASK='stockr.cl.ask';
+function FirstSteps(){const S=useS();const {fills,msgs,following,go,setMode}=S;const [joined]=useChallengeJoined();
+  const [hide,setHide]=useState(()=>{try{return localStorage.getItem(CL_KEY)==='hide'}catch(e){return false}});
+  const asked=(msgs||[]).some(x=>x.role==='u');
+  useEffect(()=>{if(asked)try{localStorage.setItem(CL_ASK,'1')}catch(e){}},[asked]);
+  let askedBefore=false;try{askedBefore=localStorage.getItem(CL_ASK)==='1'}catch(e){}
+  const steps=[
+    {k:'t',t:'Make a practice trade',d:!!(fills&&fills.length),b:'Markets',f:()=>go('markets')},
+    {k:'a',t:'Ask the SI a question',d:asked||askedBefore,b:'Ask',f:()=>setMode('agent')},
+    {k:'c',t:'Join the weekly challenge',d:!!joined,b:'Join',f:()=>go('challenge')},
+    {k:'f',t:'Follow a trader',d:(following||[]).length>(AUTH.live?0:1),b:'Network',f:()=>go('hub',{tab:'Network'})}];
+  const n=steps.filter(x=>x.d).length;
+  const close=()=>{try{localStorage.setItem(CL_KEY,'hide')}catch(e){}setHide(true)};
+  if(hide||n===steps.length)return null;
+  return <section className="cl" aria-label="Getting started"><div className="row" style={{gap:10,alignItems:'center'}}><b className="sp" style={{fontSize:15}}>Getting started</b><span className="muted num" style={{fontSize:12}}>{n} of {steps.length} done</span><button className="cl-x" onClick={close} aria-label="Close getting started checklist" title="Close"><Icon n="x" s={16}/></button></div>
+    <div className="cl-bar" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={n}><i style={{width:(n/steps.length*100)+'%'}}/></div>
+    <ul className="cl-l">{steps.map(x=><li key={x.k} className={x.d?'done':''}><span className="cl-c" aria-hidden="true">{x.d?<Icon n="check" s={12}/>:null}</span><span className="sp">{x.t}{x.d&&<span className="sr-only"> (done)</span>}</span>{!x.d&&<button className="btn sm out" onClick={x.f}>{x.b}</button>}</li>)}</ul></section>}
 function NudgeSlot(){const {fills}=useS();return fills&&fills.length?<ChallengeBanner/>:<PlayPromo/>}
 function PlayMoney(){const {cash}=useS();return <span className="playm"><Icon n="bolt" s={14}/><b className="num">{usd(cash==null?SIM_START:cash)}</b> play money. No risk, real quotes.</span>}
 function GuestBar(){const {guestSignup,go,setMode}=useS();return <div className="guestbar" role="region" aria-label="Guest mode"><span className="gb-t"><b>Exploring as a guest.</b> You have <PlayMoney/> Try a trade, follow a company or ask the agent.</span><span className="row" style={{gap:8}}><button className="btn sm" style={{background:'#fff',color:'#000'}} onClick={guestSignup}>Sign up free to keep your trades</button></span></div>}
@@ -46,6 +64,7 @@ function HomePanel(){const {go,watch,me,toast,guest}=useS();const hr=new Date().
   return <div className="in-page"><div className="viewbar dvb"><ViewSwitch/></div><div className="row wrap"><div className="col" style={{gap:2}}><h1>{guest?'Welcome, guest':'Good '+(hr<12?'morning':hr<18?'afternoon':'evening')+', '+me.name.split(' ')[0]}</h1><p className="muted">Quotes as of <Ago/></p></div></div>
     <div className="grid g4">{INDICES.slice(0,4).map(i=><div key={i.n} className={'card idx '+(i.c>=0?'up':'dn')} style={{padding:14}}><div className="muted" style={{fontSize:12,fontWeight:600}}>{i.n}</div><div className="num" style={{fontWeight:600,fontSize:16}}>{fmt(i.v)}</div><div className="row"><span className={'num '+dir(i.c)} style={{fontSize:12}}>{pct(i.c)}</span><span className="sp"/><Spark data={i.d} w={56} h={22}/></div></div>)}</div>
     <NudgeSlot/>
+    <FirstSteps/>
     <MarketClock/>
     <div className="split2"><Sec title="Your watchlist" right={<button className="btn sm out" onClick={()=>go('watchlist')}>See all</button>}><div className="card scroll" style={{padding:0}}><MiniTable syms={watch.slice(0,6)}/></div></Sec>
       <Sec title="Trending on Stockr" right={<button className="btn sm out" onClick={()=>go('trending')}>See all</button>}><div className="card col" style={{padding:'8px 16px',gap:0}}>{trend.map((s,i)=>{const c=COMP[s];return <button key={s} className="row" style={{padding:'12px 0',borderBottom:i<4?'1px solid var(--line)':0,textAlign:'left'}} onClick={()=>go('terminal',{sym:s})}><span className="muted mono" style={{width:18}}>{i+1}</span><CoLogo c={c} cls="sm"/><b className="sp">{c.sym}</b><Icon n="flame" s={14}/><span className="muted" style={{fontSize:12}}>{(4200-i*610).toLocaleString()}</span><span className={'num '+dir(c.chg)} style={{width:64,textAlign:'right'}}>{pct(c.chg)}</span></button>})}</div></Sec></div>
@@ -382,4 +401,4 @@ function Premium({ctx}){const {premium,setPremium,toast,closeModal,me}=useS();
     {confirm&&<div className="col" style={{gap:16}}><div className="card flat col" style={{gap:10}}><b>Confirm your trial</b><div className="kv"><span>Plan</span><b>Stockr Premium · {bill}</b><span>Due today</span><b className="num">$0.00</b><span>Trial ends</span><span>{trialEnd}</span><span>Then</span><span className="num">{price}</span></div></div>
       <ul className="col muted" style={{gap:6,fontSize:13,listStyle:'none',padding:0}}>{[AUTH.live?'Secure checkout by Stripe':'No card needed','We email you 3 days before the trial ends','Cancel anytime in Settings and keep Free'].map(t=><li key={t} className="feat"><Icon n="check" s={14} sw={2.5}/>{t}</li>)}</ul>
       <div className="row"><button className="btn out" onClick={()=>setConfirm(false)}>Back</button><button className="btn pri lg sp" onClick={()=>setPay(true)}>Add payment</button></div></div>}</div>}
-export {CopyTradeForm, FactsCard, FillsTable, GlobalCard, GlobalTeaser, GuestBar, HistoryTab, HomePanel, Hub, ImportTrades, MarketClock, Markets, MiniTable, NudgeSlot, OrderBook, OrderTicket, OrdersPanel, PlayMoney, PlayPromo, Portfolio, Premium, Profile, ProfileExtras, QuoteStrip, REF_DEMO, ReferralCard, SAMPLE_CSV, TCOLS, TLABEL, Terminal, TimeSales, Trending, Watchlist, WinningTrades, fmtSince, mkTrade, parseCSV, r2, readTrades, sinceOf, tickOf, useBook, useWish};
+export {CL_ASK, CL_KEY, CopyTradeForm, FactsCard, FillsTable, FirstSteps, GlobalCard, GlobalTeaser, GuestBar, HistoryTab, HomePanel, Hub, ImportTrades, MarketClock, Markets, MiniTable, NudgeSlot, OrderBook, OrderTicket, OrdersPanel, PlayMoney, PlayPromo, Portfolio, Premium, Profile, ProfileExtras, QuoteStrip, REF_DEMO, ReferralCard, SAMPLE_CSV, TCOLS, TLABEL, Terminal, TimeSales, Trending, Watchlist, WinningTrades, fmtSince, mkTrade, parseCSV, r2, readTrades, sinceOf, tickOf, useBook, useWish};

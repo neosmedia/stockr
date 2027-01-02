@@ -50,7 +50,7 @@ function PublicProfile({handle,nav,onSignup,onLogin,onApp}){
     <div className="pub-cta"><div className="col sp" style={{gap:4,minWidth:220}}><b style={{fontSize:18}}>Follow @{u.handle} and see their trades</b><span className="muted">Free to join. Start with $5k in play money.</span></div><button className="btn lg go" onClick={onSignup}>Sign up to follow</button></div>
   </main>{foot}</div>}
 // Fun 404. Shown for any address the app does not know, for signed-in and signed-out visitors alike.
-function NotFound({nav,path}){const S=useS();
+function NotFound({nav,path,onSignup,onLogin}){const S=useS();
   useEffect(()=>{window.scrollTo(0,0);let m=document.querySelector('meta[name="robots"]');const old=m&&m.content;if(m)m.content='noindex, follow';return()=>{if(m&&old)m.content=old}},[]);
   const A=({to,children})=><a href={to} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();nav(to)}}>{children}</a>;
   const picks=['NVDA','AAPL','MSFT','MCD'].filter(x=>COMP[x]);
@@ -67,7 +67,7 @@ function NotFound({nav,path}){const S=useS();
       <div className="row wrap" style={{gap:10,marginTop:22}}>{S.dailyReady&&<button className="btn go" onClick={()=>{S.claimDaily();nav('/')}}>Daily claim</button>}<button className="btn pri" onClick={()=>nav('/')}>Home</button><button className="btn out" onClick={()=>nav('/challenge')}>See the challenge</button></div>
       <div className="nf-sub muted">Or look up a company</div>
       <div className="pub-links">{picks.map(x=><A key={x} to={'/company/'+x}>{x}</A>)}</div>
-    </main></div>}
+    </main><SiteFooter nav={nav} onSignup={onSignup||(()=>nav('/'))} onLogin={onLogin||(()=>nav('/'))} onApp={onSignup||(()=>nav('/'))}/></div>}
 function PublicCompany({sym,nav,onSignup,onLogin,onApp,missing}){
   // Public company page, shown to visitors who are not signed in (signed-in people open the Terminal instead).
   const c=COMP[sym];const A=({to,children,cls})=><a href={to} className={cls} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();nav(to)}}>{children}</a>;
