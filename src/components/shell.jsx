@@ -1,5 +1,5 @@
 import React,{useState,useEffect,useRef} from 'react';
-import {COMP, DISP, INDICES, SYMS, UMAP, USERS, fmtIn, useMarkets} from '../data/data';
+import {CCY_LIST, CCY_NAME, COMP, DISP, INDICES, SYMS, UMAP, USERS, fmtIn, useMarkets} from '../data/data';
 import {SIM_START, copyText, dir, errMsg, fmt, mny, pct, price, rp, usd} from '../lib/helpers';
 import {Avatar, CoLogo, Icon, Loader, P, Wordmark} from './icons';
 import {SITE, useS} from '../lib/context';
@@ -34,6 +34,7 @@ const SDESC={general:'Appearance and everyday preferences for your account.',mar
 const SET=[
 {id:'general',l:'General',i:'gear',g:[
  {t:'Appearance',r:[
+  {k:'ccy',l:'Currency',h:'Show amounts in one currency, or let them follow the market you are viewing. Your account stays in US dollars.',c:'ccy'},
   {k:'theme',l:'Theme',h:'Light, dark, or follow your system',c:'seg',o:['Light','Dark','System'],d:'Light'},
   {k:'density',l:'Density',h:'Compact fits more rows on screen, like a terminal',c:'seg',o:['Comfortable','Compact'],d:'Comfortable'},
   {k:'homeview',l:'Open Home in',h:'Dashboard or the full-screen agent chat',c:'seg',o:['Dashboard','Chat'],d:'Chat'}]},
@@ -259,6 +260,7 @@ function Settings(){const S=useS();const {me,premium,openPremium,theme,toast,go}
   const gate=it=>it.p&&!premium;
   const lock=it=>gate(it)&&<button className="tag inv dia" onClick={()=>openPremium('settings')} title="Needs Stocker Premium"><Icon n="lock" s={11}/>Premium</button>;
   const ctl=it=>{const v=val(it),dis=gate(it);
+    if(it.c==='ccy')return <select className="in" style={{width:210,height:38}} aria-label="Currency" value={S.ccyMode} onChange={e=>{S.setCcyMode(e.target.value);setSaved(true);clearTimeout(tm.current);tm.current=setTimeout(()=>setSaved(false),1600)}}><option value="auto">Follow the market</option>{CCY_LIST.map(k=><option key={k} value={k}>{k} · {CCY_NAME[k]}</option>)}</select>;
     if(it.c==='paper')return <button className={'switch'+(S.paper?' on':'')} role="switch" aria-checked={!!S.paper} aria-label="Paper money" onClick={()=>S.setPaperMoney(!S.paper)}><i/></button>;
     if(it.c==='flag')return <button className={'switch'+(S.flags[it.f]?' on':'')} role="switch" aria-checked={!!S.flags[it.f]} aria-label={it.l} onClick={()=>S.setFlag(it.f,!S.flags[it.f])}><i/></button>;
     if(it.c==='rstat')return <div className="seg" role="group" aria-label="Real funds status">{[['none','Not started'],['waitlist','Waitlist'],['kyc','Verifying'],['active','Active']].map(([k,l])=><button key={k} className={S.realStatus===k?'on':''} aria-pressed={S.realStatus===k} onClick={()=>S.setRealStatus(k)}>{l}</button>)}</div>;
