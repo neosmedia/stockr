@@ -117,7 +117,7 @@ function GemsCard({u}){const S=useS();const ret=S.simRet,bi=leagueOf(ret),nx=LEA
 
 function GemShopModal({close}){const S=useS();const short=S.gems<GEM_TIERS[0][1];const now=useNow(1000);const leftMs=S.lastClaim+864e5-now;const cdTxt=(t=>{t=Math.max(0,Math.ceil(t/1000));const z=n=>String(n).padStart(2,'0');return z(Math.floor(t/3600))+':'+z(Math.floor(t%3600/60))+':'+z(t%60)})(leftMs);
   return <div className="col gsm" style={{gap:16}} aria-label="Store"><div className="row" style={{gap:10,alignItems:'center'}}><h2 className="sp" style={{fontSize:22}}>Store</h2><span className="gsbal" title="Your gems"><b className="num">{S.gems}</b><GemIco s={16} label={S.gems+' gems'}/></span><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div>
-    <p className="muted" style={{fontSize:14,margin:'-6px 0 0'}}>For paper-trading only, not real money.</p>
+    <p className="muted" style={{fontSize:14,margin:'-6px 0 0'}}>Top up your balance. For paper-trading only, not real money.</p>
     <div className="gsgrid" role="list">{GEM_TIERS.map(([amt,cost],i)=>{const ok=S.gems>=cost;return <div key={amt} role="listitem" className="gstile"><b className="num gsv">{usd(amt)}</b><button className={'btn sm block '+(ok?'soft':'out')} disabled={!ok} title={ok?'Add '+usd(amt)+' to your balance':'Need '+(cost-S.gems)+' more gems'} aria-label={'Get '+usd(amt)+' for '+cost+' gems'} onClick={()=>S.buyCash(i)}><span className="num">{cost}</span><GemIco s={15}/></button></div>})}</div>
     {S.dailyReady?<div className="row"><button className="btn go block" onClick={()=>{close();S.claimDaily()}}>Daily claim</button></div>:<p className="muted num" style={{fontSize:13,textAlign:'center',margin:0}} aria-live="polite">Next daily spin in {cdTxt}</p>}</div>}
 // Currency picker. "Follow the market" shows amounts in the currency of the market being viewed; a fixed currency stays put.
@@ -143,7 +143,7 @@ const wheelInk=h=>h==='#C9B23A'?'#111':'#fff';
 // Wheel physics: a run is simulated first (ease-in spin-up, friction, and a small energy loss every time a peg passes the flapper; a slow wheel
 // can be stopped by a peg and rock back), then the path is stretched a few percent so it ends on the prize the server already chose.
 function wheelSim(power,th0,targetAbs,quick){
-  const dt=1/240,w0=quick?800:760+power*700,tr=quick?.22:.6,MU=.5,COUL=30,EP=5200;let t=0,th=0,w=0;const arr=[0];let ph=Math.floor(th0/36);
+  const dt=1/240,w0=quick?800:1500+power*450,tr=quick?.22:.18,MU=.42,COUL=24,EP=5200;let t=0,th=0,w=0;const arr=[0];let ph=Math.floor(th0/36);
   while(t<14){t+=dt;
     if(t<tr){const u=t/tr;w=w0*u*u*(3-2*u)}else if(w>0){w-=(MU*w+COUL)*dt;if(w<0)w=0}else if(w<0){w+=(MU*-w+COUL)*dt;if(w>0)w=0}
     th+=w*dt;const a=th0+th,pn=Math.floor(a/36);
@@ -154,16 +154,14 @@ function wheelSim(power,th0,targetAbs,quick){
   return {th:arr.map(v=>v*sc),dt,T:arr.length*dt}}
 const WH_R=150;
 function DailyWheel({close}){const S=useS();const now=useNow(1000);
-  const [phase,setPhase]=useState(S.pending>0?'won':'idle');const [res,setRes]=useState(S.pending||0);const [charge,setCharge]=useState(0);
+  const [phase,setPhase]=useState(S.pending>0?'won':'idle');const [res,setRes]=useState(S.pending||0);
   const land=(n,jit)=>-((n-1)*36+18)+jit;   // rotation (degrees, clockwise positive) that puts prize n under the pointer
   const [rest,setRest]=useState(()=>S.pending>0?land(S.pending,0)-360:0);
   const gRef=useRef(null),fRef=useRef(null),cur=useRef(rest),t0=useRef(0),raf=useRef(0),run=useRef(0);
   const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const setAng=a=>{cur.current=a;gRef.current&&gRef.current.setAttribute('transform','rotate('+a.toFixed(2)+')')};
   useEffect(()=>()=>{cancelAnimationFrame(raf.current);cancelAnimationFrame(run.current)},[]);
-  const pull=()=>{const p=Math.min(1,(performance.now()-t0.current)/1300);setCharge(p);setAng(rest-14*p*p*(3-2*p));raf.current=requestAnimationFrame(pull)};   // wind back a little while holding, like drawing a bow
-  const startCharge=()=>{if(phase!=='idle')return;t0.current=performance.now();cancelAnimationFrame(raf.current);pull()};
-  const release=async(fixed)=>{if(phase!=='idle')return;cancelAnimationFrame(raf.current);const power=fixed!=null?fixed:Math.min(1,(performance.now()-t0.current)/1300);setCharge(0);setPhase('busy');
+  const release=async(fixed)=>{if(phase!=='idle')return;cancelAnimationFrame(raf.current);const power=fixed!=null?fixed:1;setPhase('busy');
     const n=await S.spinDaily();if(!n){setAng(rest);setPhase('idle');return}
     setRes(n);const th0=cur.current,tgt=land(n,(Math.random()-.5)*22);const sim=wheelSim(power,th0,tgt,reduced);setPhase('spinning');
     let fl=0,fv=0,last=performance.now(),tick=0,lastA=th0,start=last;
@@ -207,7 +205,7 @@ function DailyWheel({close}){const S=useS();const now=useNow(1000);
         </g>
         <g ref={fRef} transform="rotate(0 0 -182)"><path d="M-8 -182 H8 L2 -162 Q0 -155.5 -2 -162 Z" fill="url(#whFlap)" stroke="rgba(0,0,0,.55)" strokeWidth="1.5" strokeLinejoin="round"/><circle cx="0" cy="-182" r="6" fill="url(#whHub)" stroke="#999" strokeWidth="1.5"/></g></svg></div>
     {phase==='won'?<button className="btn go wbtn" onClick={()=>{S.claimSpin();close()}}>Claim {res}<GemIco s={18} label="gems"/></button>
-    :<button className="btn pri wbtn wspin" disabled={busy} onPointerDown={e=>{if(e.pointerType!=='mouse'||e.button===0)startCharge()}} onPointerUp={()=>release()} onPointerLeave={()=>{if(charge>0)release()}} onPointerCancel={()=>{cancelAnimationFrame(raf.current);setCharge(0);setAng(rest)}} onKeyDown={e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();release(.6)}}}>
-      <span className="wfill" style={{transform:'scaleX('+charge+')'}}/><span className="wtxt">{busy?'Spinning':'Spin'}</span></button>}
-    <p className="muted wnote num" aria-live="polite">{phase==='idle'?'Hold to spin harder':'Next spin in '+cd}</p></div>}
+    :<button className="btn pri wbtn wspin" disabled={busy} onClick={()=>release(1)}>
+      <span className="wtxt">{busy?'Spinning':'Spin'}</span></button>}
+    <p className="muted wnote num" aria-live="polite">{phase==='idle'?'\u00a0':'Next spin in '+cd}</p></div>}
 export {CcyChip, ChalRow, ChallengeBanner, ChallengeBoard, ChallengePage, CurrencyModal, DailyWheel, DuelChart, GemShop, GemShopModal, GemsCard, HeroArt, HeroTile, PublicChallenge, ReloadCard, WHEEL_A, WHEEL_C, WH_R, WinArt, WinRow, WinSpark, YearReview, wheelInk, wheelSim};
