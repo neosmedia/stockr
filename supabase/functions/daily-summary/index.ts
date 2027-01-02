@@ -1,4 +1,4 @@
-// Emails the owner a daily summary: new signups and pending ad requests in the last 24 hours.
+// Emails the owner a daily summary: new signups, ad requests and contact messages in the last 24 hours.
 // Secrets (supabase secrets set ...): RESEND_API_KEY, NOTIFY_EMAIL, CRON_SECRET. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided to functions automatically.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
@@ -15,6 +15,7 @@ Deno.serve(async (req) => {
   if (error) return new Response(error.message, { status: 500 })
   const { count: total } = await db.from('profiles').select('id', { count: 'exact', head: true })
   const { data: ads } = await db.from('ad_requests').select('*').gte('created_at', since)
+  const { data: msgs } = await db.from('contact_messages').select('name,email,topic,message,created_at').gte('created_at', since).order('created_at', { ascending: false })
 
   const n = users?.length ?? 0
   const done = (users ?? []).filter(u => u.onboarded).length
@@ -25,6 +26,8 @@ Deno.serve(async (req) => {
     <p><b>${n}</b> new signup${n === 1 ? '' : 's'} (${done} finished onboarding). <b>${total ?? 0}</b> accounts in total.</p>
     ${n ? `<table cellpadding="6" style="border-collapse:collapse;width:100%;font-size:14px"><tr style="text-align:left;border-bottom:1px solid #ddd"><th>Name</th><th>Handle</th><th>Stockr ID</th><th>Status</th></tr>${rows}</table>` : ''}
     <p><b>${ads?.length ?? 0}</b> new advertising request${ads?.length === 1 ? '' : 's'}.</p>
+    <p><b>${msgs?.length ?? 0}</b> new contact message${msgs?.length === 1 ? '' : 's'}.</p>
+    ${(msgs ?? []).map(m => `<div style="border-top:1px solid #ddd;padding:10px 0;font-size:14px"><b>${esc(m.name)}</b> (${esc(m.email)}) &middot; ${esc(m.topic)}<br>${esc(m.message).replace(/\n/g, '<br>')}</div>`).join('')}
   </div>`
 
   const r = await fetch('https://api.resend.com/emails', {

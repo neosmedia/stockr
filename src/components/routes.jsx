@@ -10,7 +10,7 @@ import {AUTH} from '../lib/auth';
 // The build also writes a static copy of each page (see vite.config.js) so search engines and link previews see the right title and text.
 const ROUTES=typeof window!=='undefined'&&!!window.STOCKR_ROUTES;
 const parsePath=path=>{const p=((path||location.pathname).replace(/\/+$/,'')||'/');
-  if(p==='/terms')return {t:'legal',doc:'terms'};if(p==='/privacy')return {t:'legal',doc:'privacy'};
+  if(p==='/terms')return {t:'legal',doc:'terms'};if(p==='/privacy')return {t:'legal',doc:'privacy'};if(p==='/about'||p==='/careers'||p==='/contact')return {t:'legal',doc:p.slice(1)};
   const rm=p.match(/^\/r\/([A-Za-z0-9]{4,12})$/);if(rm)return {t:'ref',code:rm[1].toLowerCase()};
   if(p==='/challenge')return {t:'challenge'};
   const um=p.match(/^\/u\/([A-Za-z0-9_]{3,20})$/);if(um)return {t:'user',handle:um[1].toLowerCase()};
@@ -19,7 +19,9 @@ const pushPath=p=>{if(!ROUTES)return;try{if(location.pathname!==p)history.pushSt
 const HOME_META=typeof document!=='undefined'?{title:document.title,desc:(document.querySelector('meta[name="description"]')||{}).content||''}:{title:'',desc:''};
 const setPageMeta=(title,desc)=>{if(!ROUTES)return;const set=(q,a,v)=>{const el=document.querySelector(q);if(el)el.setAttribute(a,v)};const u=location.origin+(location.pathname==='/'?'/':location.pathname);
   document.title=title;set('meta[name="description"]','content',desc);set('meta[property="og:title"]','content',title);set('meta[property="og:description"]','content',desc);set('meta[name="twitter:title"]','content',title);set('meta[name="twitter:description"]','content',desc);set('link[rel="canonical"]','href',u);set('meta[property="og:url"]','content',u)};
+const CO_META={about:{title:'About Stockr | Every market, around the clock',desc:'Stockr is a 24-hour trading terminal with an AI research agent and a community of investors. Founded in 2026, with a small team in Vancouver and London.'},careers:{title:'Careers | Stockr',desc:'Stockr is a small team of three in Vancouver and London. Open roles are coming soon.'},contact:{title:'Contact | Stockr',desc:'Get in touch with the Stockr team about partnerships, advertising, press or support.'}};
 const metaFor=r=>{if(!r)return {title:HOME_META.title,desc:HOME_META.desc};
+  if(r.t==='legal'&&CO_META[r.doc])return CO_META[r.doc];
   if(r.t==='legal')return r.doc==='terms'?{title:'Terms of Service | Stockr',desc:'The terms for using Stockr: simulated trading, community content, advertising and your account.'}:{title:'Privacy Policy | Stockr',desc:'What Stockr collects, how it is used and the choices you have. We collect as little as we can.'};
   if(r.t==='company'){const c=COMP[r.sym];return {title:c.name+' ('+c.ex+': '+r.sym+'): profile, due diligence and trading | Stockr',desc:c.name+' ('+r.sym+') on '+c.ex+'. '+(c.blurb||'')+' Research '+r.sym+' with agentic due diligence, compare it with other companies on one chart and practise trading on a simulated account.'}}
   if(r.t==='challenge')return {title:'Paper Trading Challenge No. 1: $5,000 AI vs Human | Stockr',desc:'A free weekly paper-trading challenge. Start every week with $5,000 in play money and try to beat eight Stockr AI agents. Week 1 opens January 1, 2027.'};
@@ -67,4 +69,4 @@ function PublicCompany({sym,nav,onSignup,onLogin,onApp,missing}){
     {rel.length>0&&<><h2>More in {c.sector}</h2><div className="pub-links">{rel.map(x=><A key={x} to={'/company/'+x}>{x}<span className="muted" style={{fontWeight:400}}>{COMP[x].name}</span></A>)}</div></>}
     <h2>All companies</h2><div className="pub-links">{more.map(x=><A key={x} to={'/company/'+x}>{x}</A>)}</div>
   </main>{foot}</div>}
-export {HOME_META, PublicCompany, PublicProfile, ROUTES, metaFor, parsePath, pushPath, setPageMeta};
+export {CO_META, HOME_META, PublicCompany, PublicProfile, ROUTES, metaFor, parsePath, pushPath, setPageMeta};

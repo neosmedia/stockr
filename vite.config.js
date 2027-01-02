@@ -41,7 +41,7 @@ function seoPages(){
         const dir=join(out,path);mkdirSync(dir,{recursive:true});writeFileSync(join(dir,'index.html'),h);
         urls.push({loc:url,pri:path.startsWith('/company')?'0.8':'0.3'});
       };
-      const nav='<p><a href="/">Stockr home</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></p>';
+      const nav='<p><a href="/">Stockr home</a> · <a href="/about">About</a> · <a href="/careers">Careers</a> · <a href="/contact">Contact</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></p>';
       const crumbs=(name,path)=>({'@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Stockr',item:site+'/'},{'@type':'ListItem',position:2,name,item:site+path}]});
       // 2) legal pages
       for(const k of ['terms','privacy']){
@@ -51,6 +51,12 @@ function seoPages(){
         make({path,title,desc,ld:{'@context':'https://schema.org','@graph':[{'@type':'WebPage',name:d.title,url:site+path,dateModified:'2026-12-30',isPartOf:{'@type':'WebSite',url:site+'/'}},crumbs(d.title,path)]},
           body:nav+'<h1>'+esc(d.title)+'</h1><p>Last updated '+esc(data.updated)+'</p><p>'+esc(d.intro)+'</p>'+d.secs.map(([h,t])=>'<h2>'+esc(h)+'</h2><p>'+esc(t)+'</p>').join('')});
       }
+      // 2b) company pages
+      const CO={about:['About Stockr | Every market, around the clock','Stockr is a 24-hour trading terminal with an AI research agent and a community of investors. Founded in 2026, with a small team in Vancouver and London.','About Stockr','<p>Stockr is a 24-hour trading terminal with an AI research agent and a community of investors. Research any company, compare it with others on one chart and practise trading on a simulated account. Free to start.</p><p>Founded in 2026. Based in Vancouver and London. A team of three, looking for partners: market data providers and exchanges, brokers and custody partners, and companies that want to reach active investors.</p>'],
+        careers:['Careers | Stockr','Stockr is a small team of three in Vancouver and London. Open roles are coming soon.','Careers at Stockr','<p>Coming soon. We are a team of three in Vancouver and London and are not hiring just yet. Open roles will be listed here.</p>'],
+        contact:['Contact | Stockr','Get in touch with the Stockr team about partnerships, advertising, press or support.','Contact us','<p>Partnerships, advertising, press or a question about Stockr. Use the form on this page and we will reply by email.</p>']};
+      for(const k of Object.keys(CO)){const [title,desc,h,body]=CO[k];const path='/'+k;
+        make({path,title,desc,ld:{'@context':'https://schema.org','@graph':[{'@type':k==='contact'?'ContactPage':k==='about'?'AboutPage':'WebPage',name:h,url:site+path,isPartOf:{'@type':'WebSite',url:site+'/'}},crumbs(h,path)]},body:nav+'<h1>'+esc(h)+'</h1>'+body});}
       // 3) one page per company
       for(const c of data.pages){
         const path='/company/'+c.sym;const f=c.facts||[];

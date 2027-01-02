@@ -56,6 +56,8 @@ With no environment variables the app runs in **demo mode**: sign-in, payments, 
 
 ### Gem Shop
 
+Company pages: About, Careers and Contact open at `/about`, `/careers` and `/contact` (linked under "Company" in the site footer and in the in-app footer). Contact saves to `contact_messages` (`contact.sql`: anyone can insert, nobody can read through the app, 3 per email per hour) and the daily summary email lists new messages. No email address is stored in the app; the owner address stays in the `NOTIFY_EMAIL` secret. Redeploy `daily-summary` after pulling: `supabase functions deploy daily-summary --no-verify-jwt`.
+
 Gems buy paper-trading cash (play money, never real money). The shop is a small modal with six tiles: $500/10 gems, $1,000/20, $2,000/30, $2,750/40, $3,500/50, $7,500/100. Tiles you cannot afford dim and their button is disabled. It opens from the top-bar gem chip, the account menu, the Gems card, the trade ticket when cash is short, help and the `GEMS` command. The same tiers live in `GEM_TIERS` (app) and `supabase/gem-shop-tiers.sql`: change both together, then re-run that SQL file. The gem icon is defined once (`GemArt`, override with `GEM_IMG`).
 
 ### Feature flags
@@ -138,7 +140,7 @@ app/
 
 ### SQL order (Supabase SQL editor)
 
-Run once each: `schema.sql`, `sequential-sid.sql`, `profile-url.sql`, `avatar.sql`, `play-money-5k.sql`, `streak-local-day.sql`, `league-streak-boost.sql`, `referrals.sql`, `challenge.sql`, `universe.sql`, `feature-flags.sql`, `league-moves.sql`, `social.sql`, `feedback.sql`, `gem-shop.sql`, `sim-account.sql`, `gem-daily.sql` (it replaces the daily-claim function from gem-shop.sql), `gem-shop-tiers.sql` (last; gem shop tiers, replaces buy_paper_cash). Do not re-run gem-shop.sql afterwards without re-running gem-daily.sql and gem-shop-tiers.sql. The SQL is not tested against a live database yet.
+Run once each: `schema.sql`, `sequential-sid.sql`, `profile-url.sql`, `avatar.sql`, `play-money-5k.sql`, `streak-local-day.sql`, `league-streak-boost.sql`, `referrals.sql`, `challenge.sql`, `universe.sql`, `feature-flags.sql`, `league-moves.sql`, `social.sql`, `feedback.sql`, `gem-shop.sql`, `sim-account.sql`, `gem-daily.sql` (it replaces the daily-claim function from gem-shop.sql), `gem-shop-tiers.sql` (gem shop tiers, replaces buy_paper_cash), `market-interest.sql` (Notify me on non-US placeholders), `contact.sql` (Contact page form). Do not re-run gem-shop.sql afterwards without re-running gem-daily.sql and gem-shop-tiers.sql. The SQL is not tested against a live database yet.
 
 **Secrets rule:** never put a service-role key, Stripe secret or email key in the app or in a `VITE_` variable. Those go only in Supabase secrets or a gitignored `.env.local` on your own computer.
 
