@@ -1,6 +1,7 @@
 import React from 'react';
 import {mulberry} from '../data/data';
 import {LEAGUES, leagueOf} from '../lib/helpers';
+import {useS} from '../lib/context';
 import {AUTH} from '../lib/auth';
 // League shields, the streak flame and the trade import flow. League colors come from LEAGUES in HELPERS.
 const streakBonus=n=>n>=30?2:n>=7?1:0;
@@ -20,6 +21,11 @@ function LeagueBadgeBase({i,s=40,tile}){const l=LEAGUES[i],c=l.col,k=l.k,tint={f
     {k==='diamond'&&<><path d="M7 4 H17 L21.5 9.5 L12 21 L2.5 9.5 Z" {...tint} fillOpacity=".55"/><path d="M2.5 9.5 H21.5 M8.5 9.5 L12 15 L15.5 9.5" {...ln} stroke="#1B4BA6"/></>}
   </svg>;
   return tile?<span style={{display:'grid',placeItems:'center',flex:'none',width:Math.round(s*1.45),height:Math.round(s*1.45),borderRadius:Math.round(s*.42),background:`color-mix(in srgb,${c} 16%,var(--bg))`}}>{g}</span>:g}
+// League ladder: all six badges with the return each needs. The trader's current league is marked.
+function LeagueLadder(){const S=useS();const cur=leagueFor(S.me,true,S.simRet);
+  return <div className="card flat col" style={{gap:6}} aria-label="League ladder"><div className="muted" style={{fontSize:12,fontWeight:600,marginBottom:2}}>League ladder</div>
+    {LEAGUES.map((l,i)=>i).reverse().map(i=>{const l=LEAGUES[i],on=i===cur;return <div key={l.k} className="row" style={{gap:10,alignItems:'center',padding:'5px 8px',borderRadius:8,background:on?'var(--bg2)':'transparent'}}><LeagueBadge i={i} s={24}/><b style={{fontSize:14,fontWeight:on?700:500}}>{l.n}</b><span className="sp"/>{on&&<span className="tag">You</span>}<span className="muted num" style={{fontSize:12}}>{l.rng}</span></div>})}
+    <div className="muted" style={{fontSize:12,marginTop:2}}>Set by realized return on your practice account. A streak can lift you one league.</div></div>}
 // Streak badge: same drawing style as the league badges (tinted fill, round line, solid centre). A flame in orange; grey when there is no streak.
 const STREAK_COL='#f2700c';
 function StreakFlame({s=40,tile,on=true}){const c=on?STREAK_COL:'var(--fg3)',tint={fill:c,fillOpacity:.16,stroke:c,strokeWidth:1.7,strokeLinejoin:'round',strokeLinecap:'round'};
@@ -30,4 +36,4 @@ function applyTrades(h0,rows){const h={...h0};const out=rows.map(r=>{if(r.err)re
     if(r.qty>x.sh+1e-9)return {...r,err:'Sells '+r.qty+' but only '+x.sh+' held'};
     const left=x.sh-r.qty;if(left<=1e-9)delete h[r.sym];else h[r.sym]={...x,sh:left};return {...r,ok:true}});
   return {h,rows:out}}
-export {LG_SHIELD, LeagueBadge, LeagueBadgeBase, STREAK_COL, StreakFlame, applyTrades, leagueFor, streakBonus, streakFor};
+export {LG_SHIELD, LeagueBadge, LeagueBadgeBase, LeagueLadder, STREAK_COL, StreakFlame, applyTrades, leagueFor, streakBonus, streakFor};

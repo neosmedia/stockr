@@ -11,7 +11,7 @@ import {PaymentForm} from '../lib/lazy';
 import {CoCell, Empty, GemIco, Hint, PM_ICON, PriceCell, Sec, Sponsored, WarnIcon, WatchStar} from '../components/ui';
 import {GEMS_PER_LEVEL, useChallengeJoined} from '../components/challengecore';
 import {ChallengeBanner, GemShop, GemsCard, ReloadCard} from '../lib/lazy';
-import {LeagueBadge, StreakFlame, applyTrades, leagueFor, streakBonus, streakFor} from '../components/league';
+import {LeagueBadge, LeagueLadder, StreakFlame, applyTrades, leagueFor, streakBonus, streakFor} from '../components/league';
 import {Endorse, FeedTab, NetworkTab} from '../components/network';
 import {MorningBrief, PREFS} from '../components/shell';
 import {AUTH, SB} from '../lib/auth';
@@ -421,7 +421,7 @@ function ProfileExtras({u,self,onEdit}){const S=useS();const ret=self?S.simRet:u
       <div className="row" style={{gap:12}}><LeagueBadge i={li} s={44} tile/><div className="col" style={{gap:0}}><b style={{fontSize:20}}>{L.n}</b><span className="muted" style={{fontSize:12}}>{bonus>0?LEAGUES[bi].n+' + '+bonus+' from your '+(st.n>=30?'30':'7')+' day streak':L.note}</span></div></div>
       <div role="progressbar" aria-valuenow={pr} aria-valuemin={0} aria-valuemax={100} aria-label="Progress to next league" style={{height:6,borderRadius:3,background:'var(--line)',overflow:'hidden'}}><div style={{width:pr+'%',height:'100%',background:L.col}}/></div>
       <div className="muted" style={{fontSize:12}}><span className={'num '+(ret>=0?'pos':'neg')} style={{fontWeight:600}}>{rp(ret)}</span> return · {bn&&li<top?(Math.max(0,bn.min-ret)).toFixed(1)+'% more to reach '+nx.n:'Top league reached'}</div></div>
-    }{self&&<GemsCard u={u}/>}<div className="card flat col" style={{gap:10}} aria-label="Socials"><div className="row"><div className="muted" style={{fontSize:12,fontWeight:600}}>Socials</div><span className="sp"/>{self&&<button className="btn xs out" onClick={onEdit}>{has.length?'Edit':'Add'}</button>}</div>
+    }{self&&<LeagueLadder/>}{self&&<GemsCard u={u}/>}<div className="card flat col" style={{gap:10}} aria-label="Socials"><div className="row"><div className="muted" style={{fontSize:12,fontWeight:600}}>Socials</div><span className="sp"/>{self&&<button className="btn xs out" onClick={onEdit}>{has.length?'Edit':'Add'}</button>}</div>
       {has.length?has.map(x=>{const v=soc[x.k];const href=x.url?x.url(v):null;const lab=x.k==='linkedin'?v.replace(/^https:\/\/(www\.)?/i,''):'@'+v;return <div key={x.k} className="row" style={{gap:10}}><Icon n={x.ic} s={15}/><span className="muted" style={{fontSize:12,width:62}}>{x.l.split(' ')[0]}</span>{href?<a href={href} target="_blank" rel="noopener noreferrer nofollow" style={{fontWeight:500,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{lab}</a>:<span style={{fontWeight:500}}>{lab}</span>}</div>}):<div className="muted" style={{fontSize:13}}>{self?'Add your LinkedIn, X, Telegram or Discord so people can find you. All optional.':'No socials shared.'}</div>}</div></div>
    {self&&<ReferralCard/>}
    {S.flags.leagues&&<div className="card flat col" style={{gap:12}}><div className="row"><b>Leagues</b><span className="sp"/><span className="muted" style={{fontSize:12}}>Ranked by return on a $5,000 practice account. You move up as your return grows and down if it falls. A 7 day streak lifts you 1 league and a 30 day streak lifts you 2. Each level is paid 10 gems once.</span></div>

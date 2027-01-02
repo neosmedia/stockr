@@ -1,7 +1,7 @@
 import React,{useState,useEffect,useRef,useMemo} from 'react';
 import {AVC, UMAP, USERS, gauss, mulberry} from '../data/data';
 import {LEAGUES, copyText, rp, winningTrades} from '../lib/helpers';
-import {Icon} from './icons';
+import {Icon, P} from './icons';
 import {SITE, useS} from '../lib/context';
 import {AI_AGENTS, CHALLENGE, challengeBoard, challengeWeek} from './challengecore';
 import {LG_SHIELD, leagueFor, streakFor} from './league';
@@ -17,7 +17,18 @@ function scText(c,t,x,y,font,col,al){c.font=font;c.fillStyle=col;c.textAlign=al|
 function scFit(c,t,max,px,wt){let p=px;c.font=scFont(p,wt);while(c.measureText(t).width>max&&p>12){p-=2;c.font=scFont(p,wt)}return p}
 function scLine(c,pts,x,y,w,h,mn,mx,col,lw){c.strokeStyle=col;c.lineWidth=lw;c.lineJoin='round';c.lineCap='round';c.beginPath();pts.forEach((v,i)=>{const px=x+w*i/(pts.length-1),py=y+h*(1-(v-mn)/((mx-mn)||1));i?c.lineTo(px,py):c.moveTo(px,py)});c.stroke()}
 function scAvatar(c,u,x,y,s,T){c.fillStyle=AVC[(u.hue||0)%AVC.length];c.beginPath();c.arc(x+s/2,y+s/2,s/2,0,7);c.fill();const ini=(u.name||u.handle||'S').split(/\s+/).map(p=>p[0]).slice(0,2).join('').toUpperCase();scText(c,ini,x+s/2,y+s/2+s*.18,scFont(s*.4,600),'#fff','center')}
-function scBadge(c,col,x,y,s){c.save();c.translate(x,y);c.scale(s/24,s/24);const p=new Path2D(LG_SHIELD);c.fillStyle=col;c.fill(p);c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=1.4;c.beginPath();c.moveTo(8.5,12);c.lineTo(12,15);c.lineTo(15.5,12);c.stroke();c.restore()}
+function scBadge(c,L,x,y,s){c.save();c.translate(x,y);c.scale(s/24,s/24);const k=L.k,col=L.col,P=d=>new Path2D(d),rd=()=>{c.lineJoin='round';c.lineCap='round'};
+  const tint=(p,a)=>{c.globalAlpha=a;c.fillStyle=col;c.fill(p);c.globalAlpha=1;c.strokeStyle=col;c.lineWidth=1.7;rd();c.stroke(p)};
+  const line=(d,st,w)=>{c.strokeStyle=st;c.lineWidth=w||1.7;rd();c.stroke(P(d))};
+  if(k==='green')tint(P('M4 20 C4 11 11 4.5 20 4 L18.4 13 H14.5 V16.1 C11.5 17.9 8.6 17.4 6.2 17.3 V20 Z'),.55);
+  if(k==='bronze'||k==='silver'||k==='gold')tint(P(LG_SHIELD),.55);
+  if(k==='bronze')line('M8.5 11.5 L12 14.5 L15.5 11.5','#7A4210');
+  if(k==='silver')line('M8.5 9.5 L12 12.5 L15.5 9.5 M8.5 13.5 L12 16.5 L15.5 13.5','#4A5460');
+  if(k==='gold'){const p=P('M12 7.4 L13.2 10.3 L16.4 10.5 L13.9 12.5 L14.8 15.6 L12 13.9 L9.2 15.6 L10.1 12.5 L7.6 10.5 L10.8 10.3 Z');c.fillStyle='#7A5200';c.fill(p);c.strokeStyle='#7A5200';c.lineWidth=.8;rd();c.stroke(p)}
+  if(k==='platinum'){const H=P('M12 2.5 L20 7.25 V16.75 L12 21.5 L4 16.75 V7.25 Z'),g=c.createLinearGradient(4,2.5,20,21.5);g.addColorStop(0,'#F3F5F8');g.addColorStop(1,'#8F9BAA');c.fillStyle=g;c.fill(H);
+    c.save();c.clip(H);c.fillStyle='rgba(255,255,255,.65)';c.fill(P('M2 14.5 L14.5 2 H18 L5.5 16.5 Z'));c.fillStyle='rgba(255,255,255,.35)';c.fill(P('M9 22 L22 9 V12 L12 22 Z'));c.restore();c.strokeStyle='#6F7B8A';c.lineWidth=1.7;rd();c.stroke(H)}
+  if(k==='diamond'){tint(P('M7 4 H17 L21.5 9.5 L12 21 L2.5 9.5 Z'),.55);line('M2.5 9.5 H21.5 M8.5 9.5 L12 15 L15.5 9.5','#1B4BA6')}
+  c.restore()}
 // Footer with the Stocker wordmark and link.
 function scWatermark(c,W,H,T,handle,pad){
   const fy=H-pad-6;
@@ -31,7 +42,7 @@ function scBackdrop(c,W,H,T){c.fillStyle=T.bg;c.fillRect(0,0,W,H);const g=c.crea
 // card data: {kind,u,opp,trade,theme,size}
 function drawCard(cv,o){const T=SC_THEMES[o.theme]||SC_THEMES.dark,Z=SC_SIZES[o.size]||SC_SIZES.wide,W=Z.w,H=Z.h,k=2;cv.width=W*k;cv.height=H*k;const c=cv.getContext('2d');c.setTransform(k,0,0,k,0,0);const pad=Math.round(W*.05);
   scBackdrop(c,W,H,T);const u=o.u,sq=o.size==='square';const top=pad+96,bot=H-pad-70;const cw=W-pad*2;const upc=v=>v>=0?T.up:T.dn;
-  if(o.kind==='profile'){scHeader(c,W,T,pad,'Trader card',u);const L=LEAGUES[o.li];scBadge(c,L.col,W-pad-40,top+4,40);scText(c,L.n+' league',W-pad-50,top+34,scFont(20,600),T.fg,'right');
+  if(o.kind==='profile'){scHeader(c,W,T,pad,'Trader card',u);const L=LEAGUES[o.li];scBadge(c,L,W-pad-40,top+4,40);scText(c,L.n+' league',W-pad-50,top+34,scFont(20,600),T.fg,'right');
     scText(c,'Play-money return',pad,top+66,scFont(20,400),T.fg2);const rr=rp(u.ret);const fs=sq?200:150;scText(c,rr,pad-6,top+66+fs*.85,scFont(fs,700),upc(u.ret));
     const sy=sq?top+66+fs+96:top+66+fs*.85+92;const st=[['Streak',(o.st.n||0)+' days'],['Win rate',u.win!=null?Math.round(u.win)+'%':'n/a'],['Rank',u.rank?'#'+u.rank:'n/a'],['Followers',u.fol!=null?String(u.fol):'n/a']];
     const gap=cw/4;st.forEach((s,i)=>scStat(c,pad+gap*i,sy,s[0],s[1],T,null,gap-14));
