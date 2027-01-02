@@ -362,7 +362,7 @@ function ProfileMenu(){const S=useS();const {me,go,route}=S;const [open,setOpen]
   {open&&pos&&<div ref={box} className="pm" role="menu" aria-label="Account" style={{left:pos.left,bottom:pos.bottom}}>
     <div className="pm-h">{S.guest?'Guest':(me.email||(me.handle?'@'+me.handle:me.name))}</div>
     {item('user','Profile',()=>S.openProfile(me.handle))}
-    <button role="menuitem" className="pm-i" onClick={()=>{setOpen(false);S.openGemShop()}}><GemIco s={18}/><span className="sp">Gem Shop</span><span className="muted pm-k num">{S.gems}</span></button>
+    <button role="menuitem" className="pm-i" onClick={()=>{setOpen(false);S.openGemShop()}}><GemIco s={18}/><span className="sp">Diamond Shop</span><span className="muted pm-k num">{S.gems}</span></button>
     {item('gear','Settings',()=>go('settings'),<span className="muted pm-k">⌘ ,</span>)}
     {item('help','Tour',()=>S.startTour())}
     {item('msg','Feedback',()=>S.setModal({t:'feedback'}))}
@@ -390,7 +390,7 @@ function TopBar(){const S=useS();const {mode,setMode,theme,setTheme,dock,setDock
   return <header className="top">
     <button className="wmbtn show-sm" onClick={()=>S.go('home')} aria-label="Stockr home"><Wordmark size={22}/></button>
     <span className={'tag hide-sm'+(n?' pos':'')} title={mtip}><span className={'dot'+(n?'':' off')}/>{n} of {mk.rows.length} markets open</span><span className="sp"/>
-    <div className="balchip" data-tour="balance" role="group" aria-label="Balance and gems"><button className="bc" onClick={()=>S.go('portfolio')} aria-label={'Cash balance $'+fmt(S.cash==null?SIM_START:S.cash,0)+'. Open portfolio'} title="Paper cash balance"><b className="num">{'$'+fmt(S.cash==null?SIM_START:S.cash,0)}</b><CoinIco s={18}/></button><button className="bc bgem" onClick={S.openGemShop} aria-label={(S.gems||0)+' gems. Open the gem shop'} title="Gem shop"><GemIco s={14}/><b className="num">{S.gems||0}</b></button></div>
+    <div className="balchip" data-tour="balance" role="group" aria-label="Balance and gems"><button className="bc" onClick={()=>S.go('portfolio')} aria-label={'Cash balance $'+fmt(S.cash==null?SIM_START:S.cash,0)+'. Open portfolio'} title="Paper cash balance"><b className="num">{'$'+fmt(S.cash==null?SIM_START:S.cash,0)}</b><CoinIco s={18}/></button><button className="bc bgem" onClick={S.openGemShop} aria-label={(S.gems||0)+' gems. Open the Diamond Shop'} title="Gem shop"><GemIco s={14}/><b className="num">{S.gems||0}</b></button></div>
     {mode==='panel'&&<button className={'btn sm'+(dock?' pri':' out si')} onClick={()=>setDock(!dock)}><Icon n="spark" s={14}/><span className="asktxt">Ask SI</span></button>}
     <button className="ib" data-tour="search" onClick={openSearch} aria-label="Search"><Icon n="search" s={21}/></button><button className={'ib'+(premium?' pm-on':'')} onClick={()=>openPremium()} aria-label="Premium" title="Stockr Premium"><Icon n={PM_ICON} s={19}/></button><button className="ib hide-sm" onClick={openGift} aria-label="Invite friends"><Icon n="gift" s={19}/></button><BellMenu/>
     <button className="ib" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label="Toggle theme" title="Light or dark"><Icon n={theme==='dark'?'sun':'moon'} s={21}/></button></header>}
@@ -408,7 +408,7 @@ const CMDS={
   N:['News for the company',1,(S,a)=>S.go('terminal',{sym:a,tab:'News'})],
   ALRT:['Alert settings',0,S=>S.go('settings',{sec:'alerts'})],
   PORT:['Portfolio',0,S=>S.go('portfolio')],
-  GEMS:['Gem Shop',0,S=>S.openGemShop()],
+  GEMS:['Diamond Shop',0,S=>S.openGemShop()],
   TOUR:['Guided tour',0,S=>S.startTour()],
   WL:['Watchlist',0,S=>S.go('watchlist')],
   SET:['Settings',0,S=>S.go('settings')],
