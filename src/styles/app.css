@@ -929,7 +929,7 @@ div.chal-banner{position:relative;overflow:hidden;padding-right:300px;min-height
 .alertc.err{--abg:#FDEEEA;--ab:#F2C4BA;--ai:#D9452B;--aink:#fff;--atx:#7A2110;--abb:#B93A22;--abt:#B93A22}
 .alertc.warn{--abg:#FDF0E3;--ab:#EDCDA5;--ai:#C77B30;--aink:#fff;--atx:#6B3D0E;--abb:#9A5A1B;--abt:#9A5A1B}
 .alertc.ok{--abg:#E6F7E9;--ab:#B5E0BC;--ai:#2E7D44;--aink:#fff;--atx:#15421F;--abb:#2E7D44;--abt:#2E7D44}
-.toast .ai{display:inline-flex}
+.toast .ai{display:inline-flex;flex:none;width:auto;gap:0}
 :root[data-theme="dark"] .alertc.err,:root[data-theme="dark"] .toast.warn.err{--abg:#1f1413;--ab:#3b1e19;--ai:#E5735F;--aink:#1c0c08;--atx:#fff;--abb:#A8524C;--abt:rgba(255,255,255,.3)}
 :root[data-theme="dark"] .alertc.warn,:root[data-theme="dark"] .toast.warn:not(.err){--abg:#1f1810;--ab:#402b12;--ai:#E8964A;--aink:#1c1004;--atx:#fff;--abb:#9B6228;--abt:rgba(255,255,255,.3)}
 :root[data-theme="dark"] .alertc.ok,:root[data-theme="dark"] .toast.ok{--abg:#0f1a12;--ab:#1c3824;--ai:#53AD68;--aink:#07170b;--atx:#fff;--abb:#2F7D45;--abt:rgba(255,255,255,.3)}
