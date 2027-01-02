@@ -12,12 +12,12 @@ const LeagueBadge=React.memo(LeagueBadgeBase);
 function LeagueBadgeBase({i,s=40,tile}){const l=LEAGUES[i],c=l.col,k=l.k,tint={fill:c,fillOpacity:.16,stroke:c,strokeWidth:1.7,strokeLinejoin:'round',strokeLinecap:'round'},ln={fill:'none',stroke:c,strokeWidth:1.7,strokeLinejoin:'round',strokeLinecap:'round'};
   const g=<svg aria-hidden="true" width={s} height={s} viewBox="0 0 24 24" style={{flex:'none',display:'inline-block'}}>
     {k==='green'&&<path d="M4 20 C4 11 11 4.5 20 4 L18.4 13 H14.5 V16.1 C11.5 17.9 8.6 17.4 6.2 17.3 V20 Z" {...tint} fillOpacity=".55"/>}
-    {(k==='bronze'||k==='silver'||k==='gold')&&<path d={LG_SHIELD} {...tint}/>}
-    {k==='bronze'&&<path d="M8.5 11.5 L12 14.5 L15.5 11.5" {...ln}/>}
-    {k==='silver'&&<path d="M8.5 9.5 L12 12.5 L15.5 9.5 M8.5 13.5 L12 16.5 L15.5 13.5" {...ln}/>}
-    {k==='gold'&&<polygon points="12,7.4 13.2,10.3 16.4,10.5 13.9,12.5 14.8,15.6 12,13.9 9.2,15.6 10.1,12.5 7.6,10.5 10.8,10.3" fill={c} stroke={c} strokeWidth=".8" strokeLinejoin="round"/>}
-    {k==='platinum'&&<><defs><linearGradient id="lgPlatA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F5F7FA"/><stop offset="1" stopColor="#AEB7C3"/></linearGradient><linearGradient id="lgPlatB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#D3D9E1"/><stop offset="1" stopColor="#7F8B9A"/></linearGradient></defs><path d="M12 2.5 L20 7.25 V16.75 L12 21.5 L4 16.75 V7.25 Z" fill="url(#lgPlatA)" stroke="#7F8B9A" strokeWidth="1.7" strokeLinejoin="round"/><path d="M12 8 L15.5 10 V14 L12 16 L8.5 14 V10 Z" fill="url(#lgPlatB)" stroke="#6C7786" strokeWidth="1" strokeLinejoin="round"/></>}
-    {k==='diamond'&&<><path d="M7 4 H17 L21.5 9.5 L12 21 L2.5 9.5 Z" {...tint}/><path d="M2.5 9.5 H21.5 M9.5 4 L8 9.5 L12 21 M14.5 4 L16 9.5 L12 21" {...ln} strokeWidth="1.3"/></>}
+    {(k==='bronze'||k==='silver'||k==='gold')&&<path d={LG_SHIELD} {...tint} fillOpacity=".55"/>}
+    {k==='bronze'&&<path d="M8.5 11.5 L12 14.5 L15.5 11.5" {...ln} stroke="#7A4210"/>}
+    {k==='silver'&&<path d="M8.5 9.5 L12 12.5 L15.5 9.5 M8.5 13.5 L12 16.5 L15.5 13.5" {...ln} stroke="#4A5460"/>}
+    {k==='gold'&&<polygon points="12,7.4 13.2,10.3 16.4,10.5 13.9,12.5 14.8,15.6 12,13.9 9.2,15.6 10.1,12.5 7.6,10.5 10.8,10.3" fill="#7A5200" stroke="#7A5200" strokeWidth=".8" strokeLinejoin="round"/>}
+    {k==='platinum'&&<><defs><linearGradient id="lgPlatA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F3F5F8"/><stop offset="1" stopColor="#8F9BAA"/></linearGradient><clipPath id="lgPlatC"><path d="M12 2.5 L20 7.25 V16.75 L12 21.5 L4 16.75 V7.25 Z"/></clipPath></defs><path d="M12 2.5 L20 7.25 V16.75 L12 21.5 L4 16.75 V7.25 Z" fill="url(#lgPlatA)" stroke="#6F7B8A" strokeWidth="1.7" strokeLinejoin="round"/><g clipPath="url(#lgPlatC)"><path d="M2 14.5 L14.5 2 H18 L5.5 16.5 Z" fill="#fff" fillOpacity=".65"/><path d="M9 22 L22 9 V12 L12 22 Z" fill="#fff" fillOpacity=".35"/></g></>}
+    {k==='diamond'&&<><path d="M7 4 H17 L21.5 9.5 L12 21 L2.5 9.5 Z" {...tint} fillOpacity=".55"/><path d="M2.5 9.5 H21.5 M8.5 9.5 L12 15 L15.5 9.5" {...ln} stroke="#1B4BA6"/></>}
   </svg>;
   return tile?<span style={{display:'grid',placeItems:'center',flex:'none',width:Math.round(s*1.45),height:Math.round(s*1.45),borderRadius:Math.round(s*.42),background:`color-mix(in srgb,${c} 16%,var(--bg))`}}>{g}</span>:g}
 // Streak badge: same drawing style as the league badges (tinted fill, round line, solid centre). A flame in orange; grey when there is no streak.
