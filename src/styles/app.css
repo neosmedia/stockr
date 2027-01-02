@@ -379,6 +379,7 @@ button.kbd{cursor:pointer;transition:border-color .12s,background .12s}button.kb
 .btn.pri:hover,.btn.buy:hover,.btn.sell:hover{filter:brightness(1.08);opacity:1}
 /* Stocker Intelligence (SI): blue to violet to green hairline, used only where the agent lives */
 .btn.si{border:1px solid transparent;box-shadow:none;background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(120deg,var(--siA),var(--siB) 55%,var(--siC)) border-box}
+.dock .ib,.dock .ib.hide-sm{display:grid;place-items:center}.top .btn .ico{position:relative;top:-1px}
 .btn.si .ico{color:var(--siB)}.btn.si:hover{box-shadow:0 1px 3px rgba(0,0,0,.2);background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(120deg,var(--siA),var(--siB) 55%,var(--siC)) border-box}
 .composer:focus-within{border-color:transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(120deg,var(--siA),var(--siB) 55%,var(--siC)) border-box;box-shadow:0 10px 36px -12px rgba(110,80,255,.35)}
 /* sidebar */
