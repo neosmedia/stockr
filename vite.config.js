@@ -77,13 +77,21 @@ function seoPages(){
           {'@type':'WebPage',name:title,url:site+path,description:desc,isPartOf:{'@type':'WebSite',url:site+'/'}},crumbs(c.name,path)]};
         make({path,title,desc,ld,body:nav+'<h1>'+esc(c.name)+' ('+esc(c.sym)+')</h1><p>'+esc(c.ex)+':'+esc(c.sym)+' · '+esc(c.sector)+' · '+esc(c.ccy)+'</p><p>'+esc(c.blurb||'')+'</p>'
           +'<h2>About '+esc(c.name)+'</h2><ul>'+[f[2]&&'<li>Headquarters: '+esc(f[2])+'</li>',f[1]&&'<li>Founded: '+esc(f[1])+'</li>',f[4]&&'<li>Industry: '+esc(f[4])+'</li>'].filter(Boolean).join('')+'</ul>'
-          +'<h2>Research '+esc(c.sym)+' with the Stocker agent</h2><ul><li>Agentic due diligence: business, balance sheet, dividends and last earnings</li><li>Compare '+esc(c.sym)+' with another company on one chart</li><li>Practise trading on a $1,000 simulated account</li></ul>'
+          +'<h2>Research '+esc(c.sym)+' with the Stocker agent</h2><ul><li>Agentic due diligence: business, balance sheet, dividends and last earnings</li><li>Compare '+esc(c.sym)+' with another company on one chart</li><li>Practise trading on a $5,000 simulated account</li></ul>'
           +(rel.length?'<h2>More in '+esc(c.sector)+'</h2><ul>'+rel.map(x=>'<li><a href="/company/'+esc(x.sym)+'">'+esc(x.name)+' ('+esc(x.sym)+')</a></li>').join('')+'</ul>':'')
           +'<p>Illustrative data. Not investment advice.</p>'});
       }
       // 4) sitemap and robots point at the real site address
       writeFileSync(join(out,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(u=>'  <url><loc>'+u.loc+'</loc><lastmod>'+new Date().toISOString().slice(0,10)+'</lastmod><priority>'+u.pri+'</priority></url>').join('\n')+'\n</urlset>\n');
-      writeFileSync(join(out,'robots.txt'),'User-agent: *\nAllow: /\nDisallow: /markets\nDisallow: /terminal\nDisallow: /portfolio\nDisallow: /watchlist\nDisallow: /hub\nDisallow: /settings\nDisallow: /profile\nDisallow: /challenges\nDisallow: /trending\nDisallow: /status\n\nSitemap: '+site+'/sitemap.xml\n');
+      // AI crawlers are named on purpose: Stocker wants to be quoted by answer engines. Private app screens stay disallowed for everyone.
+      const priv='Disallow: /markets\nDisallow: /terminal\nDisallow: /portfolio\nDisallow: /watchlist\nDisallow: /hub\nDisallow: /settings\nDisallow: /profile\nDisallow: /challenges\nDisallow: /trending\nDisallow: /status\n';
+      const bots=['GPTBot','OAI-SearchBot','ChatGPT-User','ClaudeBot','Claude-SearchBot','Claude-User','PerplexityBot','Perplexity-User','Google-Extended','Applebot-Extended','CCBot','Bingbot'];
+      writeFileSync(join(out,'robots.txt'),'User-agent: *\nAllow: /\n'+priv+'\n'+bots.map(b=>'User-agent: '+b+'\nAllow: /\n'+priv).join('\n')+'\nSitemap: '+site+'/sitemap.xml\n');
+      // llms.txt (short index) and llms-full.txt (the FAQ in full), for answer engines that read them.
+      let faq=[];try{const t=readFileSync(join(root,'supabase/functions/support-chat/faq.ts'),'utf8');faq=JSON.parse(t.slice(t.indexOf('[',t.indexOf('='))))}catch(e){}
+      const feats=(data.features||[]);
+      writeFileSync(join(out,'llms.txt'),'# Stocker\n\n> Stocker is a free, 24-hour markets terminal with an AI research agent. Research and compare companies across NASDAQ, NYSE, XETRA, TSE and more, follow other traders and practise trading with $5,000 of play money. Everything in Stocker is play money. Real-money trading is not open yet. Prices are illustrative and not investment advice.\n\n## Product\n'+feats.map(f=>'- ['+f.name+']('+site+'/features/'+f.slug+'): '+f.desc).join('\n')+'\n\n## Company\n- [About]('+site+'/about): who makes Stocker\n- [Contact]('+site+'/contact): partnerships, press and support\n- [Terms]('+site+'/terms)\n- [Privacy]('+site+'/privacy)\n\n## Optional\n- [Full FAQ]('+site+'/llms-full.txt)\n- [Sitemap]('+site+'/sitemap.xml)\n');
+      writeFileSync(join(out,'llms-full.txt'),'# Stocker: questions and answers\n\nStocker ('+site+') is a free 24-hour markets terminal with an AI research agent and play-money trading. Nothing in Stocker is investment advice.\n\n'+faq.map(([q,a])=>'## '+q+'\n'+a).join('\n\n')+'\n\n'+feats.map(f=>'## '+f.h1+'\n'+f.lede+'\n'+f.faq.map(([q,a])=>'### '+q+'\n'+a).join('\n')).join('\n\n')+'\n');
     }
   };
 }

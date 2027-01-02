@@ -2,9 +2,9 @@
 // Run it from a Supabase cron job every minute (see SETUP-FLAGS.md). Only the scheduler may call it.
 // Secrets: CRON_SECRET. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided to functions automatically.
 // Each delivery is a POST with JSON and these headers:
-//   x-stockr-event: league.promoted
-//   x-stockr-delivery: <outbox id>
-//   x-stockr-signature: t=<unix seconds>,v1=<hex HMAC SHA-256 of "<t>.<raw body>" using the endpoint secret>
+//   x-stocker-event: league.promoted
+//   x-stocker-delivery: <outbox id>
+//   x-stocker-signature: t=<unix seconds>,v1=<hex HMAC SHA-256 of "<t>.<raw body>" using the endpoint secret>
 // Receivers should check the signature and reject timestamps older than 5 minutes.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
       const sig = await sign(row.secret, `${t}.${body}`)
       const r = await fetch(row.url, {
         method: 'POST', redirect: 'error', signal: AbortSignal.timeout(5000),
-        headers: { 'content-type': 'application/json', 'x-stockr-event': row.event, 'x-stockr-delivery': String(row.id), 'x-stockr-signature': `t=${t},v1=${sig}` },
+        headers: { 'content-type': 'application/json', 'x-stocker-event': row.event, 'x-stocker-delivery': String(row.id), 'x-stocker-signature': `t=${t},v1=${sig}` },
         body,
       })
       ok = r.ok

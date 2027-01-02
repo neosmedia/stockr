@@ -362,7 +362,7 @@ const sinceOf=(u,self)=>{if(self){if(u.since)return new Date(u.since);try{let v=
 const fmtSince=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
 const REF_DEMO=[['kelly_carry',2],['peter_pivot',5],['ali_arb',9]];   // sample rows for the prototype with no database
 function ReferralCard(){const S=useS();const {me,toast}=S;const [rows,setRows]=useState(null);
-  const code=me.ref||(AUTH.live?'':String(me.handle||'stockr').replace(/[^a-z0-9]/gi,'').toLowerCase().slice(0,6).padEnd(6,'x'));
+  const code=me.ref||(AUTH.live?'':String(me.handle||'stocker').replace(/[^a-z0-9]/gi,'').toLowerCase().slice(0,6).padEnd(6,'x'));
   const link=(typeof location!=='undefined'&&/^https?:/.test(location.origin)?location.host:SITE.domain)+'/r/'+code;
   useEffect(()=>{let on=true;if(AUTH.live){AUTH.myReferrals().then(r=>on&&setRows(r||[]));AUTH.profile().then(pr=>pr&&on&&S.setMe(m=>({...m,credits:pr.copy_credits||0})));AUTH.subscription().then(b=>on&&S.setPremium(b.active))}else setRows(REF_DEMO.map(([h,d])=>({handle:h,joined_ago:d})));return()=>{on=false}},[]);
   const copy=async()=>{toast(await copyText('https://'+link)?'Referral link copied':'Could not copy. Your link is https://'+link)};

@@ -1,0 +1,20 @@
+# Stocker
+
+> Stocker is a free, 24-hour markets terminal with an AI research agent. Research and compare companies across NASDAQ, NYSE, XETRA, TSE and more, follow other traders and practise trading with $5,000 of play money. Everything in Stocker is play money. Real-money trading is not open yet. Prices are illustrative and not investment advice.
+
+## Product
+- [AI stock research](https://stockr-term.vercel.app/features/ai-stock-research): Ask an AI agent to research any stock: business, balance sheet, dividends, market cap and last earnings, explained in plain language. Free on Stocker.
+- [24-hour trading terminal](https://stockr-term.vercel.app/features/trading-terminal): One terminal for NASDAQ, NYSE, XETRA, Tokyo, London, Euronext, Hong Kong and more. Company profiles, charts, leadership and news, any hour of the day.
+- [paper trading](https://stockr-term.vercel.app/features/paper-trading): Practice stock trading with $5,000 in play money and real market quotes. Place buy and sell orders, track your portfolio and learn before you risk a dollar.
+- [compare stocks](https://stockr-term.vercel.app/features/compare-stocks): Compare any two companies on a single chart. See returns, market cap, P/E and dividends side by side, across global markets.
+- [copy trading and leaderboard](https://stockr-term.vercel.app/features/copy-trading): Follow top traders, copy their trades and climb the Stocker leaderboard. Leagues, streaks and a weekly challenge, all on a free practice account.
+
+## Company
+- [About](https://stockr-term.vercel.app/about): who makes Stocker
+- [Contact](https://stockr-term.vercel.app/contact): partnerships, press and support
+- [Terms](https://stockr-term.vercel.app/terms)
+- [Privacy](https://stockr-term.vercel.app/privacy)
+
+## Optional
+- [Full FAQ](https://stockr-term.vercel.app/llms-full.txt)
+- [Sitemap](https://stockr-term.vercel.app/sitemap.xml)

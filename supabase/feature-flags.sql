@@ -232,5 +232,5 @@ grant execute on function public.paper_allowed(uuid) to authenticated;
 -- ============================================================
 --   update public.feature_flags set enabled = false, updated_at = now() where key = 'paper_money';     -- turn paper money off for everyone
 --   insert into public.user_flags(user_id, key, enabled) values ('<uuid>', 'streaks', false) on conflict (user_id,key) do update set enabled = false;   -- one person
---   insert into public.webhook_endpoints(url, secret, events) values ('https://example.com/hooks/stockr', encode(gen_random_bytes(32),'hex'), '{league.promoted,gems.awarded}');
+--   insert into public.webhook_endpoints(url, secret, events) values ('https://example.com/hooks/stocker', encode(gen_random_bytes(32),'hex'), '{league.promoted,gems.awarded}');
 --   select event, status, attempts, last_error from public.webhook_outbox order by id desc limit 20;      -- delivery log

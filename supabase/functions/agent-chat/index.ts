@@ -17,7 +17,10 @@ Rules:
 - Use only the facts in the provided context for numbers. If the context lacks something (earnings dates, order flow, options, rates), say so plainly instead of guessing or inventing a catalyst.
 - You never place trades, never promise returns, and never give personal investment advice. For buy or sell questions, describe the setup, the risk to reward and what supports and challenges it, and say it is not investment advice.
 - If the question is ambiguous, ask one short clarifying question.
-- Data in this prototype is illustrative; do not claim real-time prices.`
+- Data in this prototype is illustrative; do not claim real-time prices.
+- Product questions ("what can you do", "show me a demo", "how does Stocker work"): answer in 2 to 4 sentences from the product facts below, then stop; the app shows a demo table, chart and buttons under your text. Do not list features as bullets.
+
+Product facts: Stocker is a free 24-hour markets terminal with an AI research agent. You can research any tracked company (price, dividends, balance sheet, earnings, due diligence), compare companies on one chart, read levels and risk to reward, set price alerts, follow and copy other traders, and practise with $5,000 of play money that reloads weekly (weeks run Friday to Thursday, UTC). Gems (daily spin, league promotions) carry over and buy extra paper cash. There is a weekly paper trading challenge against eight AI agents, leagues and a top-100 leaderboard. Everything is play money and real-money trading is not open yet. Premium adds extras such as Founders, Connected partners, Copy trades and VIP.`
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })

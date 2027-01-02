@@ -45,14 +45,14 @@ Turning a feature off hides it and stops new awards. Stored counts (streak, clai
 1. Add an endpoint (service role or SQL editor):
 ```sql
 insert into public.webhook_endpoints(url, secret, events)
-values ('https://example.com/hooks/stockr', encode(gen_random_bytes(32),'hex'),
+values ('https://example.com/hooks/stocker', encode(gen_random_bytes(32),'hex'),
         '{league.promoted,league.demoted,gems.awarded,streak.milestone,reload.claimed,paper_money.changed}');   -- empty array = all events
 select id, secret from public.webhook_endpoints order by id desc limit 1;   -- give the secret to the receiver once
 ```
 2. Deploy the sender: `supabase functions deploy webhooks`, then `supabase secrets set CRON_SECRET=<long random string>`.
 3. Schedule it every minute (Supabase, Integrations, Cron) with an HTTP request to `https://<project>.supabase.co/functions/v1/webhooks` and the header `x-cron-secret: <same string>`.
 
-Each delivery is a JSON POST with `x-stockr-event`, `x-stockr-delivery` and `x-stockr-signature: t=<unix>,v1=<hex>`. The signature is an HMAC SHA-256 of `<t>.<raw body>` with the endpoint secret. Receivers should verify it and reject timestamps older than 5 minutes. Failed deliveries retry with backoff (5 minutes up to 6 hours) and are marked `failed` after 8 attempts. Delivery log:
+Each delivery is a JSON POST with `x-stocker-event`, `x-stocker-delivery` and `x-stocker-signature: t=<unix>,v1=<hex>`. The signature is an HMAC SHA-256 of `<t>.<raw body>` with the endpoint secret. Receivers should verify it and reject timestamps older than 5 minutes. Failed deliveries retry with backoff (5 minutes up to 6 hours) and are marked `failed` after 8 attempts. Delivery log:
 ```sql
 select event, status, attempts, last_error, created_at from public.webhook_outbox order by id desc limit 20;
 ```
