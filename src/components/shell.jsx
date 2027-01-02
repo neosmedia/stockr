@@ -1,5 +1,5 @@
 import React,{useState,useEffect,useRef} from 'react';
-import {CCY_LIST, CCY_NAME, COMP, DISP, INDICES, SYMS, UMAP, USERS, fmtIn, useMarkets} from '../data/data';
+import {CCY_LIST, CCY_NAME, COMP, DISP, INDICES, SYM, SYMS, UMAP, USERS, fmtIn, useMarkets} from '../data/data';
 import {SIM_START, copyText, dir, errMsg, fmt, mny, pct, price, rp, usd} from '../lib/helpers';
 import {Avatar, CoLogo, Icon, Loader, P, Wordmark} from './icons';
 import {SITE, useS} from '../lib/context';
@@ -426,6 +426,28 @@ function parseCmd(text,cur){const t=text.trim().toUpperCase().split(/\s+/).filte
   if(rest.length&&!syms.length)return null;                          // a code followed by something that is not a company
   return {code,a:syms[0]||cur||'MCD',b:syms[1]||null}}
 // Press and hold a company anywhere (touch) for quick actions. A buzz confirms it on phones that support it.
+// Price alerts: tell me when a price crosses a level. Stored on this device. Checked on every quote update, and fires once.
+function AlertModal({sym,close}){const S=useS();const c=COMP[sym];if(!c)return null;const cur=c.price;
+  const [dir,setDir]=useState('above');const [px,setPx]=useState(String(+(cur*1.05).toFixed(2)));const [err,setErr]=useState('');
+  const mine=S.alerts.filter(a=>a.sym===sym);const n=parseFloat(px);
+  const quick=[['+5%',1.05],['+10%',1.1],['−5%',.95],['−10%',.9]];
+  const add=()=>{if(!(n>0)){setErr('Enter a price above zero');return}if(dir==='above'&&n<=cur){setErr('Pick a price above the current '+SYM[c.ccy]+fmt(cur)+', or switch to Below');return}if(dir==='below'&&n>=cur){setErr('Pick a price below the current '+SYM[c.ccy]+fmt(cur)+', or switch to Above');return}if(S.alerts.filter(a=>!a.fired).length>=20){setErr('You can have up to 20 active alerts');return}setErr('');S.addAlert(sym,dir,n);S.toast('Alert set: '+sym+' '+dir+' '+SYM[c.ccy]+fmt(n))};
+  return <div className="col" style={{gap:14}} aria-label={'Price alert for '+sym}><div className="row" style={{gap:10}}><CoLogo c={c}/><div className="col sp" style={{gap:0}}><h2 className="sp" style={{fontSize:20}}>Alert for {sym}</h2><span className="muted" style={{fontSize:13}}>Now {SYM[c.ccy]}{fmt(cur)}</span></div><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div>
+    <div><span className="l" id="al-d">Notify me when the price goes</span><div className="seg" role="radiogroup" aria-labelledby="al-d" style={{marginTop:6}}>{['above','below'].map(d=><button key={d} role="radio" aria-checked={dir===d} className={dir===d?'on':''} onClick={()=>{setDir(d);setPx(String(+(cur*(d==='above'?1.05:.95)).toFixed(2)));setErr('')}}>{d==='above'?'Above':'Below'}</button>)}</div></div>
+    <div className="fld"><label className="l" htmlFor="al-p">Price ({c.ccy})</label><input id="al-p" className={'in num'+(err?' bad':'')} inputMode="decimal" value={px} onChange={e=>{setPx(e.target.value.replace(/[^0-9.]/g,''));setErr('')}} aria-invalid={!!err} aria-describedby="al-e"/><div className="row wrap" style={{gap:6,marginTop:8}}>{quick.map(([l,m])=><button key={l} type="button" className="chip" onClick={()=>{setDir(m>1?'above':'below');setPx(String(+(cur*m).toFixed(2)));setErr('')}}>{l}</button>)}</div>{err&&<div id="al-e"><Hint t={err}/></div>}</div>
+    <button className="btn go lg" onClick={add}><Icon n="bell" s={16}/>Set alert</button>
+    {mine.length>0&&<div className="col" style={{gap:0}}><span className="l">Your alerts for {sym}</span>{mine.map(a=><div key={a.id} className="row" style={{padding:'10px 0',borderTop:'1px solid var(--line)',gap:10}}><span className="sp">{a.dir==='above'?'Above':'Below'} <b className="num">{SYM[c.ccy]}{fmt(a.px)}</b>{a.fired&&<span className="muted" style={{fontSize:12}}> · triggered</span>}</span><button className="btn sm out" onClick={()=>S.removeAlert(a.id)} aria-label={'Remove alert '+a.dir+' '+a.px}>Remove</button></div>)}</div>}
+    <p className="muted" style={{fontSize:12,margin:0}}>Alerts appear in your bell and as a message while Stocker is open. Email and push arrive with the full launch.</p></div>}
+// Morning brief: a quick read of what moved on your watchlist. Built from the prices we hold, nothing is sent anywhere.
+function MorningBrief(){const S=useS();const {watch,go,askAgent,alerts}=S;
+  const KEY='stockr.brief.closed';const day=new Date().toLocaleDateString('en-CA');const [closed,setClosed]=useState(()=>{try{return localStorage.getItem(KEY)===day}catch(e){return false}});
+  const rows=watch.map(q=>COMP[q]).filter(c=>c&&!c.ipo&&c.chg!=null);if(closed||rows.length<1)return null;
+  const up=rows.filter(c=>c.chg>=0).length,dn=rows.length-up;const best=[...rows].sort((a,b)=>b.chg-a.chg)[0],worst=[...rows].sort((a,b)=>a.chg-b.chg)[0];const avg=rows.reduce((a,c)=>a+c.chg,0)/rows.length;
+  const hr=new Date().getHours();const hi=alerts.filter(a=>a.fired&&Date.now()-(a.firedAt||0)<864e5).length;
+  const close=()=>{try{localStorage.setItem(KEY,day)}catch(e){}setClosed(true)};
+  return <section className="card col brief" aria-label="Your brief" style={{gap:10,padding:16}}><div className="row" style={{gap:10}}><span className="tile sm green"><Icon n="spark" s={18}/></span><div className="col sp" style={{gap:0}}><b>{hr<12?'Your morning brief':hr<18?'Your afternoon brief':'Your evening brief'}</b><span className="muted" style={{fontSize:12}}>From your watchlist of {rows.length}</span></div><button className="ib sm" onClick={close} aria-label="Dismiss brief for today"><Icon n="x"/></button></div>
+    <p style={{margin:0,lineHeight:1.5}}>{up} up and {dn} down, {avg>=0?'averaging ':'averaging '}<b className={avg>=0?'pos':'neg'}>{pct(avg)}</b>. Best: <button className="ulink" onClick={()=>go('terminal',{sym:best.sym})}>{best.sym}</button> <span className="pos num">{pct(best.chg)}</span>. Lagging: <button className="ulink" onClick={()=>go('terminal',{sym:worst.sym})}>{worst.sym}</button> <span className={'num '+(worst.chg>=0?'pos':'neg')}>{pct(worst.chg)}</span>.{hi>0?' '+hi+' of your alerts triggered.':''}</p>
+    <div className="row wrap" style={{gap:8}}><button className="btn sm out" onClick={()=>askAgent('Why is @'+worst.sym+' '+(worst.chg>=0?'up':'down')+' today?')}>Why {worst.sym}?</button><button className="btn sm out" onClick={()=>askAgent('How is the market today?')}>Market wrap</button>{!alerts.some(a=>!a.fired)&&<button className="btn sm out" onClick={()=>S.setModal({t:'alert',sym:best.sym})}><Icon n="bell" s={14}/>Set a price alert</button>}</div></section>}
 function QuickActions({sym,close}){const S=useS();const c=COMP[sym];if(!c)return null;const w=S.watch.includes(sym),f=S.fav.includes(sym);
   const A=(ic,l,fn,cls)=><button className={'qa-i '+(cls||'')} onClick={()=>{close();fn()}}><Icon n={ic} s={18}/><span>{l}</span></button>;
   return <div className="col qa" style={{gap:4}} aria-label={'Quick actions for '+sym}><div className="row" style={{gap:12,padding:'0 4px 10px'}}><CoLogo c={c}/><div className="col sp" style={{gap:0}}><b>{c.sym}</b><span className="muted" style={{fontSize:12}}>{c.name}</span></div><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div>
@@ -433,6 +455,8 @@ function QuickActions({sym,close}){const S=useS();const c=COMP[sym];if(!c)return
     {!c.ipo&&A('check','Buy '+sym,()=>S.openTrade(sym,'buy'),'pos')}{!c.ipo&&A('min','Sell '+sym,()=>S.openTrade(sym,'sell'),'neg')}
     {A('star',w?'Remove from watchlist':'Add to watchlist',()=>S.toggleWatch(sym))}
     {A('heart',f?'Remove from favourites':'Add to favourites',()=>S.toggleFav(sym))}
+    {!c.ipo&&A('bell','Set price alert',()=>S.setModal({t:'alert',sym}))}
+    {!c.ipo&&c.chg!=null&&A('trend','Why '+(c.chg>=0?'up':'down')+' today?',()=>S.askAgent('Why is @'+sym+' '+(c.chg>=0?'up':'down')+' today?'))}
     {A('spark','Ask SI about '+sym,()=>S.askAgent('Give me a quick read on '+sym))}</div>}
 function useTouchGestures(S){const ref=useRef(S);ref.current=S;
   useEffect(()=>{let t=0,sx=0,sy=0,el=null;const clear=()=>{clearTimeout(t);t=0};
@@ -463,6 +487,7 @@ function Modals(){const S=useS();const m=S.modal;
   if(m.t==='gemshop'){body=<GemShopModal close={close}/>}
   if(m.t==='currency'){body=<CurrencyModal close={close}/>}
   if(m.t==='qa'){body=<QuickActions sym={m.sym} close={close}/>}
+  if(m.t==='alert'){body=<AlertModal sym={m.sym} close={close}/>}
   if(m.t==='copy'){const u=UMAP[m.handle];body=<><div className="row" style={{marginBottom:16}}><h2 className="sp">Copy @{u.handle}</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div><div className="row" style={{marginBottom:16}}><Avatar u={u} s={48}/><div className="sp"><b>{u.name}</b><div className="muted">{rp(u.ret)} practice return · risk {u.risk}/10</div></div></div><label className="l" htmlFor="amt">Amount to allocate (USD)</label><input id="amt" className="in num" value={amt} onChange={e=>setAmt(Math.max(0,parseInt(e.target.value)||0))}/><div className="row wrap" style={{margin:'12px 0 20px'}}>{[500,1000,2500,5000].map(a=><button key={a} className={'chip'+(amt===a?' on':'')} onClick={()=>setAmt(a)}>{usd(a)}</button>)}</div><p className="muted" style={{fontSize:12,marginBottom:16}}>New trades by @{u.handle} are mirrored in proportion. You can stop copying at any time. Past returns do not predict future results.</p><button className="btn pri lg block" disabled={!amt||amt>S.cash} onClick={()=>{S.confirmCopy(u.handle,amt);close()}}>Start copying</button>{amt>S.cash&&<p className="neg" style={{marginTop:8,fontSize:12}}>Amount is above your buying power of {usd(S.cash)}.</p>}</>}
   if(m.t==='search'){const l=q.toLowerCase();const cs=SYMS.filter(s=>!l||s.toLowerCase().includes(l)||COMP[s].name.toLowerCase().includes(l)).slice(0,6);const us=l?USERS.filter(u=>u.handle.includes(l)||u.sid.toLowerCase().includes(l)).slice(0,3):USERS.slice(0,2);
     const cmdOn=PREFS.cmdbar!==false;const cmd=cmdOn?parseCmd(q,S.route.sym):null;
@@ -475,4 +500,4 @@ function Modals(){const S=useS();const m=S.modal;
   const tm=e=>{const d=drag.current;if(!d)return;d.dy=e.touches[0].clientY-d.y;if(d.dy>0){d.mo.style.transform='translateY('+Math.min(d.dy,220)+'px)';d.mo.style.transition='none'}else d.mo.style.transform=''};
   const te=()=>{const d=drag.current;drag.current=null;if(!d)return;d.mo.style.transition='transform .18s ease';if(d.dy>110)close();else d.mo.style.transform=''};
   return <div className="scrim" onMouseDown={e=>{if(e.target===e.currentTarget)close()}}><div className={'modal'+(wide?' wide':'')+(m.t==='qa'?' sheet':'')} role="dialog" aria-modal="true" style={m.t==='premium'?{maxWidth:720}:{}} onTouchStart={ts} onTouchMove={tm} onTouchEnd={te} onTouchCancel={te}>{body}</div></div>}
-export {CMDS, FeedbackForm, JUMPS, KeyCap, Modals, PREFS, ProfileMenu, QuickActions, SDESC, SET, SGROUPS, ScreensMenu, Settings, Sidebar, Tape, TopBar, WS0, Workspaces, applyPref, parseCmd, up, useTouchGestures};
+export {AlertModal, CMDS, FeedbackForm, JUMPS, KeyCap, Modals, MorningBrief, PREFS, ProfileMenu, QuickActions, SDESC, SET, SGROUPS, ScreensMenu, Settings, Sidebar, Tape, TopBar, WS0, Workspaces, applyPref, parseCmd, up, useTouchGestures};

@@ -6,7 +6,7 @@ import {SITE, useS} from '../lib/context';
 import {ChartCard} from './ui';
 import {CHALLENGE, challengeWeek, fmtLeft, seasonAt} from './challengecore';
 import {leagueFor} from './league';
-import {up} from './shell';
+import {MorningBrief, up} from './shell';
 import {REMOTE, ensureCompany, searchSecurities} from '../lib/quotes';
 // Home chat, the agent workflows (research, due diligence, compare, forecast) and the ticket, profile and company pages that the chat can open.
 function Chip({tok,flat}){const {go,openProfile}=useS();const u=UMAP[tok];const c=COMP[tok.toUpperCase()];
@@ -95,6 +95,7 @@ function Chat({full,ctxSym}){const S=useS();const {msgs,send}=S;const end=useRef
     <div className="col" style={{alignItems:'center',gap:10}}><h1>{S.guest?'Welcome, guest':'Ready when you are'}</h1><p className="muted">Ask about any company on NASDAQ, NYSE, XETRA, TSE and more, any hour of the day.</p></div>
     <div style={{width:'100%',maxWidth:760}}><Composer onSend={send} autoFocus placeholder="Ask anything about the markets" live={live}/>
       <div className="row wrap" style={{marginTop:14,justifyContent:'center'}}>{WORKFLOWS.map(w=><button key={w.id} className="chip line" onClick={()=>send(w.p)}><Icon n={w.i} s={14}/>{w.l}</button>)}</div></div>
+    {!S.guest&&<div style={{width:'100%',maxWidth:760,textAlign:'left'}}><MorningBrief/></div>}
     <div className="sugg">{SUGG.map((s,i)=><button key={i} onClick={()=>send(s)}><span className="sp"><Inline text={s} flat/></span><Icon n="right" s={16}/></button>)}</div></div></div>;
   return <div className={'chat'+(full?' full':'')}>
     {full&&<div className="viewbar"><ViewSwitch/></div>}<div className="msgs">{empty&&<div className="col" style={{alignItems:'center',textAlign:'center',padding:'40px 8px',gap:12}}><span className="logo"><Icon n="spark" s={16}/></span><b>Ask about {ctxSym||'any company'}</b><p className="muted">Try a workflow or mention companies with @.</p>

@@ -175,8 +175,8 @@ function DailyWheel({close}){const S=useS();const now=useNow(1000);
     run.current=requestAnimationFrame(frame)};
   const R=WH_R,pt=(a,r)=>[+(r*Math.sin(a*Math.PI/180)).toFixed(2),+(-r*Math.cos(a*Math.PI/180)).toFixed(2)];
   const segs=Array.from({length:10},(_,i)=>{const [x0,y0]=pt(i*36,R),[x1,y1]=pt((i+1)*36,R);const a=i%2===0;const col=a?WHEEL_A:WHEEL_C[(i-1)/2];return <g key={i}><path d={`M0 0L${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}Z`} fill={col} stroke="rgba(0,0,0,.35)" strokeWidth="1.5"/>
-    <g transform={`rotate(${i*36+18})`} fill={a?'#fff':wheelInk(col)}><text y="-104" textAnchor="middle" dominantBaseline="central" fontSize="30" fontWeight="700" style={{fontFamily:'inherit',fontVariantNumeric:'tabular-nums'}}>{i+1}</text>
-    <g transform="translate(-11 -88) scale(.92)">{GEM_IMG?<image href={GEM_IMG} width="24" height="24"/>:<GemArt fixed/>}</g></g></g>});
+    <g transform={`rotate(${i*36+18})`} fill={a?'#fff':wheelInk(col)}><text y="-117" textAnchor="middle" dominantBaseline="central" fontSize="38" fontWeight="700" style={{fontFamily:'inherit',fontVariantNumeric:'tabular-nums'}}>{i+1}</text>
+    <g transform="translate(-12 -84) scale(1)">{GEM_IMG?<image href={GEM_IMG} width="24" height="24"/>:<GemArt fixed/>}</g></g></g>});
   const pegs=Array.from({length:10},(_,i)=>{const [x,y]=pt(i*36,R+9);return <g key={i}><circle cx={x+1} cy={y+1.5} r="4.6" fill="rgba(0,0,0,.45)"/><circle cx={x} cy={y} r="4.3" fill="url(#whPeg)" stroke="rgba(0,0,0,.5)" strokeWidth=".8"/></g>});
   const left=S.lastClaim+864e5-now;const cd=(ms=>{const t=Math.max(0,Math.ceil(ms/1000));const z=n=>String(n).padStart(2,'0');return z(Math.floor(t/3600))+':'+z(Math.floor(t%3600/60))+':'+z(t%60)})(left);
   const busy=phase==='busy'||phase==='spinning';

@@ -13,6 +13,7 @@ import {GEMS_PER_LEVEL, useChallengeJoined} from '../components/challengecore';
 import {ChallengeBanner, GemShop, GemsCard, ReloadCard} from '../lib/lazy';
 import {LeagueBadge, StreakFlame, applyTrades, leagueFor, streakBonus, streakFor} from '../components/league';
 import {Endorse, FeedTab, NetworkTab} from '../components/network';
+import {MorningBrief} from '../components/shell';
 import {AUTH, SB} from '../lib/auth';
 // Pages: Home dashboard, Markets, Terminal, Watchlist, Portfolio, Company, Profile, Settings and the market clock.
 function MarketClock(){const {t,rows}=useMarkets();const now=new Date(t);const h=now.getUTCHours()+now.getUTCMinutes()/60;
@@ -65,6 +66,7 @@ function HomePanel(){const {go,watch,me,toast,guest}=useS();const hr=new Date().
     <div className="grid g4">{INDICES.slice(0,4).map(i=><div key={i.n} className={'card idx '+(i.c>=0?'up':'dn')} style={{padding:14}}><div className="muted" style={{fontSize:12,fontWeight:600}}>{i.n}</div><div className="num" style={{fontWeight:600,fontSize:16}}>{fmt(i.v)}</div><div className="row"><span className={'num '+dir(i.c)} style={{fontSize:12}}>{pct(i.c)}</span><span className="sp"/><Spark data={i.d} w={56} h={22}/></div></div>)}</div>
     <NudgeSlot/>
     <FirstSteps/>
+    <MorningBrief/>
     <MarketClock/>
     <div className="split2"><Sec title="Your watchlist" right={<button className="btn sm out" onClick={()=>go('watchlist')}>See all</button>}><div className="card scroll" style={{padding:0}}><MiniTable syms={watch.slice(0,6)}/></div></Sec>
       <Sec title="Trending on Stocker" right={<button className="btn sm out" onClick={()=>go('trending')}>See all</button>}><div className="card col" style={{padding:'8px 16px',gap:0}}>{trend.map((s,i)=>{const c=COMP[s];return <button key={s} className="row" style={{padding:'12px 0',borderBottom:i<4?'1px solid var(--line)':0,textAlign:'left'}} onClick={()=>go('terminal',{sym:s})}><span className="muted mono" style={{width:18}}>{i+1}</span><CoLogo c={c} cls="sm"/><b className="sp">{c.sym}</b><Icon n="flame" s={14}/><span className="muted" style={{fontSize:12}}>{(4200-i*610).toLocaleString()}</span><span className={'num '+dir(c.chg)} style={{width:64,textAlign:'right'}}>{pct(c.chg)}</span></button>})}</div></Sec></div>
@@ -183,6 +185,8 @@ function Terminal(){const S=useS();const {route,go,watch,toggleWatch,fav,toggleF
   const {book,tape}=useBook(c);const [fill,setFill]=useState(null);const pick=(px,sd)=>{setSide(sd);setFill({px,n:Date.now()})};
   return <div className="in-page"><div className="row wrap" style={{gap:16}}><CoLogo c={c} cls="lg"/><div className="col" style={{gap:2}}><div className="row"><h1>{c.name}</h1>{c.ipo&&<span className="tag inv">IPO</span>}{c.etf&&<span className="tag">ETF</span>}{c.cmd&&<span className="tag">Commodity</span>}</div><div className="muted">{c.cmd?c.basis+' · priced per '+c.unitName+' · '+c.ccy:c.ex+':'+c.sym+' · '+c.sector+' · '+c.ccy}</div></div><span className="sp"/>
       <WatchStar sym={sym} s={20} boxed/>
+      {!c.ipo&&<button className="btn out" onClick={()=>S.setModal({t:'alert',sym})}><Icon n="bell" s={16}/>{S.alerts.some(a=>a.sym===sym&&!a.fired)?'Alerts ('+S.alerts.filter(a=>a.sym===sym&&!a.fired).length+')':'Set alert'}</button>}
+      {!c.ipo&&c.chg!=null&&<button className="btn out" onClick={()=>askAgent('Why is @'+sym+' '+(c.chg>=0?'up':'down')+' today?')}><Icon n="trend" s={16}/>Why {c.chg>=0?'up':'down'}?</button>}
       <button className="btn out" onClick={()=>askAgent('Run due diligence on @'+sym)}><Icon n="spark" s={16}/>Ask agent</button></div>
     <p className="tnote muted"><span><b>{c.cmd?'Sample prices.':c.dyn?c.asof+'.':'Data as of '+c.asof+'.'}</b> {c.note} {c.cmd?'Price and chart history are illustrative until a metals feed is connected. Gold and silver are spot prices per troy ounce. Copper follows the nearest COMEX futures contract, per pound, because copper has no public live spot market. Paper trading only.':c.etf?'Chart history is illustrative. Funds do not report earnings or have management teams.':c.dyn?'Price, market cap and ratios come from the data provider. Chart history is illustrative. Financial statements, earnings and leadership are not loaded for this company yet.':<>Chart history, financial statements and earnings are illustrative{c.tg.real?'':', as are analyst targets'}.</>}{c.recent&&<> Listed since {c.recent.date}; chart shows trading since then.</>}</span></p>
     <div className="split"><div className="col" style={{gap:24,minWidth:0}}>
