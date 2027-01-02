@@ -26,6 +26,9 @@ create index if not exists securities_name_trgm_idx on public.securities using g
 alter table public.securities enable row level security;
 drop policy if exists "securities are readable" on public.securities;
 create policy "securities are readable" on public.securities for select to anon, authenticated using (true);
+-- Newer Supabase projects do not grant API roles on new tables. Grant them explicitly.
+grant select on public.securities to anon, authenticated;
+grant select, insert, update, delete on public.securities to service_role;
 
 -- Ranked search: exact ticker, then ticker prefix, then name match, larger companies first.
 drop function if exists public.search_securities(text,int);
@@ -51,3 +54,4 @@ create table if not exists public.company_cache (
   fetched_at timestamptz not null default now()
 );
 alter table public.company_cache enable row level security;
+grant select, insert, update, delete on public.company_cache to service_role;

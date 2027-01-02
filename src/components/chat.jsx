@@ -1,7 +1,7 @@
 import React,{useState,useEffect,useLayoutEffect,useRef,useMemo} from 'react';
 import {COMP, FACTS, FILES, INDICES, NEWS, REPORTS, SYM, SYMS, TOP100, UMAP, USERS} from '../data/data';
 import {LEAGUES, REF_GEMS, cap, dv, findSyms, fmt, leagueOf, pct, pe1, price, ret1y, rp, usd, winningTrades} from '../lib/helpers';
-import {Ago, Avatar, CoLogo, Icon, Loader} from './icons';
+import {Avatar, CoLogo, Icon, Loader} from './icons';
 import {SITE, useS} from '../lib/context';
 import {ChartCard} from './ui';
 import {CHALLENGE, challengeWeek, fmtLeft, seasonAt} from './challengecore';
@@ -192,7 +192,7 @@ function Chat({full,ctxSym}){const S=useS();const {msgs,send}=S;const end=useRef
       <div className="sugg" style={{textAlign:'left'}}>{(ctxSym?['Run due diligence on @'+ctxSym,'Summarize last earnings for @'+ctxSym,'Show dividends for @'+ctxSym]:SUGG).map((s,i)=><button key={i} onClick={()=>send(s)}><span className="sp">{s.replace(/@/g,'')}</span><Icon n="right" s={16}/></button>)}</div></div>}
       {msgs.map(m=>m.role==='u'?<div key={m.id} className="msg u"><div className="bub"><Inline text={m.text}/></div><div className="umeta"><span>You{m.at?' \u00b7 '+new Date(m.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}</span><button className="ib sm" aria-label="Copy message" title="Copy" onClick={()=>{try{navigator.clipboard.writeText(m.text).catch(()=>{})}catch(e){}S.toast('Copied')}}><Icon n="copy" s={13}/></button><button className="ib sm" aria-label="Send again" title="Send again" onClick={()=>send(m.text)}><Icon n="refresh" s={13}/></button></div></div>:<AiMsg key={m.id} m={m} onFollow={send}/>)}<div ref={end}/></div>
     {far&&!empty&&<button className="tobot" aria-label="Scroll to latest" onClick={()=>{const b=end.current&&end.current.parentElement;if(b)b.scrollTo({top:b.scrollHeight,behavior:'smooth'})}}><Icon n="arrowdown" s={18}/></button>}
-    <div className="cmp"><Composer onSend={send} onStop={S.stopLast} ctxSym={ctxSym} live={live}/><div className="muted cmpnote" style={{fontSize:11,textAlign:'center',marginTop:8}}>Quotes as of <Ago/>. Charts and financials are illustrative. Stocker Agent can make mistakes. Not investment advice.</div></div></div>}
+    <div className="cmp"><Composer onSend={send} onStop={S.stopLast} ctxSym={ctxSym} live={live}/></div></div>}
 
 /* ---- agent planning (scripted responses) ---- */
 function plan(text){const t=text.toLowerCase();let syms=findSyms(text);const has=(...k)=>k.some(x=>t.includes(x));
