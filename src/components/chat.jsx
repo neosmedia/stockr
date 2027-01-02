@@ -1,5 +1,5 @@
-import React,{useState,useEffect,useRef,useMemo} from 'react';
-import {COMP, FACTS, FILES, HANDLES, INDICES, NEWS, REPORTS, SYM, SYMS, TOP100, UMAP, USERS} from '../data/data';
+import React,{useState,useEffect,useLayoutEffect,useRef,useMemo} from 'react';
+import {COMP, FACTS, FILES, INDICES, NEWS, REPORTS, SYM, SYMS, TOP100, UMAP, USERS} from '../data/data';
 import {LEAGUES, REF_GEMS, cap, dv, findSyms, fmt, leagueOf, pct, pe1, price, ret1y, rp, usd, winningTrades} from '../lib/helpers';
 import {Ago, Avatar, CoLogo, Icon, Loader} from './icons';
 import {SITE, useS} from '../lib/context';
@@ -15,8 +15,8 @@ function Chip({tok,flat}){const {go,openProfile}=useS();const u=UMAP[tok];const 
   if(u)return flat?<span className="mchip"><Avatar u={u} s={16}/>{u.handle}</span>:<button className="mchip" onClick={()=>openProfile(u.handle)}><Avatar u={u} s={16}/>{u.handle}</button>;
   if(FILES.includes(tok)||REPORTS.includes(tok))return <span className="mchip" style={{paddingLeft:6}}><Icon n="file" s={13}/>{tok}</span>;
   return <span>@{tok}</span>}
-function Inline({text,flat}){const parts=text.split(/(@[\w\-]+(?:\.[A-Za-z0-9]+)?)/g);return <>{parts.map((p,i)=>p[0]==='@'&&p.length>1?<Chip key={i} tok={p.slice(1)} flat={flat}/>:<React.Fragment key={i}>{p}</React.Fragment>)}</>}
-function Cell({v}){const s=String(v);const cl=/^\+\d/.test(s)?'pos':/^[−-]\d/.test(s)?'neg':'';return <td className={'num '+cl} style={{textAlign:'right'}}><Inline text={s}/></td>}
+function Inline({text,flat}){const parts=text.split(/(@[\w\-]+(?:\.[A-Za-z0-9]+)?|\[\d\])/g);return <>{parts.map((p,i)=>p[0]==='@'&&p.length>1?<Chip key={i} tok={p.slice(1)} flat={flat}/>:/^\[\d\]$/.test(p)?<sup key={i} className="cite">{p.slice(1,2)}</sup>:<React.Fragment key={i}>{p}</React.Fragment>)}</>}
+function Cell({v}){if(v&&typeof v==='object')return <td style={{textAlign:'right'}}><Pill t={v.pill} x={v.x}/></td>;const s=String(v);const cl=/^\+\d/.test(s)?'pos':/^[−-]\d/.test(s)?'neg':'';return <td className={'num '+cl} style={{textAlign:'right'}}><Inline text={s}/></td>}
 function Progress({b}){const [p,setP]=useState(0);useEffect(()=>{const t=setInterval(()=>setP(x=>{if(x>=100){clearInterval(t);return 100}return x+10}),180);return()=>clearInterval(t)},[]);
   return <div className="card flat" style={{padding:16}}><div className="row" style={{marginBottom:10}}><b>{b.label}</b><span className="sp"/><span className="mono muted">{p}%</span></div><div className="bar"><i style={{width:p+'%'}}/></div>
     <div className="col" style={{gap:6,marginTop:12,fontSize:13}}>{b.steps.map((s,i)=>{const done=p>=(i+1)*(100/b.steps.length);return <div key={i} className="row" style={{color:done?'var(--fg)':'var(--fg3)'}}>{done?<Icon n="check" s={14}/>:<span className="dot off" style={{margin:'0 3px'}}/>}{s}</div>})}</div></div>}
@@ -24,39 +24,126 @@ function Progress({b}){const [p,setP]=useState(0);useEffect(()=>{const t=setInte
 function Typed({text,on}){const words=useMemo(()=>text.split(/(\s+)/),[text]);const [n,setN]=useState(on?0:words.length);const ref=useRef(null);
   useEffect(()=>{if(!on||n>=words.length)return;const t=setTimeout(()=>{setN(x=>Math.min(words.length,x+2));ref.current&&ref.current.scrollIntoView({block:'nearest'})},22+Math.random()*30);return()=>clearTimeout(t)},[n,on,words.length]);
   return <span ref={ref}><Inline text={words.slice(0,n).join('')}/>{on&&n<words.length&&<span className="caret" aria-hidden="true"/>}</span>}
+const PILL={ok:'pos',warn:'warn',err:'neg',info:'info'};
+function Pill({t,x}){return <span className={'tag '+(PILL[t]||'')}>{x}</span>}
+const cellText=v=>v&&typeof v==='object'?v.x:String(v);
+const blockText=b=>b.t==='p'?b.x:b.t==='list'?b.items.join(' '):(b.t==='steps'||b.t==='timeline')?b.items.map(i=>i.h+'. '+(i.x||'')).join(' '):b.t==='table'?b.cols.join(' | ')+'\n'+b.rows.map(r=>r.map(cellText).join(' | ')).join('\n'):'';
+function Reason({b}){const [o,setO]=useState(!!b.open);return <div className="rsn"><button onClick={()=>setO(!o)} aria-expanded={o}><Icon n="spark" s={15}/><b>{b.h||'Reasoning'}</b><span className="sp"/><Icon n={o?'up':'down'} s={14}/></button>{o&&<p className="muted">{b.x}</p>}</div>}
+function Steps({b}){return <ol className="stp">{b.items.map((it,i)=><li key={i}><span className="n">{i+1}</span><div><b>{it.h}</b><p className="muted">{it.x}</p></div></li>)}</ol>}
+function Timeline({b}){return <ol className="stp tl">{b.items.map((it,i)=><li key={i}><span className="n o"/><div><b>{it.h}</b>{it.m&&<i className="muted">{it.m}</i>}<p className="muted">{it.x}</p></div></li>)}</ol>}
+function Approval({b}){const S=useS();const [r,setR]=useState(null);const tone=b.tone||'warn';
+  return <div className={'apv '+tone}><div className="apv-h"><Icon n="warn" s={18}/><b>{b.h}</b></div><p>{b.x}</p>{b.note&&<small className="muted">{b.note}</small>}
+    {r?<div className="row" style={{gap:8}}><Pill t={r==='yes'?'ok':'err'} x={r==='yes'?'Approved':'Denied'}/></div>:<div className="row" style={{gap:8}}><button className="btn out sp" onClick={()=>{setR('no');S.toast('Denied')}}>{b.no||'Deny'}</button><button className={'btn sp '+(tone==='err'?'pri':'go')} onClick={()=>{setR('yes');S.toast((b.yes||'Approve')+'d')}}>{b.yes||'Approve'}</button></div>}</div>}
+function Choice({b}){const S=useS();const [v,setV]=useState(b.multi?[]:null);const [done,setDone]=useState(false);
+  const toggle=o=>setV(b.multi?(v.includes(o)?v.filter(x=>x!==o):[...v,o]):o);const has=o=>b.multi?v.includes(o):v===o;const ok=b.multi?v.length>0:v!=null;
+  return <div className="card flat col" style={{gap:10,padding:16}}><b>{b.q}</b>{b.hint&&<span className="muted" style={{fontSize:13}}>{b.hint}</span>}
+    <div role={b.multi?'group':'radiogroup'} aria-label={b.q} className="col" style={{gap:4}}>{b.opts.map(o=><button key={o} role={b.multi?'checkbox':'radio'} aria-checked={has(o)} disabled={done} className={'opt'+(b.multi?' cb':'')+(has(o)?' on':'')} onClick={()=>toggle(o)}><span className="ctl">{has(o)&&<Icon n="check" s={12} sw={3}/>}</span>{o}</button>)}</div>
+    <div className="row"><button className="btn sm pri" disabled={!ok||done} onClick={()=>{setDone(true);S.send((b.send||'I choose')+' '+(b.multi?v.join(', '):v))}}>{done?'Sent':'Continue'}</button></div></div>}
+function Refine({b}){const S=useS();const [k,setK]=useState(b.styles[0]);return <div className="card flat col" style={{gap:10,padding:16}}><b>{b.h||'Change how this response is presented'}</b>
+  <div className="seg" role="radiogroup" aria-label="Refinement style">{b.styles.map(x=><button key={x} role="radio" aria-checked={k===x} className={k===x?'on':''} onClick={()=>setK(x)}>{x}</button>)}</div>
+  <button className="btn out" onClick={()=>S.send('Make that '+k.toLowerCase())}>Apply refinement<Icon n="right" s={16}/></button></div>}
+const FKIND={pdf:['file','red'],csv:['file','green'],md:['file','']};
+function Changes({b}){return <div className="card flat" style={{padding:0}}><div className="row" style={{padding:'12px 16px',borderBottom:'1px solid var(--line)'}}><b className="sp" style={{fontSize:13}}>{b.items.length} files changed</b><span className="muted" style={{fontSize:13}}>Review</span></div>
+  {b.items.map((f,i)=><div key={i} className="row" style={{padding:'9px 16px',gap:10,fontSize:14}}><Icon n="file" s={15}/><span className="sp">{f.name}</span><span className="mono" style={{color:'var(--pos)',fontSize:13}}>+{f.add}</span></div>)}</div>}
+function Artifacts({b}){const S=useS();const [o,setO]=useState(false);return <div className="card flat" style={{padding:0}}>{b.items.map((f,i)=><div key={i} className="row" style={{padding:'12px 16px',gap:12,borderBottom:i<b.items.length-1||b.more?'1px solid var(--line)':0}}><span className="tile sm blue"><Icon n={f.icon||'file'} s={16}/></span><div className="sp"><b style={{fontSize:14}}>{f.name}</b><div className="muted" style={{fontSize:12}}>{f.meta}</div></div>{f.status?<Pill t="ok" x={f.status}/>:<button className="ib sm" aria-label="More" onClick={()=>S.toast('Options for '+f.name)}><Icon n="more" s={16}/></button>}</div>)}
+  {b.more&&<div style={{padding:12}}><button className="btn out sm" style={{width:'100%'}} onClick={()=>setO(!o)} aria-expanded={o}>View artifact details<Icon n={o?'up':'down'} s={14}/></button>{o&&<p className="muted" style={{fontSize:13,marginTop:10}}>{b.more}</p>}</div>}</div>}
+function Cites({b}){return <div className="card flat" style={{padding:0}}>{b.items.map((c,i)=><div key={i} className="row" style={{padding:'12px 16px',gap:12,borderBottom:i<b.items.length-1?'1px solid var(--line)':0}}><span className="cn">{i+1}</span><div className="sp"><b style={{fontSize:14}}>{c.h}</b><div className="muted" style={{fontSize:12}}>{c.m}</div></div><Icon n="ext" s={15}/></div>)}</div>}
+function Browser({b}){return <div className="card flat" style={{padding:12,background:'var(--bg2)'}}><div className="row" style={{gap:8,background:'var(--bg)',border:'1px solid var(--line)',borderRadius:12,padding:'8px 12px'}}><Icon n="lock" s={14}/><span className="mono sp" style={{fontSize:13,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{b.url}</span></div><div style={{background:'var(--bg)',borderRadius:12,padding:16,marginTop:10}}><b style={{fontSize:18}}>{b.title}</b><p className="muted" style={{marginTop:6,lineHeight:1.5}}>{b.x}</p></div></div>}
+function Preview({b}){const [big,setBig]=useState(false);return <div className="card flat" style={{padding:12,background:'var(--bg2)'}}><div style={{background:'var(--bg)',borderRadius:12,overflow:'hidden',maxHeight:big?'none':280}}><ChartCard syms={b.syms} compact/></div><div className="row" style={{marginTop:10,gap:8}}><Icon n="file" s={15}/><span className="sp" style={{fontSize:13}}>{b.name}</span><button className="ib sm" aria-label={big?'Collapse':'Expand'} onClick={()=>setBig(!big)}><Icon n={big?'up':'down'} s={15}/></button></div></div>}
+function Usage({b}){const S=useS();const left=S.me&&S.me.credits!=null?S.me.credits:b.left;return <div className="card flat col" style={{gap:8,padding:14}}><div className="row"><Icon n="gem" s={16}/><b className="sp" style={{fontSize:14}}>{left} {left===1?'run':'runs'} left</b><span className="mono muted">{left}/{b.total}</span></div><div className="bar"><i style={{width:(100*left/b.total)+'%'}}/></div><span className="muted" style={{fontSize:12}}>{b.note}</span></div>}
+function Calc({b}){const [cur,setCur]=useState(b.start||'0');const [acc,setAcc]=useState(null);const [op,setOp]=useState(null);const [fresh,setFresh]=useState(false);const [hist,setHist]=useState('');
+  const num=x=>setCur(c=>fresh||c==='0'?(fresh&&false?c:String(x)):(c.length<14?c+x:c));
+  const dig=x=>{if(fresh){setCur(String(x));setFresh(false)}else setCur(c=>c==='0'?String(x):(c.length<14?c+x:c))};
+  const comp=(a,o,b2)=>o==='+'?a+b2:o==='\u2212'?a-b2:o==='\u00d7'?a*b2:o==='\u00f7'?(b2===0?NaN:a/b2):b2;
+  const fmt=n=>!isFinite(n)?'Error':String(+n.toPrecision(12));
+  const pick=o=>{const c=parseFloat(cur);if(op&&!fresh){const r=comp(acc,op,c);setAcc(r);setCur(fmt(r));setHist(fmt(r)+' '+o)}else{setAcc(c);setHist(fmt(c)+' '+o)}setOp(o);setFresh(true)};
+  const eq=()=>{if(!op)return;const c=parseFloat(cur);const r=comp(acc,op,c);setHist(fmt(acc)+' '+op+' '+fmt(c));setCur(fmt(r));setOp(null);setAcc(null);setFresh(true)};
+  const clr=()=>{setCur('0');setAcc(null);setOp(null);setHist('');setFresh(false)};
+  const back=()=>{if(fresh)return;setCur(c=>c.length>1?c.slice(0,-1):'0')};
+  const pct=()=>setCur(c=>fmt(parseFloat(c)/100));
+  const dot=()=>{if(fresh){setCur('0.');setFresh(false)}else setCur(c=>c.includes('.')?c:c+'.')};
+  const K=(l,f,cls,span)=><button key={l} className={'ck '+(cls||'')} style={span?{gridColumn:'span '+span}:null} onClick={f} aria-label={l==='\u232b'?'Backspace':l}>{l}</button>;
+  return <div className="calc card flat" role="group" aria-label="Calculator"><div className="cd"><div className="mono muted" style={{fontSize:13,minHeight:18}}>{hist}</div><output className="mono" aria-live="polite">{cur}</output></div>
+    <div className="cg">{K('C',clr,'f')}{K('\u232b',back,'f')}{K('%',pct,'f')}{K('\u00f7',()=>pick('\u00f7'),'o')}
+      {[7,8,9].map(n=>K(n,()=>dig(n)))}{K('\u00d7',()=>pick('\u00d7'),'o')}{[4,5,6].map(n=>K(n,()=>dig(n)))}{K('\u2212',()=>pick('\u2212'),'o')}{[1,2,3].map(n=>K(n,()=>dig(n)))}{K('+',()=>pick('+'),'o')}
+      {K(0,()=>dig(0),'',2)}{K('.',dot)}{K('=',eq,'e')}</div></div>}
 function Block({b,fresh}){const S=useS();
   if(b.t==='p')return <p style={{lineHeight:1.6}}><Typed text={b.x} on={!!fresh}/></p>;
   if(b.t==='list')return <ul style={{margin:0,paddingLeft:20,display:'flex',flexDirection:'column',gap:6}}>{b.items.map((x,i)=><li key={i}><Inline text={x}/></li>)}</ul>;
   if(b.t==='progress')return <Progress b={b}/>;
+  if(b.t==='reason')return <Reason b={b}/>;
+  if(b.t==='steps')return <Steps b={b}/>;
+  if(b.t==='timeline')return <Timeline b={b}/>;
+  if(b.t==='approval')return <Approval b={b}/>;
+  if(b.t==='choice')return <Choice b={b}/>;
+  if(b.t==='refine')return <Refine b={b}/>;
+  if(b.t==='changes')return <Changes b={b}/>;
+  if(b.t==='artifacts')return <Artifacts b={b}/>;
+  if(b.t==='cites')return <Cites b={b}/>;
+  if(b.t==='browser')return <Browser b={b}/>;
+  if(b.t==='preview')return <Preview b={b}/>;
+  if(b.t==='usage')return <Usage b={b}/>;
+  if(b.t==='calc')return <Calc b={b}/>;
   if(b.t==='table')return <div><div className="scroll card" style={{padding:0}}><table className="tbl"><thead><tr>{b.cols.map((c,i)=><th key={i}>{c}</th>)}</tr></thead><tbody>{b.rows.map((r,i)=><tr key={i}>{r.map((v,j)=>j===0?<td key={j}><Inline text={String(v)}/></td>:<Cell key={j} v={v}/>)}</tr>)}</tbody></table></div>{b.cap&&<div className="muted" style={{fontSize:12,marginTop:6}}>{b.cap}</div>}</div>;
   if(b.t==='bars')return <div className="card flat col" style={{gap:10}}>{b.rows.map((r,i)=><div key={i} className="row"><span style={{width:90,fontWeight:600}}><Inline text={r.l}/></span><div className="bar sp"><i style={{width:r.w+'%'}}/></div><span className="mono" style={{width:70,textAlign:'right'}}>{r.v}</span></div>)}</div>;
   if(b.t==='chart')return <ChartCard syms={b.syms} compact/>;
-  if(b.t==='sources')return <div className="row wrap" style={{gap:6}}>{b.items.map((s,i)=><span key={i} className="src"><b>{i+1}</b>{s}</span>)}</div>;
+  if(b.t==='sources')return <Cites b={{items:b.items.map(x=>typeof x==='string'?{h:x,m:'Source'}:x)}}/>;
   if(b.t==='file')return <div className="filecard"><div className="fi tile blue sm"><Icon n="file"/></div><div className="sp"><b>{b.name}</b><div className="muted" style={{fontSize:12}}>{b.meta}</div></div><button className="btn sm out" onClick={()=>S.toast('Saved to Reports')}><Icon n="download" s={15}/>Save</button></div>;
   if(b.t==='actions')return <div className="row wrap">{b.items.map((a,i)=><button key={i} className={'btn sm '+(i===0?'pri':'out')} onClick={()=>S.act(a)}>{a.l}</button>)}</div>;
   return null}
-function AiMsg({m,onFollow}){const [open,setOpen]=useState(true);const think=m.phase==='think';
+function AiMsg({m,onFollow}){const S=useS();const [open,setOpen]=useState(true);const [rate,setRate]=useState(0);const think=m.phase==='think';
   useEffect(()=>{if(m.phase==='write')setOpen(false)},[m.phase]);
   const done=m.shown>=m.blocks.length&&m.phase==='write';
   return <div className="msg"><div className="ai">
-    <div className="aihd"><span className="logo sm"><Icon n="spark" s={12}/></span>Stocker Agent</div>
+    <div className="aihd"><span className="logo sm"><Icon n="spark" s={12}/></span>Stocker Agent{think&&<button className="btn sm out stopb" onClick={()=>S.stopMsg(m.id)} aria-label="Stop"><span className="sq"/>Stop</button>}</div>
     <div className="think"><button onClick={()=>setOpen(!open)}>{think?<Loader s={16} cls="pos"/>:<Icon n="check" s={15}/>}{think?<span className="thk" role="status"><span className="shim">{m.stepIdx>0?'Orchestrating agents':'Thinking'}</span></span>:`Worked for ${m.secs}s · ${m.steps.length} step${m.steps.length===1?'':'s'}`}<span className="sp"/><Icon n="down" s={15}/></button>
       {open&&<div className="st">{m.steps.slice(0,m.stepIdx+1).map((s,i)=><div key={i}>{i<m.stepIdx||!think?<Icon n="check" s={14}/>:<Loader s={14}/>}<span><Inline text={s}/></span></div>)}</div>}</div>
     {m.blocks.slice(0,m.shown).map((b,i)=><div key={i} className="blk"><Block b={b} fresh={m.fresh}/></div>)}
-    {done&&<div className="row blk" style={{gap:2,color:'var(--fg3)'}}><button className="ib sm" title="Copy"><Icon n="copy" s={15}/></button><button className="ib sm" title="Helpful"><Icon n="heart" s={15}/></button><button className="ib sm" title="Regenerate" onClick={()=>onFollow(m.prompt)}><Icon n="refresh" s={15}/></button></div>}
-    {done&&m.follow&&<div className="follow blk">{m.follow.map((f,i)=><button key={i} onClick={()=>onFollow(f)}><Icon n="right" s={16}/><span><Inline text={f}/></span></button>)}</div>}
+    {done&&<div className="row blk" style={{gap:2,color:'var(--fg3)'}}><button className="ib sm" title="Copy response" aria-label="Copy response" onClick={()=>{const t=m.blocks.map(blockText).filter(Boolean).join('\n\n').replace(/@(\w+)/g,'$1');try{navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}S.toast('Copied')}}><Icon n="copy" s={15}/></button>
+      <button className={'ib sm'+(rate===1?' on':'')} title="Helpful" aria-label="Helpful" aria-pressed={rate===1} style={rate===1?{color:'var(--fg)'}:null} onClick={()=>{setRate(rate===1?0:1);if(rate!==1)S.toast('Thanks for the feedback')}}><Icon n="thumb" s={15}/></button>
+      <button className={'ib sm'+(rate===-1?' on':'')} title="Not helpful" aria-label="Not helpful" aria-pressed={rate===-1} style={rate===-1?{color:'var(--fg)'}:null} onClick={()=>{setRate(rate===-1?0:-1);if(rate!==-1)S.toast('Thanks. We use this to improve')}}><span style={{display:'inline-flex',transform:'rotate(180deg)'}}><Icon n="thumb" s={15}/></span></button>
+      <button className="ib sm" title="Regenerate" aria-label="Regenerate" onClick={()=>onFollow(m.prompt)}><Icon n="refresh" s={15}/></button></div>}
+    {done&&!m.stopped&&m.blocks.some(b=>b.t==='p')&&<div className="row wrap refine blk" style={{gap:6}}><span className="muted" style={{fontSize:12}}>Refine</span>{['More concise','Add details','More formal'].map(x=><button key={x} className="chip line sm" onClick={()=>onFollow(x+': '+(m.prompt||''))}>{x}</button>)}<button className="chip line sm" onClick={()=>onFollow(m.prompt)}><Icon n="refresh" s={12}/>Try again</button></div>}
+    {done&&m.follow&&<div className="follow blk">{m.follow.map((f,i)=><button key={i} onClick={()=>onFollow(f)}><Icon n="right" s={16}/><span><Inline text={f} flat/></span></button>)}</div>}
   </div></div>}
-function Composer({onSend,ctxSym,placeholder='Ask SI to research, compare or trade…',autoFocus,live}){
-  const [text,setText]=useState('');const [att,setAtt]=useState([]);const [menu,setMenu]=useState(false);const ref=useRef(null);
-  const q=(text.match(/@([\w\-.]*)$/)||[])[1];const [remM,setRemM]=useState([]);
+const SLASH=[
+ {c:'research',i:'search',d:'Research brief on a company',p:'Run a research brief on @',co:1},
+ {c:'dd',i:'file',d:'Due diligence on a company',p:'Run due diligence on @',co:1},
+ {c:'compare',i:'trend',d:'Compare companies on one chart',p:'Compare @',co:1},
+ {c:'dividends',i:'pct',d:'Dividends for one or more companies',p:'Compare dividends for @',co:1},
+ {c:'balance',i:'building',d:'Balance sheet',p:'Show the balance sheet for @',co:1},
+ {c:'earnings',i:'bolt',d:'Last earnings summary',p:'Summarize last earnings for @',co:1},
+ {c:'levels',i:'trend',d:'Levels, trend and risk to reward',p:'Read the tape on @',co:1},
+ {c:'marketcap',i:'pie',d:'Rank the largest companies by market cap',p:'Rank the largest companies by market cap',run:1},
+ {c:'movers',i:'up',d:'What is moving right now',p:'What is moving the markets right now?',run:1},
+ {c:'trader',i:'users',d:'Look up a trader',p:'Tell me about @',us:1},
+ {c:'paper',i:'trophy',d:'How paper trading works',p:'How does paper trading work?',run:1},
+ {c:'gems',i:'gem',d:'Gems and the weekly reload',p:'How do gems and the weekly reload work?',run:1},
+ {c:'calc',i:'pct',d:'Calculator for sizes and returns',p:'Open the calculator',run:1},
+ {c:'showcase',i:'spark',d:'Every chat component',p:'Show me the chat components',run:1},
+ {c:'help',i:'help',d:'What I can do',p:'What can you do?',run:1}];
+function Composer({onSend,onStop,ctxSym,placeholder='Ask SI to research, compare or trade…',autoFocus,live}){
+  const [text,setText]=useState('');const [att,setAtt]=useState([]);const [menu,setMenu]=useState(false);const ref=useRef(null);const [caret,setCaret]=useState(0);const [hi,setHi]=useState(0);const [closed,setClosed]=useState(false);
+  const before=text.slice(0,caret);   // mentions and commands are read up to the cursor, so editing in the middle works
+  const q=(before.match(/(?:^|\s)@([\w\-.]*)$/)||[])[1];const sl=closed?undefined:(before.match(/^\/([a-z]*)$/i)||[])[1];const [remM,setRemM]=useState([]);
+  useEffect(()=>{setHi(0)},[q,sl]);
   useEffect(()=>{if(!REMOTE||!q){setRemM([]);return}let dead=false;const t=setTimeout(async()=>{const r=await searchSecurities(q);if(!dead)setRemM(r)},200);return()=>{dead=true;clearTimeout(t)}},[q]);
-  const items=useMemo(()=>{if(q===undefined)return[];const l=q.toLowerCase();const o=[];
-    SYMS.filter(s=>s.toLowerCase().startsWith(l)||COMP[s].name.toLowerCase().startsWith(l)).slice(0,4).forEach(s=>o.push({g:'Companies',tok:s,l:s,sub:COMP[s].name,c:COMP[s]}));
+  const items=useMemo(()=>{
+    if(sl!==undefined){const l=sl.toLowerCase();return SLASH.filter(x=>x.c.startsWith(l)||(l.length>1&&x.d.toLowerCase().includes(l))).map(x=>({g:'Commands',slash:x,tok:'/'+x.c,l:'/'+x.c,sub:x.d}))}
+    if(q===undefined||closed)return[];const l=q.toLowerCase();const o=[];
+    SYMS.filter(s=>s.toLowerCase().startsWith(l)||COMP[s].name.toLowerCase().startsWith(l)||(l.length>=3&&COMP[s].name.toLowerCase().includes(l))).slice(0,5).forEach(s=>o.push({g:'Companies',tok:s,l:s,sub:COMP[s].name,c:COMP[s]}));
     remM.slice(0,4).forEach(x=>o.push({g:'More companies',tok:x.sym,l:x.sym,sub:x.name,rem:true}));
-    USERS.filter(u=>u.handle.startsWith(l)).slice(0,2).forEach(u=>o.push({g:'Users',tok:u.handle,l:'@'+u.handle,sub:u.sid,u}));
+    USERS.filter(u=>u.handle.toLowerCase().startsWith(l)||u.name.toLowerCase().split(' ').some(w=>w.startsWith(l))||(l.length>=3&&u.handle.toLowerCase().includes(l))).slice(0,4).forEach(u=>o.push({g:'Users',tok:u.handle,l:'@'+u.handle,sub:u.name+' \u00b7 #'+u.rank,u}));
     FILES.concat(REPORTS).filter(f=>f.toLowerCase().startsWith(l)).slice(0,2).forEach(f=>o.push({g:FILES.includes(f)?'Files':'Reports',tok:f,l:f,sub:'Attached source'}));
-    return o},[q,remM]);
-  const pick=it=>{if(it.rem)ensureCompany(it.tok);setText(text.replace(/@[\w\-.]*$/,'@'+it.tok+' '));ref.current&&ref.current.focus()};
+    return o},[q,sl,closed,remM]);
+  const [below,setBelow]=useState(false);
+  const pend=useRef(null);const setCur=n=>{pend.current=n;setCaret(n)};
+  useLayoutEffect(()=>{if(items.length&&ref.current)setBelow(ref.current.getBoundingClientRect().top<340)},[items.length>0]);
+  useEffect(()=>{const el=document.querySelector('#mention-list .hl');if(el&&el.scrollIntoView)el.scrollIntoView({block:'nearest'})},[hi,items]);
+  useLayoutEffect(()=>{const n=pend.current;if(n!=null&&ref.current){pend.current=null;ref.current.focus();try{ref.current.setSelectionRange(n,n)}catch(_){}}});
+  const pick=it=>{
+    if(it.slash){const x=it.slash;if(x.run){onSend(x.p);setText('');setCaret(0);return}const rest=text.slice(caret);const nt=x.p+rest;setText(nt);setCur(x.p.length);return}
+    if(it.rem)ensureCompany(it.tok);const m=before.match(/(?:^|\s)@([\w\-.]*)$/);const start=before.length-(m?m[1].length:0)-1;const ins='@'+it.tok+' ';const nt=text.slice(0,start)+ins+text.slice(caret).replace(/^\s+/,'');setText(nt);setCur(start+ins.length)};
   const submit=async()=>{let t=text.trim();if(!t&&!att.length)return;if(ctxSym&&!/@/.test(t))t+=' @'+ctxSym;t=t+(att.length?' '+att.map(a=>'@'+a).join(' '):'');
     const miss=REMOTE?[...new Set((t.match(/@[A-Za-z]{1,6}(?:\.[A-Za-z])?\b/g)||[]).map(x=>x.slice(1).toUpperCase()).filter(x=>!COMP[x]&&!UMAP[x.toLowerCase()]))].slice(0,3):[];
     if(miss.length)await Promise.all(miss.map(ensureCompany));onSend(t);setText('');setAtt([])};
@@ -64,17 +151,20 @@ function Composer({onSend,ctxSym,placeholder='Ask SI to research, compare or tra
   useEffect(()=>{if(autoFocus&&ref.current&&!(window.matchMedia&&matchMedia('(pointer:coarse)').matches))ref.current.focus({preventScroll:true})},[]);
   return <div className={'composer edge'+(live?' work':'')} data-tour="composer">
     {(att.length>0||ctxSym)&&<div className="row wrap" style={{marginBottom:6}}>{ctxSym&&<span className="tag info" title="Page context">Context: {ctxSym}</span>}{att.map(a=><span key={a} className="chip" style={{height:28}}><Icon n="file" s={13}/>{a}<button onClick={()=>setAtt(att.filter(x=>x!==a))} aria-label="Remove"><Icon n="x" s={12}/></button></span>)}</div>}
-    <textarea ref={ref} id="composer-input" aria-label="Message Stocker" rows={1} value={text} placeholder={placeholder} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if((e.key==='Enter'&&!e.shiftKey||e.key==='Tab')&&items.length){e.preventDefault();pick(items[0])}else if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submit()}}}/>
+    <textarea ref={ref} id="composer-input" aria-label="Message Stocker" rows={1} value={text} placeholder={live?'Working on your request\u2026':placeholder} onChange={e=>{setText(e.target.value);setCaret(e.target.selectionStart);setClosed(false)}} onSelect={e=>setCaret(e.target.selectionStart)} aria-expanded={items.length>0} aria-controls="mention-list" aria-autocomplete="list" onKeyDown={e=>{
+      if(items.length){if(e.key==='ArrowDown'){e.preventDefault();setHi(h=>(h+1)%items.length);return}if(e.key==='ArrowUp'){e.preventDefault();setHi(h=>(h-1+items.length)%items.length);return}if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setClosed(true);return}if((e.key==='Enter'&&!e.shiftKey)||e.key==='Tab'){e.preventDefault();pick(items[Math.min(hi,items.length-1)]);return}}
+      if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submit()}}}/>
     <div className="row" style={{marginTop:6}}>
       <div style={{position:'relative'}}><button className="ib sm" onClick={()=>setMenu(!menu)} aria-label="Add" style={{background:'var(--bg3)'}}><Icon n="plus" s={16}/></button>
         {menu&&<div className="pop" style={{minWidth:230}}>
+          <button onClick={()=>{setText('/');setCaret(1);setMenu(false);setCur(1)}}><Icon n="bolt" s={16}/>Commands</button>
           <button onClick={()=>{setAtt([...att,'Upload-'+(att.length+1)+'.pdf']);setMenu(false)}}><Icon n="clip" s={16}/>Upload a file</button>
-          <button onClick={()=>{setText(text+'@');setMenu(false);ref.current&&ref.current.focus()}}><Icon n="building" s={16}/>Mention a company</button>
+          <button onClick={()=>{const nt=text+(text&&!/\s$/.test(text)?' ':'')+'@';setText(nt);setMenu(false);setCur(nt.length)}}><Icon n="building" s={16}/>Mention a company</button>
           <button onClick={()=>{setAtt([...att,REPORTS[0]]);setMenu(false)}}><Icon n="file" s={16}/>Attach a report</button>
-          <button onClick={()=>{setText(text+'@'+HANDLES[0]+' ');setMenu(false);ref.current&&ref.current.focus()}}><Icon n="users" s={16}/>Mention a trader</button></div>}</div>
-      <span className="sp"/><span className="muted hide-sm" style={{fontSize:12}}>Type @ to mention companies, users, files</span>
-      <button className="send" disabled={!text.trim()&&!att.length} onClick={submit} aria-label="Send"><Icon n="up" s={18} sw={2.2}/></button></div>
-    {items.length>0&&<div className="pop" style={{left:12,bottom:'calc(100% + 6px)'}}>{items.map((it,i)=>{const prev=items[i-1];return <React.Fragment key={it.tok+i}>{(!prev||prev.g!==it.g)&&<div className="gh">{it.g}</div>}<button className={i===0?'hl':''} onClick={()=>pick(it)}>{it.c?<CoLogo c={it.c} cls="sm"/>:it.rem?<span className="logo alt sm">{it.tok.slice(0,2)}</span>:it.u?<Avatar u={it.u} s={22}/>:<Icon n="file" s={16}/>}<span><b>{it.l}</b> <span className="muted">{it.sub}</span></span></button></React.Fragment>})}</div>}
+          <button onClick={()=>{const nt=text+(text&&!/\s$/.test(text)?' ':'')+'@';setText(nt);setMenu(false);setCur(nt.length)}}><Icon n="users" s={16}/>Mention a trader</button></div>}</div>
+      <span className="sp"/><span className="muted hide-sm" style={{fontSize:12}}>Type @ to mention, / for commands</span>
+      {live&&onStop&&!text.trim()?<button className="send stop" onClick={onStop} aria-label="Stop"><span className="sq"/></button>:<button className="send" disabled={!text.trim()&&!att.length} onClick={submit} aria-label="Send"><Icon n="up" s={18} sw={2.2}/></button>}</div>
+    {items.length>0&&<div className="pop" id="mention-list" role="listbox" style={{left:12,...(below?{top:'calc(100% + 6px)',bottom:'auto'}:{bottom:'calc(100% + 6px)'}),maxHeight:280,overflowY:'auto',zIndex:30}}>{items.map((it,i)=>{const prev=items[i-1];return <React.Fragment key={it.tok+i}>{(!prev||prev.g!==it.g)&&<div className="gh">{it.g}</div>}<button role="option" aria-selected={i===hi} className={i===hi?'hl':''} onMouseDown={e=>e.preventDefault()} onMouseEnter={()=>setHi(i)} onClick={()=>pick(it)}>{it.slash?<Icon n={it.slash.i} s={16}/>:it.c?<CoLogo c={it.c} cls="sm"/>:it.rem?<span className="logo alt sm">{it.tok.slice(0,2)}</span>:it.u?<Avatar u={it.u} s={22}/>:<Icon n="file" s={16}/>}<span><b>{it.l}</b> <span className="muted">{it.sub}</span></span></button></React.Fragment>})}</div>}
   </div>}
 const WORKFLOWS=[
  {id:'research',l:'Research',i:'search',p:'Run a research brief on @NVDA'},
@@ -88,20 +178,21 @@ const SUGG=['How is the market today?','Read the tape on @NVDA: levels, trend an
 /* Dashboard / Chat switch. Sits inside the Home content (both views) instead of the top bar.
    Internally "panel" = dashboard, "agent" = full-screen chat. */
 function ViewSwitch(){const {mode,setMode,go}=useS();return <div className="seg" role="tablist" aria-label="Home view"><button role="tab" aria-selected={mode==='panel'} className={mode==='panel'?'on':''} onClick={()=>{go('home');setMode('panel')}}><Icon n="home" s={14}/>Dashboard</button><button role="tab" aria-selected={mode==='agent'} className={mode==='agent'?'on':''} onClick={()=>setMode('agent')}><Icon n="spark" s={14}/>Chat</button></div>}
-function Chat({full,ctxSym}){const S=useS();const {msgs,send}=S;const end=useRef(null);
+function Chat({full,ctxSym}){const S=useS();const {msgs,send}=S;const end=useRef(null);const [far,setFar]=useState(false);
   useEffect(()=>{const b=end.current&&end.current.parentElement;if(b&&msgs.length)b.scrollTop=b.scrollHeight},[msgs]);
   const empty=msgs.length===0;const live=msgs.some(m=>m.role!=='u'&&m.phase==='think');
   if(empty&&full)return <div className="chat full"><div className="viewbar"><ViewSwitch/></div><div className="hero">
     <div className="col" style={{alignItems:'center',gap:10}}><h1>{S.guest?'Welcome, guest':'Ready when you are'}</h1><p className="muted">Ask about any company on NASDAQ, NYSE, XETRA, TSE and more, any hour of the day.</p></div>
-    <div style={{width:'100%',maxWidth:760}}><Composer onSend={send} autoFocus placeholder="Ask anything about the markets" live={live}/>
+    <div style={{width:'100%',maxWidth:760}}><Composer onSend={send} onStop={S.stopLast} autoFocus placeholder="Ask anything about the markets" live={live}/>
       <div className="row wrap" style={{marginTop:14,justifyContent:'center'}}>{WORKFLOWS.map(w=><button key={w.id} className="chip line" onClick={()=>send(w.p)}><Icon n={w.i} s={14}/>{w.l}</button>)}</div></div>
     {!S.guest&&<div style={{width:'100%',maxWidth:760,textAlign:'left'}}><MorningBrief/></div>}
     <div className="sugg">{SUGG.map((s,i)=><button key={i} onClick={()=>send(s)}><span className="sp"><Inline text={s} flat/></span><Icon n="right" s={16}/></button>)}</div></div></div>;
   return <div className={'chat'+(full?' full':'')}>
-    {full&&<div className="viewbar"><ViewSwitch/></div>}<div className="msgs">{empty&&<div className="col" style={{alignItems:'center',textAlign:'center',padding:'40px 8px',gap:12}}><span className="logo"><Icon n="spark" s={16}/></span><b>Ask about {ctxSym||'any company'}</b><p className="muted">Try a workflow or mention companies with @.</p>
+    {full&&<div className="viewbar"><ViewSwitch/></div>}<div className="msgs" onScroll={e=>{const t=e.currentTarget;setFar(t.scrollHeight-t.scrollTop-t.clientHeight>160)}}>{empty&&<div className="col" style={{alignItems:'center',textAlign:'center',padding:'40px 8px',gap:12}}><span className="logo"><Icon n="spark" s={16}/></span><b>Ask about {ctxSym||'any company'}</b><p className="muted">Try a workflow or mention companies with @.</p>
       <div className="col" style={{width:'100%'}}>{(ctxSym?['Run due diligence on @'+ctxSym,'Summarize last earnings for @'+ctxSym,'Show dividends for @'+ctxSym]:SUGG).map((s,i)=><button key={i} className="btn out sm" style={{height:'auto',padding:'10px 14px',whiteSpace:'normal',textAlign:'left'}} onClick={()=>send(s)}>{s.replace(/@/g,'')}</button>)}</div></div>}
-      {msgs.map(m=>m.role==='u'?<div key={m.id} className="msg u"><div className="bub"><Inline text={m.text}/></div></div>:<AiMsg key={m.id} m={m} onFollow={send}/>)}<div ref={end}/></div>
-    <div className="cmp"><Composer onSend={send} ctxSym={ctxSym} live={live}/><div className="muted cmpnote" style={{fontSize:11,textAlign:'center',marginTop:8}}>Quotes as of <Ago/>. Charts and financials are illustrative. Stocker Agent can make mistakes. Not investment advice.</div></div></div>}
+      {msgs.map(m=>m.role==='u'?<div key={m.id} className="msg u"><div className="bub"><Inline text={m.text}/></div><div className="umeta"><span>You{m.at?' \u00b7 '+new Date(m.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}</span><button className="ib sm" aria-label="Copy message" title="Copy" onClick={()=>{try{navigator.clipboard.writeText(m.text).catch(()=>{})}catch(e){}S.toast('Copied')}}><Icon n="copy" s={13}/></button><button className="ib sm" aria-label="Send again" title="Send again" onClick={()=>send(m.text)}><Icon n="refresh" s={13}/></button></div></div>:<AiMsg key={m.id} m={m} onFollow={send}/>)}<div ref={end}/></div>
+    {far&&!empty&&<button className="tobot" aria-label="Scroll to latest" onClick={()=>{const b=end.current&&end.current.parentElement;if(b)b.scrollTo({top:b.scrollHeight,behavior:'smooth'})}}><Icon n="arrowdown" s={18}/></button>}
+    <div className="cmp"><Composer onSend={send} onStop={S.stopLast} ctxSym={ctxSym} live={live}/><div className="muted cmpnote" style={{fontSize:11,textAlign:'center',marginTop:8}}>Quotes as of <Ago/>. Charts and financials are illustrative. Stocker Agent can make mistakes. Not investment advice.</div></div></div>}
 
 /* ---- agent planning (scripted responses) ---- */
 function plan(text){const t=text.toLowerCase();let syms=findSyms(text);const has=(...k)=>k.some(x=>t.includes(x));
@@ -173,6 +264,34 @@ function planSmart(text,ctx){
   if(!syms.length&&ctx.focus&&rx(/\b(dividend|earnings|balance|ceo|cfo|price|valuation|risk|why|should|compare|diligence|research|employees|founded|buy|sell|worth|doing|outlook|bull|bear)\b/))syms=[ctx.focus];
   const A=(l,type,extra)=>Object.assign({l,type},extra||{});const tag=s=>s.map(x=>'@'+x).join(' ');
   const out=(steps,blocks,follow,s)=>({steps,blocks,follow:follow||[],syms:s||syms});
+  if(has('chat components','component showcase','ui artifacts','conversation artifacts','show me everything you can render'))return out(['Gathering chat components','Rendering examples'],[
+    {t:'p',x:'Here is every building block the agent can use in a chat. Each one is live, so try the buttons.'},
+    {t:'reason',h:'Reasoning',x:'Comparing the available data, checking what the person asked for and choosing the simplest way to show it.',open:true},
+    {t:'steps',items:[{h:'Research',x:'Read the company profile, financials and recent earnings.'},{h:'Compare',x:'Line the company up against its sector peers on valuation and growth.'},{h:'Conclude',x:'Summarize the read, the risks and what would change it.'}]},
+    {t:'table',cols:['Company','P/E','Yield','Status'],rows:[['@NVDA','42.1x','0.0%',{pill:'warn',x:'Watch'}],['@MSFT','33.4x','0.8%',{pill:'ok',x:'In range'}],['@MCD','24.0x','2.3%',{pill:'ok',x:'In range'}],['@MU','12.8x','0.4%',{pill:'err',x:'Below limit'}]],cap:'Illustrative data. Pills mark status.'},
+    {t:'p',x:'Citations sit inline like this[1] and list their sources below[2].'},
+    {t:'cites',items:[{h:'NVIDIA annual report',m:'Company filing · Page 12'},{h:'Semiconductor sector review',m:'Reference document · Page 8'}]},
+    {t:'changes',items:[{name:'NVDA-research.pdf',add:220},{name:'peers.csv',add:79},{name:'notes.md',add:34}]},
+    {t:'artifacts',items:[{name:'NVDA research brief.pdf',meta:'PDF document · 2.4 MB',icon:'file'},{name:'Peer comparison chart',meta:'Generated chart',icon:'trend',status:'Ready'}],more:'Generated from the latest quotes and filings. Open the Terminal to keep exploring.'},
+    {t:'preview',syms:['NVDA','AMD'],name:'NVDA-vs-AMD.png'},
+    {t:'browser',url:'stockerup.com/features/ai-stock-research',title:'AI stock research',x:'A mini browser shows the page a source came from without leaving the chat.'},
+    {t:'timeline',items:[{h:'Audit positions',m:'Phase 1 \u00b7 Week 1',x:'List open trades and what each one is for.'},{h:'Set guardrails',m:'Phase 2 \u00b7 Week 2',x:'Write stops and position limits before adding risk.'}]},
+    {t:'progress',label:'Generating report',steps:['Upload data','Validate','Build charts','Export']},
+    {t:'choice',q:'Which markets should I watch?',hint:'Pick one or more.',multi:true,opts:['US','Europe','Japan','Crypto'],send:'Watch these markets:'},
+    {t:'approval',tone:'warn',h:'Confirm this order',x:'Buy 10 @NVDA at market with play money.',note:'You can cancel until it fills.',yes:'Approve',no:'Deny'},
+    {t:'approval',tone:'err',h:'Could not reach the price feed',x:'Quotes are stale. Retry or continue with the last price.',yes:'Retry',no:'Cancel'},
+    {t:'refine',styles:['Concise','Detailed','Simple','Technical']},
+    {t:'usage',left:3,total:3,note:'Agent runs refresh every week.'},
+    {t:'calc'},
+    {t:'actions',items:[A('Open Terminal','page',{page:'terminal'}),A('Set a price alert','page',{page:'watchlist'})]}],['Show the position size calculator','Compare @NVDA and @AMD on one chart'],[]);
+  if(has('calculator','calculate','position size calc','calc '))return out(['Opening the calculator'],[{t:'p',x:'Here is a calculator. Use it for position sizes, returns and risk to reward.'},{t:'calc'}],['What is risk to reward?'],[]);
+  // @user mentions: a short read of the public profile (rank, league, return, followers) with a link to it.
+  {const um=[...new Set((text.match(/@[\w\-]+/g)||[]).map(m=>m.slice(1)))].map(h=>UMAP[h]).filter(Boolean);
+    if(um.length&&!findSyms(text.replace(/@[\w\-]+/g,m=>UMAP[m.slice(1)]?'':m)).length){const u=um[0];const lg=LEAGUES[leagueFor(u,false)];
+      const more=um.length>1?' I can open the others too.':'';
+      return out(['Opening @'+u.handle+'\u2019s public profile','Reading rank, league and record'],[{t:'p',x:'@'+u.handle+' ('+u.name+') is #'+u.rank+' on the leaderboard with a '+(u.ret>=0?'+':'')+u.ret+'% return on play money, in the '+lg.n+' league.'+more},
+        {t:'list',items:['Win rate '+u.win+'%, about '+u.tpm+' trades a month.','Followed by '+u.fol.toLocaleString('en-US')+' people, copied by '+u.cop.toLocaleString('en-US')+'.',u.bio]},
+        {t:'actions',items:um.slice(0,3).map(x=>A('Open @'+x.handle,'profile',{handle:x.handle}))}],['How does the leaderboard work?','Show me the top traders'],[])}}
   if(syms.length&&syms.every(q=>COMP[q]&&COMP[q].lite)&&has('earning','balance','diligence','research','ceo','cfo','leader','employees')){const f=COMP[syms[0]];return out(['Check what @'+f.sym+' is'],[{t:'p',x:f.cmd?`@${f.sym} (${f.name}) is a commodity, so it has no earnings, balance sheet or management team. It is priced per ${f.unitName} in US dollars${f.basis==='Spot'?' at the spot price':' from the nearest COMEX futures contract'}. Main drivers: ${f.drv.toLowerCase()}. Prices here are illustrative samples until a metals feed is connected.`:f.etf?`@${f.sym} (${f.name}) is an ETF, so it has no earnings, balance sheet or management team to review. It tracks ${f.idx}, charges ${f.er==null?'an unreported fee':f.er.toFixed(2)+'% a year'} and is run by ${f.iss}. Its biggest holdings are ${f.hold}.`:`I have the quote, market cap and valuation for @${f.sym} (${f.name}), but not its financial statements, earnings history or leadership yet. It trades on ${f.ex} at ${price(f)}${f.pe?` and ${f.pe.toFixed(1)}x earnings`:''}.`}],[`Show the price of @${f.sym}`]);}
   const unknownNames=(text.match(/\b(tesla|netflix|oracle|nike|disney|boeing|visa|walmart|costco|berkshire|exxon|chevron|pfizer|uber|airbnb|coinbase|salesforce|adobe|intuit|qualcomm|cisco|ibm|arm|tsmc|asml|sap|shopify)\b/i)||[])[0];
   // --- seasons
@@ -304,4 +423,4 @@ function planSmart(text,ctx){
   // --- nothing matched: ask, do not default to a random company
   return out(['Read your message'],[{t:'p',x:'I am not sure which company or question you mean. Name a company or ticker (for example @NVDA or Apple) and what you want to know, like valuation, dividends, earnings, or how it compares with another. I can also look at your portfolio or the leaderboard.'}],['Which of 2026\u2019s best performers should I look at?','How is my portfolio doing?','Show the leaderboard'],[]);
 }
-export {AiMsg, Block, Cell, Chat, Chip, Composer, GLOSS, Inline, Progress, SUGG, Typed, ViewSwitch, WORKFLOWS, dayTxt, desk, plan, planSmart, px$, rangeTxt};
+export {AiMsg, Approval, Artifacts, Block, Browser, Calc, Cell, Changes, Chat, Chip, Choice, Cites, Composer, FKIND, GLOSS, Inline, PILL, Pill, Preview, Progress, Reason, Refine, SLASH, SUGG, Steps, Timeline, Typed, Usage, ViewSwitch, WORKFLOWS, blockText, cellText, dayTxt, desk, plan, planSmart, px$, rangeTxt};
