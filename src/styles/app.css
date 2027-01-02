@@ -76,6 +76,7 @@ textarea.in{height:auto;padding:12px 14px;resize:none}
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g6{grid-template-columns:repeat(6,minmax(0,1fr))}
 .split{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
 .split2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px;align-items:start}
+.split2.rg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 @media (max-width:1180px){.g6{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.split,.split2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){.app{grid-template-columns:72px minmax(0,1fr)}.app .lbl,.app .sec,.app .upsell,.app .fav{display:none}.app .nav{justify-content:center;padding:0}.dock{position:fixed;right:0;top:0;bottom:0;background:var(--bg);z-index:30;width:min(408px,100%)}.page{padding:20px 16px 64px}.g3,.g2{grid-template-columns:1fr}}
 /* chart */
