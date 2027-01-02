@@ -40,8 +40,8 @@ function SiteFooter({nav,signedIn,onSignup,onLogin,onApp,setDoc}){
   return <footer className="sfoot" aria-label="Site"><div className="sfoot-in"><div className="sfoot-top"><div className="col" style={{gap:8,maxWidth:300}}><Wordmark size={30} inv/><p className="sfoot-tag">Stock stocks with agentic workflows.</p></div>
     <nav className="sfoot-cols" aria-label="Site map">{cols.map(([h,l])=><div key={h} className="sfoot-col"><h3>{h}</h3>{l.map(([k,t])=><B key={k} page={k}>{t}</B>)}{h==='Community'&&<A to="/challenge">Weekly challenge</A>}</div>)}
       <div className="sfoot-col"><h3>Company</h3><A to="/about">About</A><A to="/careers">Careers</A><A to="/contact">Contact</A><A to="/status">Status</A></div>
-      <div className="sfoot-col"><h3>Legal</h3><A to="/terms">Terms</A><A to="/privacy">Privacy</A></div></nav></div>
-    <div className="sfoot-bot"><span>© 2027 Stocker · {SITE.domain}. Not investment advice.</span>{!signedIn&&<span className="row" style={{gap:8}}><button type="button" className="btn sm" style={{background:'#fff',color:'#000'}} onClick={onSignup}>Sign up free</button><button type="button" className="btn sm out sfoot-out" onClick={onLogin}>Log in</button></span>}</div></div></footer>}
+      {!signedIn&&<div className="sfoot-col"><h3>Account</h3><button type="button" onClick={onLogin}>Log in</button><button type="button" onClick={onSignup}>Sign up</button></div>}</nav></div>
+    <div className="sfoot-bot"><span>© 2027 Stocker · {SITE.domain}. Not investment advice. · <A to="/terms">Terms</A> · <A to="/privacy">Privacy</A></span></div></div></footer>}
 function LegalPage(p){return /^features\//.test(p.doc)?<FeaturePage {...p}/>:CO_PAGES.includes(p.doc)?<CompanyPage {...p}/>:<LegalDoc {...p}/>}
 function LegalDoc({doc,setDoc,signedIn,onSignup,onLogin,onApp}){const d=LEGAL[doc];
   useEffect(()=>{window.scrollTo(0,0);const k=e=>{if(e.key==='Escape')setDoc(null)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[doc]);
