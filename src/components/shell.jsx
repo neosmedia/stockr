@@ -170,7 +170,7 @@ const SET=[
   {k:'cmdkey',l:'Open command bar with',c:'sel',o:['⌘ K','/','Ctrl K'],d:'⌘ K'},
   {c:'ref',cols:['Code','Opens'],rows:[['GP','Price chart'],['DES','Company profile and leadership'],['FA','Financial statements'],['ERN','Earnings history and next date'],['DVD','Dividends'],['ANR','Analyst targets and forecasts'],['COMP','Compare two companies'],['N','News for the company'],['ALRT','Create an alert'],['PORT','Portfolio'],['WL','Watchlist'],['SET','Settings'],['HELP','List all codes']]}]},
  {t:'Keyboard shortcuts',r:[
-  {c:'keys',rows:[['Search','⌘ K'],['Ask SI','⌘ J'],['Buy','B'],['Sell','S'],['Add to watchlist','W'],['Toggle chat or dashboard','⌘ \\'],['Next panel','Tab'],['Cancel all orders','⇧ ⌘ X'],['Switch theme','⌥ T']]}]}]},
+  {c:'keys',rows:[['Search','⌘ K'],['Ask SI','⌘ J'],['Sell','S'],['Buy','B'],['Add to watchlist','W'],['Toggle chat or dashboard','⌘ \\'],['Next panel','Tab'],['Cancel all orders','⇧ ⌘ X'],['Switch theme','⌥ T']]}]}]},
 
 {id:'privacy',l:'Privacy and social',i:'users',g:[
  {t:'Profile',r:[
@@ -567,7 +567,7 @@ function QuickActions({sym,close}){const S=useS();const c=COMP[sym];if(!c)return
   const A=(ic,l,fn,cls)=><button className={'qa-i '+(cls||'')} onClick={()=>{close();fn()}}><Icon n={ic} s={18}/><span>{l}</span></button>;
   return <div className="col qa" style={{gap:4}} aria-label={'Quick actions for '+sym}><div className="row" style={{gap:12,padding:'0 4px 10px'}}><CoLogo c={c}/><div className="col sp" style={{gap:0}}><b>{c.sym}</b><span className="muted" style={{fontSize:12}}>{c.name}</span></div><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div>
     {A('trend','Open in Terminal',()=>S.go('terminal',{sym}))}
-    {!c.ipo&&A('check','Buy '+sym,()=>S.openTrade(sym,'buy'),'pos')}{!c.ipo&&A('min','Sell '+sym,()=>S.openTrade(sym,'sell'),'neg')}
+    {!c.ipo&&A('min','Sell '+sym,()=>S.openTrade(sym,'sell'),'neg')}{!c.ipo&&A('check','Buy '+sym,()=>S.openTrade(sym,'buy'),'pos')}
     {A('star',w?'Remove from watchlist':'Add to watchlist',()=>S.toggleWatch(sym))}
     {A('heart',f?'Remove from favourites':'Add to favourites',()=>S.toggleFav(sym))}
     {!c.ipo&&A('bell','Set price alert',()=>S.setModal({t:'alert',sym}))}
