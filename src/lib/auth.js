@@ -46,6 +46,11 @@ const AUTH={
   async useCopyCredit(){if(!SB)return true;const {data,error}=await SB.rpc('use_copy_credit');return !error&&!!data},
   async myFlags(){if(!SB)return null;const {data,error}=await SB.rpc('my_flags');return error?null:data},
   async callRpc(fn,args){if(!SB)return {ok:true};try{const {data,error}=await SB.rpc(fn,args||{});return error?{ok:false,error:(m=>m==='Something went wrong. Try again.'?m+' ['+String(error.message||error.code||'').slice(0,110)+']':m)(errMsg(error.message)),raw:error.message}:{ok:true,data}}catch(e){return {ok:false,error:errMsg(e),raw:String(e&&e.message||e)}}},
+  // ---- Saved lists: watchlist, favourites, follows, likes and call votes. Signed-in people only; demo mode keeps them in memory.
+  async myLists(){if(!SB)return null;const {data,error}=await SB.rpc('my_lists');return error?null:data},
+  async saveSym(sym,watched,fav){if(!SB)return;const ss=await AUTH.session();if(!ss)return;
+    if(!watched&&!fav)await SB.from('watchlist').delete().eq('user_id',ss.user.id).eq('sym',sym);
+    else await SB.from('watchlist').upsert({user_id:ss.user.id,sym,watched,fav},{onConflict:'user_id,sym'})},
   async joinChallenge(){if(!SB)return null;const {error}=await SB.rpc('join_challenge');return !error},
   async myReferrals(){if(!SB)return null;const {data,error}=await SB.rpc('my_referrals');return error?null:(data||[])},
   async handleFree(h){if(!SB)return null;const {data,error}=await SB.rpc('handle_available',{h});return error?null:!!data},

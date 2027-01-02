@@ -159,7 +159,7 @@ end $$;
 revoke all on function public.award_league_gems() from public, anon;
 grant execute on function public.award_league_gems() to authenticated;
 
--- Weekly reload. Sprint week 1 starts 2027-01-01 00:00 Vancouver time (see challenge.sql). The claim loads a NEW $5,000.
+-- Weekly reload. Sprint week 1 starts 2027-01-01 00:00 UTC (see challenge.sql). The claim loads a NEW $5,000.
 -- The old balance does not carry over: cash goes back to $5,000 and open positions are cleared. League, gems and trade history stay.
 create or replace function public.current_sprint_week() returns int
 language sql stable as $$

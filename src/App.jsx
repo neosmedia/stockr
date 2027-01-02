@@ -128,7 +128,7 @@ function App(){
     setPaperOn(false);setAcct('real');if(AUTH.live)AUTH.callRpc('set_paper_money',{p_on:false});toast('Paper money is off. You are trading with real funds')};
   const go=(page,o={})=>{setRoute({page,...o});setMode(page==='home'?'agent':'panel');if(page==='markets'&&o.sub)setSub(o.sub);if(page==='hub'&&o.tab)setHubTab(o.tab)};
   const openProfile=h=>{setModal(null);go('profile',{user:h})};
-  const toggleWatch=s=>{const had=watch.includes(s);setWatch(had?watch.filter(x=>x!==s):[...watch,s]);toast(had?'Removed '+s+' from watchlist':'Added '+s+' to watchlist')};
+  const toggleWatch=s=>{const had=watch.includes(s);setWatch(had?watch.filter(x=>x!==s):[...watch,s]);AUTH.saveSym(s,!had,fav.includes(s));toast(had?'Removed '+s+' from watchlist':'Added '+s+' to watchlist')};
   const social=useSocial({me,toast,posts,setPosts});
   // Connection and price freshness. Live prices count as stale after 3 minutes without an update; the order screens pause until they refresh.
   const online=useOnline();const [feedStale,setFeedStale]=useState(false);const staleSeen=useRef(false);
@@ -136,8 +136,8 @@ function App(){
   const tradeBlock=AUTH.live&&!online?'You are offline. Reconnect to place orders.':feedStale?'Live prices are out of date. Trading resumes when they refresh.':'';
   const [tour,setTour]=useState(null);const startTour=()=>{setModal(null);setTour(0)};const tourGo=d=>setTour(i=>i==null?null:Math.max(0,Math.min(TOUR_STEPS.length-1,i+d)));
   const endTour=done=>{setTour(null);tourMark(done?'done':'skip');if(done)go('home')};
-  const toggleFollow=h=>{const had=following.includes(h);setFollowing(had?following.filter(x=>x!==h):[...following,h]);toast(had?'Unfollowed @'+h:'Following @'+h)};
-  const toggleFav=s=>setFav(fav.includes(s)?fav.filter(x=>x!==s):[...fav,s]);
+  const toggleFollow=h=>{const had=following.includes(h);setFollowing(had?following.filter(x=>x!==h):[...following,h]);if(AUTH.live)AUTH.callRpc('set_follow',{p_handle:h,p_on:!had});toast(had?'Unfollowed @'+h:'Following @'+h)};
+  const toggleFav=s=>{const had=fav.includes(s);setFav(had?fav.filter(x=>x!==s):[...fav,s]);AUTH.saveSym(s,watch.includes(s),!had)};
   const trade=(sym,qty,p,side,meta)=>{if(!paper){toast('Paper money is off for this account');return}const lim=SHIELD.rate('order',10,60000);if(!lim.ok){toast('Slow down: too many orders. Try again in '+lim.wait+'s');return}const c=COMP[sym];const val=qty*p*c.fx;const hh=holdings[sym];const pl=side==='sell'&&hh?(p-hh.avg)*qty*c.fx:null;const plPct=side==='sell'&&hh&&hh.avg?(p/hh.avg-1)*100:null;
     setFills(f=>[{id:'f'+idc.current++,d:'Today',sym,side,qty,px:p,src:meta?meta.src:'order',from:meta&&meta.from,pl,plPct,ts:Date.now()},...f]);if(pl!=null)setRealPL(x=>x+pl);
     if(side==='buy'){const h=holdings[sym]||{sh:0,avg:0};setHoldings({...holdings,[sym]:{sh:Math.round((h.sh+qty)*1e6)/1e6,avg:(h.sh*h.avg+qty*p)/(h.sh+qty)}});setCash(cash-val);toast(`Bought ${qty} ${sym} at ${SYM[c.ccy]}${fmt(p)}`)}
@@ -157,6 +157,9 @@ function App(){
     setFills((d.fills||[]).map(f=>{const c=COMP[f.sym]||{fx:1};const dt=new Date(Number(f.ts));return {id:'f'+f.id,d:dt.toDateString()===new Date().toDateString()?'Today':dt.toLocaleDateString(),sym:f.sym,side:f.side,qty:Number(f.qty),px:Number(f.px)/c.fx,src:f.src||'order',from:f.from||undefined,pl:f.pl==null?null:Number(f.pl),plPct:f.plPct==null?null:Number(f.plPct),ts:Number(f.ts)}}));
     setCopied((d.copies||[]).map(c=>({handle:c.handle,amt:Number(c.amt)})))})};
   useEffect(()=>{if(AUTH.live&&stage==='app')loadSim()},[stage]);
+  // Restore saved lists after sign-in. A failed load keeps what is on screen.
+  useEffect(()=>{if(!AUTH.live||stage!=='app')return;AUTH.myLists().then(d=>{if(!d)return;const rows=d.watch||[];setWatch(rows.filter(r=>r.watched).map(r=>r.sym));setFav(rows.filter(r=>r.fav).map(r=>r.sym));setFollowing(d.following||[]);
+    const l={};(d.liked||[]).forEach(id=>{l[id]=true});social.hydrate(l,d.votes||{})})},[stage]);
   const startCopy=h=>{if(!premium&&!(me.credits>0)&&!copied.some(c=>c.handle===h)){openPremium('Copy trades');return}if(copied.some(c=>c.handle===h)){const a=copied.find(c=>c.handle===h);setCopied(copied.filter(c=>c.handle!==h));setCash(c=>c+(a?a.amt:0));if(AUTH.live)AUTH.callRpc('copy_stop',{p_handle:h}).then(r=>{if(!r.ok){toast(r.error);loadSim()}});toast('Stopped copying @'+h+(a?'. '+usd(a.amt)+' returned to your balance':''));return}setModal({t:'copy',handle:h})};
   const spendCredit=()=>{if(premium)return '';AUTH.useCopyCredit();const left=Math.max(0,(me.credits||0)-1);setMe(m=>({...m,credits:left}));return ' Used 1 copy trade credit, '+left+' left.'};   // Premium members never spend credits
   const confirmCopy=(h,amt)=>{const note=spendCredit();setCopied([...copied,{handle:h,amt}]);setCash(cash-amt);if(AUTH.live)AUTH.callRpc('copy_start',{p_handle:h,p_amt:amt}).then(r=>{if(!r.ok){setCopied(c=>c.filter(x=>x.handle!==h));toast(r.error);loadSim()}});toast('Now copying @'+h+'.'+note)};

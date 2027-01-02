@@ -25,14 +25,16 @@ const NOTIF_ICON={follow:'users',like:'heart',copy:'copy',call:'trend',view:'eye
 function useSocial({me,toast,posts,setPosts}){
   const [liked,setLiked]=useState({});const [votes,setVotes]=useState({});const [reposted,setReposted]=useState({});const [comments,setComments]=useState(SEED_COMMENTS);const [notifs,setNotifs]=useState(()=>SEED_NOTIFS.map((n,i)=>({...n,id:'s'+i,read:false})));
   const push=(k,x)=>setNotifs(n=>[{id:'n'+Date.now()+Math.random(),k,x,h:0,read:false},...n].slice(0,40));
-  const like=id=>{const on=!liked[id];setLiked(l=>({...l,[id]:on}))};
-  const vote=(id,dir)=>{const p=posts.find(x=>x.id===id);setVotes(v=>({...v,[id]:v[id]===dir?null:dir}));if(p&&votes[id]!==dir)toast('Voted '+(dir==='up'?'Up':'Down')+' on @'+p.call.sym)};
+  const isId=id=>/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(id));   // demo posts have short ids and stay local
+  const like=id=>{const on=!liked[id];setLiked(l=>({...l,[id]:on}));if(AUTH.live&&isId(id))AUTH.callRpc('set_like',{p_post:id,p_on:on})};
+  const vote=(id,dir)=>{const p=posts.find(x=>x.id===id);setVotes(v=>({...v,[id]:v[id]===dir?null:dir}));if(AUTH.live&&isId(id))AUTH.callRpc('set_vote',{p_post:id,p_dir:votes[id]===dir?null:dir});if(p&&votes[id]!==dir)toast('Voted '+(dir==='up'?'Up':'Down')+' on @'+p.call.sym)};
   const repost=id=>{const on=!reposted[id];setReposted(r=>({...r,[id]:on}));toast(on?'Reposted to your followers':'Repost removed')};
   const addComment=(id,x)=>{if(!x.trim())return;setComments(c=>({...c,[id]:[...(c[id]||[]),{u:me.handle,x:x.trim(),h:0}]}));setPosts(ps=>ps.map(p=>p.id===id?{...p,c:p.c+1}:p))};
   // Demo only: a few seconds after you post, someone reacts so the loop is visible. Real reactions come from the database.
   const engage=(kind)=>{if(AUTH.live)return;setTimeout(()=>push('like','@'+USERS[3].handle+' liked your '+(kind==='call'?'call':'post')),3500);setTimeout(()=>push(kind==='call'?'call':'comment',kind==='call'?'@'+USERS[5].handle+' voted on your call':'@'+USERS[9].handle+' replied to your post'),8000)};
   const readNotifs=()=>setNotifs(n=>n.map(x=>({...x,read:true})));
-  return {liked,votes,reposted,comments,notifs,like,vote,repost,addComment,engage,readNotifs,pushNotif:push};
+  const hydrate=(l,v)=>{setLiked(l);setVotes(v)};
+  return {hydrate,liked,votes,reposted,comments,notifs,like,vote,repost,addComment,engage,readNotifs,pushNotif:push};
 }
 
 function FollowBtn({h}){const S=useS();const on=S.following.includes(h);return <button className={'btn xs '+(on?'out':'pri')} aria-pressed={on} onClick={e=>{e.stopPropagation();S.toggleFollow(h)}}>{on?<><Icon n="check" s={12} sw={3}/>Following</>:<><Icon n="plus" s={12} sw={3}/>Follow</>}</button>}

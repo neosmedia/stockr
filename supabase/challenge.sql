@@ -1,5 +1,5 @@
 -- Paper Trading Challenge No. 1 (2027): weekly $5,000 AI vs Human sprints.
--- Run in the Supabase SQL editor. Weeks start Friday 00:00 America/Vancouver; week 1 = 2027-01-01.
+-- Run in the Supabase SQL editor. Weeks start Friday 00:00 UTC (see utc-weeks.sql); week 1 = 2027-01-01.
 create table if not exists public.challenge_members(
   challenge int not null default 1,
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -15,7 +15,7 @@ language sql security definer set search_path=public as $$
 grant execute on function public.join_challenge() to authenticated;
 
 create or replace function public.challenge_week_start(wk int) returns timestamptz
-language sql immutable as $$ select timestamptz '2027-01-01 00:00 America/Vancouver' + ((wk-1)*7)*interval '1 day' $$;
+language sql immutable as $$ select timestamptz '2027-01-01 00:00 UTC' + ((wk-1)*7)*interval '1 day' $$;
 
 -- Weekly human standings: realized profit on fills closed inside the week, as % of $5,000.
 -- Assumes sim_fills(user_id, pl numeric, created_at timestamptz). Adjust names to your fills table.
