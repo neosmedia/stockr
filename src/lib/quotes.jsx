@@ -24,8 +24,8 @@ async function fetchLive(syms){
   const k=syms.join(',');if(_fl.p&&_fl.k===k)return _fl.p;if(_fl.k===k&&Date.now()-_fl.t<15000)return null;
   _fl.k=k;_fl.p=fetchLive0(syms).finally(()=>{_fl.t=Date.now();_fl.p=null});return _fl.p}
 async function fetchLive0(syms){
-  const base=((typeof window!=='undefined'&&window.STOCKR_CONFIG&&window.STOCKR_CONFIG.supabaseUrl)||'').replace(/\/+$/,'');if(!base||!syms.length)return null;
-  const key=window.STOCKR_CONFIG.supabaseAnonKey||'';
+  const base=((typeof window!=='undefined'&&window.STOCKER_CONFIG&&window.STOCKER_CONFIG.supabaseUrl)||'').replace(/\/+$/,'');if(!base||!syms.length)return null;
+  const key=window.STOCKER_CONFIG.supabaseAnonKey||'';
   try{const r=await fetch(base+'/functions/v1/quotes?symbols='+encodeURIComponent(syms.join(',')),{headers:{apikey:key,Authorization:'Bearer '+key}});if(!r.ok)return null;const j=await r.json();return j&&j.quotes?j.quotes:null}catch(e){return null}
 }
 // Symbols worth refreshing now: the open page, favourites and watchlist first, then the largest US-listed names. Capped so the free tier of the data provider is not exhausted.
@@ -48,7 +48,7 @@ function useQuoteFeed(first,onChange,ms=20000){
 }
 
 // ---- Universe: search every US ticker and load any company on demand (needs the Supabase setup in SETUP-UNIVERSE.md) ----
-const REMOTE=(()=>{const c=(typeof window!=='undefined'&&window.STOCKR_CONFIG)||{};return /^https?:/.test(c.supabaseUrl||'')&&c.supabaseAnonKey?{url:c.supabaseUrl.replace(/\/+$/,''),key:c.supabaseAnonKey}:null})();
+const REMOTE=(()=>{const c=(typeof window!=='undefined'&&window.STOCKER_CONFIG)||{};return /^https?:/.test(c.supabaseUrl||'')&&c.supabaseAnonKey?{url:c.supabaseUrl.replace(/\/+$/,''),key:c.supabaseAnonKey}:null})();
 const remoteHeaders=()=>({apikey:REMOTE.key,Authorization:'Bearer '+REMOTE.key});
 async function searchSecurities(q){
   const t=String(q||'').replace(/[^A-Za-z0-9 .&'-]/g,'').trim();if(!REMOTE||!t)return[];

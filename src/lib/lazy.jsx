@@ -4,7 +4,7 @@ import {Boundary} from '../components/ui';
 // Call Name.preload() (or preloadAll()) to fetch it early, for example while the browser is idle.
 const wrap=(load,name)=>{
   // A stale chunk (404 after a new deploy) reloads the page once instead of crashing.
-  const C=lazy(()=>load().then(m=>({default:m[name]})).catch(e=>{try{if(!sessionStorage.getItem('stockr-chunk-reload')){sessionStorage.setItem('stockr-chunk-reload','1');location.reload();return new Promise(()=>{})}}catch(_){}throw e}));
+  const C=lazy(()=>load().then(m=>({default:m[name]})).catch(e=>{try{if(!sessionStorage.getItem('stocker-chunk-reload')){sessionStorage.setItem('stocker-chunk-reload','1');location.reload();return new Promise(()=>{})}}catch(_){}throw e}));
   const big=['HomePanel','Markets','Portfolio','Terminal','Profile','Hub','Trending','Watchlist','Premium','ChallengePage'].includes(name);
   const fb=big?<div role="status" aria-label="Loading" className="skl"><i className="sk" style={{width:'34%',height:28}}/><i className="sk" style={{width:'56%',height:14}}/><div className="skg"><i className="sk"/><i className="sk"/><i className="sk"/><i className="sk"/></div><i className="sk" style={{height:220}}/></div>:<div role="status" aria-label="Loading" style={{display:'grid',placeItems:'center',minHeight:240,flex:1}}><span className="ldr" style={{'--s':'20px'}}><i/><i/><i/></span></div>;
   const W=props=><Boundary><Suspense fallback={fb}><C {...props}/></Suspense></Boundary>;

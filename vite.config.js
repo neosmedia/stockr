@@ -13,7 +13,7 @@ const jsonLd=o=>JSON.stringify(o).replace(/</g,'\\u003c');
 function seoPages(){
   let root='',out='dist';
   return {
-    name:'stockr-seo-pages',apply:'build',
+    name:'stocker-seo-pages',apply:'build',
     configResolved(c){root=c.root;out=join(c.root,c.build.outDir)},
     closeBundle(){
       const site=(process.env.VITE_SITE_URL||DEFAULT_SITE).replace(/\/+$/,'');

@@ -25,8 +25,8 @@ function MarketClock(){const {t,rows}=useMarkets();const now=new Date(t);const h
     <p className="muted" style={{fontSize:12,margin:'4px 0 0'}}>Hours are local to each exchange and follow daylight saving, lunch breaks, weekends and 2027 holidays. Confirm with the exchange before you rely on them.</p></div>}
 // Placeholder card for an exchange we cover but have no price feed for. Shows live hours and lets a person ask to be told when data arrives.
 // "Notify me" is kept on the device, and in the market_interest table when signed in (supabase/market-interest.sql), so we can see what people want.
-function useWish(){const S=useS();const [w,setW]=useState(()=>{try{return JSON.parse(localStorage.getItem('stockr.gwish')||'[]')}catch(e){return[]}});
-  const toggle=async code=>{const on=!w.includes(code),n=on?[...w,code]:w.filter(x=>x!==code);setW(n);try{localStorage.setItem('stockr.gwish',JSON.stringify(n))}catch(e){}
+function useWish(){const S=useS();const [w,setW]=useState(()=>{try{return JSON.parse(localStorage.getItem('stocker.gwish')||'[]')}catch(e){return[]}});
+  const toggle=async code=>{const on=!w.includes(code),n=on?[...w,code]:w.filter(x=>x!==code);setW(n);try{localStorage.setItem('stocker.gwish',JSON.stringify(n))}catch(e){}
     S.toast(on?'We will tell you when '+code+' data is live':'Removed '+code);
     if(AUTH.live){try{if(on)await SB.from('market_interest').upsert({symbol:code},{onConflict:'user_id,symbol',ignoreDuplicates:true});else await SB.from('market_interest').delete().eq('symbol',code)}catch(e){}}};
   return [w,toggle]}
@@ -41,7 +41,7 @@ function PlayPromo(){const {fills,cash,setModal,go,watch}=useS();if(fills&&fills
   return <div className="playcard"><span className="tile green sm"><Icon n="bolt" s={20}/></span><div className="col sp" style={{gap:2,minWidth:200}}><b style={{fontSize:16}}>You have {usd(cash==null?SIM_START:cash)} in play money</b><span className="pc-s">Real quotes, no risk. Make your first trade and climb the leaderboard.</span></div><button className="btn pri" onClick={()=>setModal({t:'trade',sym,side:'buy'})}>Try a trade with {sym}</button></div>}
 // One nudge at a time on Home: the first-trade prompt until the person trades, then the challenge banner.
 // First-trade checklist on Home. Closes with the X, and hides itself once all four steps are done.
-const CL_KEY='stockr.checklist',CL_ASK='stockr.cl.ask';
+const CL_KEY='stocker.checklist',CL_ASK='stocker.cl.ask';
 function FirstSteps(){const S=useS();const {fills,msgs,following,go,setMode}=S;const [joined]=useChallengeJoined();
   const [hide,setHide]=useState(()=>{try{return localStorage.getItem(CL_KEY)==='hide'}catch(e){return false}});
   const asked=(msgs||[]).some(x=>x.role==='u');
@@ -176,7 +176,7 @@ function FactsCard({c}){const f=FACTS[c.sym]||[],na=<span className="muted">N/A<
   return <div className="card col" style={{gap:14}} aria-label="Company facts"><b>Company facts</b><div className="grid g2">{rows.map(([t,l])=><div key={t} className="col" style={{gap:6}}><div className="muted" style={{fontSize:12,fontWeight:600}}>{t}</div><div className="kv">{l.map(([k,x])=><React.Fragment key={k}><span>{k}</span><span>{x}</span></React.Fragment>)}</div></div>)}</div>
     <div className="muted" style={{fontSize:12}}>Compiled from public company profiles and filings (Yahoo Finance, Google Finance and CNN Business list these fields). Employee counts are rounded. N/A means not available.</div></div>}
 function Terminal(){const S=useS();const {route,go,watch,toggleWatch,fav,toggleFav,askAgent,openTrade}=S;const sym=route.sym||'MCD';const c=COMP[sym];
-  const [cand,setCandS]=useState(()=>{try{return localStorage.getItem('stockr.candles')==='1'}catch(e){return false}});const setCand=v=>{setCandS(v);try{localStorage.setItem('stockr.candles',v?'1':'0')}catch(e){}};const [cmp,setCmp]=useState(route.cmp||'');const [tab,setTab]=useState(route.tab||(c.ipo?'Forecast':'Overview'));const [side,setSide]=useState('buy');const [range,setRange]=useState('1Y');
+  const [cand,setCandS]=useState(()=>{try{return localStorage.getItem('stocker.candles')==='1'}catch(e){return false}});const setCand=v=>{setCandS(v);try{localStorage.setItem('stocker.candles',v?'1':'0')}catch(e){}};const [cmp,setCmp]=useState(route.cmp||'');const [tab,setTab]=useState(route.tab||(c.ipo?'Forecast':'Overview'));const [side,setSide]=useState('buy');const [range,setRange]=useState('1Y');
   useEffect(()=>{S.setCcyCtx(c.ccy||'USD');return()=>S.setCcyCtx('USD')},[c.ccy]);
   useEffect(()=>{setCmp(route.cmp||'');setTab(route.tab||(COMP[route.sym||'MCD'].ipo?'Forecast':'Overview'))},[route]);
   const b=cmp&&COMP[cmp];const tabs=c.lite?['Overview','Orders','News']:c.ipo?['Forecast','Overview','Leadership','News']:['Overview','Financials','Leadership','Forecast','Orders','News'];
@@ -354,7 +354,7 @@ function Profile(){const S=useS();const {route,me,setMe,go,premium,copied,startC
 /* Profile extras: rewards (streak), league and socials. */
 // Streak boost: a current streak of 7 days lifts a trader 1 league, 30 days lifts them 2 leagues (capped at the top league). It lasts while the streak does.
 // Member since: the real sign-up date from the database, or (prototype) the first time this browser opened the app. Demo traders get a stable made-up date in 2026.
-const sinceOf=(u,self)=>{if(self){if(u.since)return new Date(u.since);try{let v=localStorage.getItem('stockr.since');if(!v){v=new Date().toISOString();localStorage.setItem('stockr.since',v)}return new Date(v)}catch(e){return new Date()}}
+const sinceOf=(u,self)=>{if(self){if(u.since)return new Date(u.since);try{let v=localStorage.getItem('stocker.since');if(!v){v=new Date().toISOString();localStorage.setItem('stocker.since',v)}return new Date(v)}catch(e){return new Date()}}
   let h=0;const k=String(u.handle||u.sid||'x');for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))>>>0;return new Date(Date.UTC(2026,0,1)+(h%340)*864e5)};
 const fmtSince=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
 const REF_DEMO=[['kelly_carry',2],['peter_pivot',5],['ali_arb',9]];   // sample rows for the prototype with no database

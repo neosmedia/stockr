@@ -72,10 +72,10 @@ function yearSummary(S,joined,year,now){const cur=challengeWeek(now),base=(year-
   const bs=joined?seasons.filter(x=>x.you&&x.you.trades).sort((a,b)=>b.you.ret-a.you.ret)[0]||null:null;
   const top3=rows.filter(r=>r.sd!=null).slice(0,3).map(r=>({label:r.kind==='ai'?r.name:'@'+r.handle,ret:r.ret,pts:rangeSeries(r,yearWin(year)[0],yearWin(year)[1],now)}));
   return {year,seasons,rows,you,top:rows[0],hw,aw,best,bs,n:rows.length,top3}}
-const chalKey='stockr.challenge.'+CHALLENGE.year;
+const chalKey='stocker.challenge.'+CHALLENGE.year;
 function useChallengeJoined(){const read=()=>{try{return localStorage.getItem(chalKey)==='1'}catch(e){return false}};const [j,setJ]=useState(read);
-  useEffect(()=>{const f=()=>setJ(read());window.addEventListener('stockr-chal',f);return()=>window.removeEventListener('stockr-chal',f)},[]);
-  const join=()=>{try{localStorage.setItem(chalKey,'1')}catch(e){}window.dispatchEvent(new Event('stockr-chal'));if(AUTH.live)AUTH.joinChallenge()};return [j,join]}
+  useEffect(()=>{const f=()=>setJ(read());window.addEventListener('stocker-chal',f);return()=>window.removeEventListener('stocker-chal',f)},[]);
+  const join=()=>{try{localStorage.setItem(chalKey,'1')}catch(e){}window.dispatchEvent(new Event('stocker-chal'));if(AUTH.live)AUTH.joinChallenge()};return [j,join]}
 function useNow(ms){const [n,setN]=useState(Date.now());useEffect(()=>{const t=setInterval(()=>setN(Date.now()),ms||1000);return()=>clearInterval(t)},[ms]);return n}
 function fmtLeft(ms){if(ms<=0)return '0m';const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4),s=Math.floor(ms%6e4/1e3);return d?d+'d '+h+'h '+m+'m':h?h+'h '+m+'m '+s+'s':m+'m '+s+'s'}
 // Countdown: separate boxes for days, hours, minutes and seconds (days drop away when there are none). Screen readers get one plain sentence, not a tick a second.

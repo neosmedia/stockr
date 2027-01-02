@@ -38,7 +38,7 @@ function ToastBox({m,lg,onHold,onRelease,onClose}){const L=lg==null?null:LEAGUES
 function App(){
   useEffect(()=>{installMono()},[]);
   const first=useRef(undefined);if(first.current===undefined)first.current=(ROUTES&&parsePath())||null;
-  if(first.current&&first.current.t==='ref'){try{localStorage.setItem('stockr.ref',first.current.code)}catch(e){}try{history.replaceState(null,'','/')}catch(e){}first.current=null}   // a referral link: remember who sent them, then show the normal sign-up page   // the page the address asked for
+  if(first.current&&first.current.t==='ref'){try{localStorage.setItem('stocker.ref',first.current.code)}catch(e){}try{history.replaceState(null,'','/')}catch(e){}first.current=null}   // a referral link: remember who sent them, then show the normal sign-up page   // the page the address asked for
   const [legal,setLegalRaw]=useState(first.current&&first.current.t==='legal'?first.current.doc:null);   // 'terms' | 'privacy' | null: full-page legal view over everything
   const [pub,setPub]=useState(first.current&&(first.current.t==='company'||first.current.t==='missing'||first.current.t==='user'||first.current.t==='challenge'||first.current.t==='notfound'||first.current.t==='status')?first.current:null);   // public company page for visitors who are not signed in
   useEffect(()=>{if(pub&&pub.t==='missing'&&pub.sym&&REMOTE){let dead=false;ensureCompany(pub.sym).then(c=>{if(!dead&&c)setPub({t:'company',sym:pub.sym})});return()=>{dead=true}}},[pub&&pub.t,pub&&pub.sym]);
@@ -68,7 +68,7 @@ function App(){
   const [guest,setGuest]=useState(false);
   const logout=async()=>{await AUTH.signOut();clearDemoMe();setGuest(false);setMe(blankMe());setPremium(false);setOnbStep(0);setStage('onb')};
   const [route,setRoute]=useState(()=>(demoMe.current&&initApp.current)||{page:'home'});const [mode,setMode]=useState(()=>demoMe.current&&initApp.current&&initApp.current.page!=='home'?'panel':'agent');const [dock,setDock]=useState(false);const [collapsed,setCollapsed]=useState(false);
-  const [ccyMode,setCcyModeS]=useState(()=>{try{const v=localStorage.getItem('stockr.ccy');return v&&(v==='auto'||FX[v])?v:'auto'}catch(e){return 'auto'}});const setCcyMode=v=>{setCcyModeS(v);try{localStorage.setItem('stockr.ccy',v)}catch(e){}};const [ccyCtx,setCcyCtx]=useState('USD');
+  const [ccyMode,setCcyModeS]=useState(()=>{try{const v=localStorage.getItem('stocker.ccy');return v&&(v==='auto'||FX[v])?v:'auto'}catch(e){return 'auto'}});const setCcyMode=v=>{setCcyModeS(v);try{localStorage.setItem('stocker.ccy',v)}catch(e){}};const [ccyCtx,setCcyCtx]=useState('USD');
   const dispCcy=ccyMode==='auto'?(FX[ccyCtx]?ccyCtx:'USD'):ccyMode;DISP.code=dispCcy;   // read by mny() during this render
   const [sub,setSub]=useState(()=>(demoMe.current&&initApp.current&&initApp.current.sub)||'Stocks');const [hubTab,setHubTab]=useState(()=>(demoMe.current&&initApp.current&&initApp.current.tab&&initApp.current.page==='hub'&&initApp.current.tab)||'Feed');
   const [watch,setWatch]=useState(['NVDA','MCD','ANT','SPCX']);const [fav,setFav]=useState(['MCD','NVDA','ANT','SPCX']);const [following,setFollowing]=useState(['tyler_ltd']);
@@ -98,16 +98,16 @@ function App(){
   const FF=useFeatureFlags(stage);const {flags,setFlag,paperOn,setPaperOn,realStatus,setRealStatus,paper,gemsOn,reloadOn}=FF;
   // wkN is the current week (0 before week 1 opens, plus the demo skip). The reload is claimable once wkN passes the last week claimed.
   const wkN=wkReal+wkSkip;const claimable=reloadOn&&wkN>claimedWk;
-  const [alerts,setAlerts]=useState(()=>{try{const a=JSON.parse(localStorage.getItem('stockr.alerts')||'[]');return Array.isArray(a)?a.filter(x=>x&&COMP[x.sym]&&x.px>0):[]}catch(e){return []}});
-  useEffect(()=>{try{localStorage.setItem('stockr.alerts',JSON.stringify(alerts))}catch(e){}},[alerts]);
+  const [alerts,setAlerts]=useState(()=>{try{const a=JSON.parse(localStorage.getItem('stocker.alerts')||'[]');return Array.isArray(a)?a.filter(x=>x&&COMP[x.sym]&&x.px>0):[]}catch(e){return []}});
+  useEffect(()=>{try{localStorage.setItem('stocker.alerts',JSON.stringify(alerts))}catch(e){}},[alerts]);
   const addAlert=(sym,dir,px)=>setAlerts(a=>[...a,{id:Date.now()+Math.random(),sym,dir,px,fired:false,at:Date.now()}]);const removeAlert=id=>setAlerts(a=>a.filter(x=>x.id!==id));
   useEffect(()=>{const hit=alerts.filter(a=>!a.fired&&COMP[a.sym]&&(a.dir==='above'?COMP[a.sym].price>=a.px:COMP[a.sym].price<=a.px));if(!hit.length)return;
     setAlerts(a=>a.map(x=>hit.some(h=>h.id===x.id)?{...x,fired:true,firedAt:Date.now()}:x));
     hit.forEach(h=>{const c=COMP[h.sym];const msg=h.sym+' went '+h.dir+' '+SYM[c.ccy]+fmt(h.px)+' (now '+SYM[c.ccy]+fmt(c.price)+')';social.pushNotif('alert',msg);toast('Alert: '+msg)})},[tick,alerts]);
   const rlSeen=useRef(0);useEffect(()=>{if(claimable&&rlSeen.current!==wkN){rlSeen.current=wkN;social.pushNotif('reload','Week '+wkN+' reload is ready. Claim your new $5,000 in Portfolio')}},[claimable,wkN]);
   // Winners at each reset: tell the player once when a new season has started, and once when the year in review opens.
-  useEffect(()=>{const chk=()=>{try{const sn=seasonAt().n,k='stockr.seasonSeen',last=+localStorage.getItem(k)||0;if(sn>0){if(last&&sn>last)social.pushNotif('reload','Season '+(sn-1)+' winners are in. Season '+sn+' starts fresh, see the challenge');localStorage.setItem(k,String(sn))}
-    const ry=reviewYear(),k2='stockr.yearSeen';if(ry&&(+localStorage.getItem(k2)||0)<ry){social.pushNotif('reload','Your '+ry+' in review is ready. See the challenge');localStorage.setItem(k2,String(ry))}}catch(e){}};chk();const t=setInterval(chk,60000);return()=>clearInterval(t)},[]);
+  useEffect(()=>{const chk=()=>{try{const sn=seasonAt().n,k='stocker.seasonSeen',last=+localStorage.getItem(k)||0;if(sn>0){if(last&&sn>last)social.pushNotif('reload','Season '+(sn-1)+' winners are in. Season '+sn+' starts fresh, see the challenge');localStorage.setItem(k,String(sn))}
+    const ry=reviewYear(),k2='stocker.yearSeen';if(ry&&(+localStorage.getItem(k2)||0)<ry){social.pushNotif('reload','Your '+ry+' in review is ready. See the challenge');localStorage.setItem(k2,String(ry))}}catch(e){}};chk();const t=setInterval(chk,60000);return()=>clearInterval(t)},[]);
   // Limit orders rest until the price reaches the limit, then fill at the limit price. One order per pass, so cash and holdings are never read stale.
   useEffect(()=>{const o=orders.find(x=>{const c=COMP[x.sym];return c&&(x.side==='buy'?c.price<=x.px:c.price>=x.px)});if(!o||tradeBlock)return;
     const c=COMP[o.sym];const need=o.qty*o.px*c.fx;const held=holdings[o.sym]?holdings[o.sym].sh:0;

@@ -440,7 +440,7 @@ function AlertModal({sym,close}){const S=useS();const c=COMP[sym];if(!c)return n
     <p className="muted" style={{fontSize:12,margin:0}}>Alerts appear in your bell and as a message while Stocker is open. Email and push arrive with the full launch.</p></div>}
 // Morning brief: a quick read of what moved on your watchlist. Built from the prices we hold, nothing is sent anywhere.
 function MorningBrief(){const S=useS();const {watch,go,askAgent,alerts}=S;
-  const KEY='stockr.brief.closed';const day=new Date().toLocaleDateString('en-CA');const [closed,setClosed]=useState(()=>{try{return localStorage.getItem(KEY)===day}catch(e){return false}});
+  const KEY='stocker.brief.closed';const day=new Date().toLocaleDateString('en-CA');const [closed,setClosed]=useState(()=>{try{return localStorage.getItem(KEY)===day}catch(e){return false}});
   const rows=watch.map(q=>COMP[q]).filter(c=>c&&!c.ipo&&c.chg!=null);if(closed||rows.length<1)return null;
   const up=rows.filter(c=>c.chg>=0).length,dn=rows.length-up;const best=[...rows].sort((a,b)=>b.chg-a.chg)[0],worst=[...rows].sort((a,b)=>a.chg-b.chg)[0];const avg=rows.reduce((a,c)=>a+c.chg,0)/rows.length;
   const hr=new Date().getHours();const hi=alerts.filter(a=>a.fired&&Date.now()-(a.firedAt||0)<864e5).length;

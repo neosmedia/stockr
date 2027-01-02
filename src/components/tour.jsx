@@ -2,7 +2,7 @@ import React,{useState,useEffect,useRef} from 'react';
 import {Icon} from './icons';
 import {useS} from '../lib/context';
 // Optional mini tour. Pops over the real screen, ringing each spot with a pulsing dot. Offered once after sign-up; also reachable from the agent ("show me around") and the command bar (TOUR).
-const TOUR_KEY='stockr_tour';
+const TOUR_KEY='stocker_tour';
 const TOUR_STEPS=[
  {t:'Welcome to Stocker',b:'A one minute tour of where things are. Use the buttons or the arrow keys, and skip any time.'},
  {sel:'[data-tour=composer]',page:'home',t:'Ask Stocker Intelligence',b:'Type a question or @mention a company. It researches, compares and draws tables and charts. Try: Compare @NVDA and @AMD.'},
