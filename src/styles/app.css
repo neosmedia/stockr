@@ -67,6 +67,7 @@ h3{font-size:14px;font-weight:600}
 .seg{display:inline-flex;background:var(--bg3);border-radius:999px;padding:3px;gap:2px}
 .seg button{height:30px;padding:0 14px;border-radius:999px;font-weight:600;font-size:13px;color:var(--fg2)}
 .seg button{display:inline-flex;align-items:center;gap:6px}
+.seg{max-width:100%;overflow-x:auto;scrollbar-width:none}.seg::-webkit-scrollbar{display:none}.seg button{white-space:nowrap;flex:none}
 .viewbar{display:flex;justify-content:center;padding:14px 20px 0;flex:none}.viewbar.dvb{padding:0;margin-top:-14px}@media (max-width:900px){.viewbar.dvb{margin-top:-6px}}@media (max-width:700px){.viewbar.dvb{margin-top:-2px}}
 .seg button.on{background:var(--bg);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.18)}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
@@ -620,7 +621,7 @@ button,a,[role=button],[role=tab],[role=radio],[role=switch],select,.chip,.ib{to
 /* phones: segmented buttons keep their labels dead centre, tablist segments share the width evenly */
 @media (max-width:900px){
   .seg button{display:inline-flex!important;align-items:center!important;justify-content:center!important;text-align:center!important}
-  .seg[role="tablist"]{display:flex}.seg[role="tablist"] button{flex:1 1 0;min-width:0}
+  .seg[role="tablist"]{display:flex}.seg[role="tablist"] button{flex:1 1 auto;min-width:max-content}
 }
 
 /* SSO buttons: secondary pill buttons, same shape and height as the primary Continue button */
