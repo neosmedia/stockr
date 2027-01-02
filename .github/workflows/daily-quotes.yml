@@ -1,0 +1,29 @@
+# Refreshes public/quotes-snapshot.json once a weekday after the US close, then commits it so Vercel redeploys.
+# Setup: GitHub repo > Settings > Secrets and variables > Actions > New repository secret > FINNHUB_KEY.
+# The key stays in GitHub secrets only. Never put it in the app or a VITE_ variable.
+name: Daily quotes
+on:
+  schedule:
+    - cron: '45 21 * * 1-5'   # 21:45 UTC, after the US close in both winter and summer time
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Fetch quotes
+        env:
+          FINNHUB_KEY: ${{ secrets.FINNHUB_KEY }}
+        run: node scripts/quotes-snapshot.mjs
+      - name: Commit if changed
+        run: |
+          git config user.name "stocker-bot"
+          git config user.email "stocker-bot@users.noreply.github.com"
+          git add public/quotes-snapshot.json
+          git diff --cached --quiet || (git commit -m "Daily quotes snapshot" && git push)
