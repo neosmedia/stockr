@@ -1,12 +1,12 @@
 import React,{useState,useEffect,useRef} from 'react';
-import {COMP, INDICES, SYMS, UMAP, USERS, fmtIn, useMarkets} from '../data/data';
-import {SIM_START, copyText, dir, errMsg, fmt, pct, price, rp, usd} from '../lib/helpers';
+import {COMP, DISP, INDICES, SYMS, UMAP, USERS, fmtIn, useMarkets} from '../data/data';
+import {SIM_START, copyText, dir, errMsg, fmt, mny, pct, price, rp, usd} from '../lib/helpers';
 import {Avatar, CoLogo, Icon, Loader, P, Wordmark} from './icons';
 import {SITE, useS} from '../lib/context';
 import {SHIELD} from './shield';
 import {AdvertiseForm} from './advertise';
 import {CoinIco, Empty, GemIco, Hint, PM_ICON, RedDot} from './ui';
-import {DailyWheel, GemShopModal} from '../lib/lazy';
+import {CcyChip, CurrencyModal, DailyWheel, GemShopModal} from '../lib/lazy';
 import {ShareCardModal} from '../lib/lazy';
 import {BellMenu} from './network';
 import {CopyTradeForm, ImportTrades, OrderTicket, Premium} from '../lib/lazy';
@@ -363,6 +363,7 @@ function ProfileMenu(){const S=useS();const {me,go,route}=S;const [open,setOpen]
     <div className="pm-h">{S.guest?'Guest':(me.email||(me.handle?'@'+me.handle:me.name))}</div>
     {item('user','Profile',()=>S.openProfile(me.handle))}
     <button role="menuitem" className="pm-i" onClick={()=>{setOpen(false);S.openGemShop()}}><GemIco s={18}/><span className="sp">Diamond Store</span><span className="muted pm-k num">{S.gems}</span></button>
+    {item('globe','Currency: '+S.dispCcy,()=>S.setModal({t:'currency'}))}
     {item('gear','Settings',()=>go('settings'),<span className="muted pm-k">⌘ ,</span>)}
     {item('help','Tour',()=>S.startTour())}
     {item('msg','Feedback',()=>S.setModal({t:'feedback'}))}
@@ -390,7 +391,7 @@ function TopBar(){const S=useS();const {mode,setMode,theme,setTheme,dock,setDock
   return <header className="top">
     <button className="wmbtn show-sm" onClick={()=>S.go('home')} aria-label="Stocker home"><Wordmark size={22}/></button>
     <span className={'tag hide-sm'+(n?' pos':'')} title={mtip}><span className={'dot'+(n?'':' off')}/>{n} of {mk.rows.length} markets open</span><span className="sp"/>
-    <div className="balchip" data-tour="balance" role="group" aria-label="Balance and gems"><button className="bc" onClick={()=>S.go('portfolio')} aria-label={'Cash balance $'+fmt(S.cash==null?SIM_START:S.cash,0)+'. Open portfolio'} title="Paper cash balance"><b className="num">{'$'+fmt(S.cash==null?SIM_START:S.cash,0)}</b><CoinIco s={18}/></button><button className="bc bgem" onClick={S.openGemShop} aria-label={(S.gems||0)+' gems. Open the Diamond Store'} title="Gem shop"><GemIco s={14}/><b className="num">{S.gems||0}</b></button></div>
+    <CcyChip cls="hide-sm"/><div className="balchip" data-tour="balance" role="group" aria-label="Balance and gems"><button className="bc" onClick={()=>S.go('portfolio')} aria-label={'Cash balance '+mny(S.cash==null?SIM_START:S.cash)+'. Open portfolio'} title={DISP.code==='USD'?'Paper cash balance':'Paper cash balance, '+usd(S.cash==null?SIM_START:S.cash)+' USD'}><b className="num">{mny(S.cash==null?SIM_START:S.cash)}</b><CoinIco s={18}/></button><button className="bc bgem" onClick={S.openGemShop} aria-label={(S.gems||0)+' gems. Open the Diamond Store'} title="Gem shop"><GemIco s={14}/><b className="num">{S.gems||0}</b></button></div>
     {mode==='panel'&&<button className={'btn sm'+(dock?' pri':' out si')} onClick={()=>setDock(!dock)}><Icon n="spark" s={14}/><span className="asktxt">Ask SI</span></button>}
     <button className="ib" data-tour="search" onClick={openSearch} aria-label="Search"><Icon n="search" s={21}/></button><button className={'ib'+(premium?' pm-on':'')} onClick={()=>openPremium()} aria-label="Premium" title="Stocker Premium"><Icon n={PM_ICON} s={19}/></button><button className="ib hide-sm" onClick={openGift} aria-label="Invite friends"><Icon n="gift" s={19}/></button><BellMenu/>
     <button className="ib" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label="Toggle theme" title="Light or dark"><Icon n={theme==='dark'?'sun':'moon'} s={21}/></button></header>}
@@ -440,6 +441,7 @@ function Modals(){const S=useS();const m=S.modal;
   if(m.t==='premium'){wide=true;body=<><button className="ib sm" style={{position:'absolute',right:16,top:16}} onClick={close} aria-label="Close"><Icon n="x"/></button><Premium ctx={m.ctx}/></>}
   if(m.t==='gift')body=<><div className="row" style={{marginBottom:12}}><h2 className="sp">Invite friends</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div><p className="muted" style={{marginBottom:16}}>Friends get a free month of Premium. You get one for each friend who joins.</p><div className="row"><input id="ref" className="in mono" readOnly value={SITE.domain+'/r/'+S.me.sid}/><button className="btn pri" onClick={async()=>{S.toast(await copyText(SITE.domain+'/r/'+S.me.sid)?'Invite link copied':'Could not copy. Your link is '+SITE.domain+'/r/'+S.me.sid)}}>Copy</button></div></>;
   if(m.t==='gemshop'){body=<GemShopModal close={close}/>}
+  if(m.t==='currency'){body=<CurrencyModal close={close}/>}
   if(m.t==='copy'){const u=UMAP[m.handle];body=<><div className="row" style={{marginBottom:16}}><h2 className="sp">Copy @{u.handle}</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div><div className="row" style={{marginBottom:16}}><Avatar u={u} s={48}/><div className="sp"><b>{u.name}</b><div className="muted">{rp(u.ret)} practice return · risk {u.risk}/10</div></div></div><label className="l" htmlFor="amt">Amount to allocate (USD)</label><input id="amt" className="in num" value={amt} onChange={e=>setAmt(Math.max(0,parseInt(e.target.value)||0))}/><div className="row wrap" style={{margin:'12px 0 20px'}}>{[500,1000,2500,5000].map(a=><button key={a} className={'chip'+(amt===a?' on':'')} onClick={()=>setAmt(a)}>{usd(a)}</button>)}</div><p className="muted" style={{fontSize:12,marginBottom:16}}>New trades by @{u.handle} are mirrored in proportion. You can stop copying at any time. Past returns do not predict future results.</p><button className="btn pri lg block" disabled={!amt||amt>S.cash} onClick={()=>{S.confirmCopy(u.handle,amt);close()}}>Start copying</button>{amt>S.cash&&<p className="neg" style={{marginTop:8,fontSize:12}}>Amount is above your buying power of {usd(S.cash)}.</p>}</>}
   if(m.t==='search'){const l=q.toLowerCase();const cs=SYMS.filter(s=>!l||s.toLowerCase().includes(l)||COMP[s].name.toLowerCase().includes(l)).slice(0,6);const us=l?USERS.filter(u=>u.handle.includes(l)||u.sid.toLowerCase().includes(l)).slice(0,3):USERS.slice(0,2);
     const cmdOn=PREFS.cmdbar!==false;const cmd=cmdOn?parseCmd(q,S.route.sym):null;

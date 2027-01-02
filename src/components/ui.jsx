@@ -1,11 +1,11 @@
 import React,{useState,useEffect} from 'react';
-import {COMP} from '../data/data';
-import {dir, pct, price, rangeData} from '../lib/helpers';
+import {COMP, DISP, FX, SYM} from '../data/data';
+import {dir, fmt, pct, price, rangeData} from '../lib/helpers';
 import {CoLogo, Icon} from './icons';
 import {LineChart} from './charts';
 import {useS} from '../lib/context';
 // Shared building blocks: empty states, cells, tiles, and the single definitions of the gem mark (GEM_IMG overrides it with an image) and the Premium mark (PM_ICON).
-function PriceCell({c}){return <div className="col" style={{gap:0,alignItems:'flex-end'}}><span className="num" style={{fontWeight:600}}>{price(c)}</span><span className={'num '+dir(c.chg)} style={{fontSize:12}}>{c.ipo?'IPO':pct(c.chg)}</span></div>}
+function PriceCell({c}){return <div className="col" style={{gap:0,alignItems:'flex-end'}}><span className="num" style={{fontWeight:600}}>{price(c)}</span><span className={'num '+dir(c.chg)} style={{fontSize:12}}>{c.ipo?'IPO':pct(c.chg)}</span>{DISP.code!==c.ccy&&c.fx&&<span className="num muted" style={{fontSize:11}} title={'Converted at a sample rate'}>{'≈ '+SYM[DISP.code]+fmt(c.price*c.fx/FX[DISP.code],c.price*c.fx/FX[DISP.code]>=1000?0:2)}</span>}</div>}
 function WatchStar({sym,s=16,boxed}){const {watch,toggleWatch}=useS();const on=watch.includes(sym);return <button type="button" className={'ib '+(boxed?'':'sm ')+'star'+(on?' on':'')} style={boxed?{background:'var(--bg3)'}:undefined} onClick={e=>{e.stopPropagation();toggleWatch(sym)}} aria-label={(on?'Remove '+sym+' from':'Add '+sym+' to')+' watchlist'} aria-pressed={on} title={on?'In your watchlist. Click to remove':'Add to watchlist'}><Icon n="star" s={s} fill={on?'currentColor':'none'} color={on?'#f5b301':undefined}/></button>}
 const CoCell=React.memo(CoCellBase);
 function CoCellBase({c}){return <div className="row" style={{gap:12}}><CoLogo c={c}/><div className="col" style={{gap:0}}><b>{c.sym}</b><span className="muted" style={{fontSize:12}}>{c.name}</span></div></div>}
@@ -32,7 +32,7 @@ const RedDot=({on,pulse})=>on?<span className={'rdot'+(pulse?' pulse':'')} aria-
 const WARN_RX=/coming soon|not available|human first|very fast|could not verify|too many|wait a|try again in|slow down|not open yet|is off|waitlist|need attention|moved down|offline|out of date|blocked|could not|couldn.t|can.t |cannot|failed|not enough|over 2 MB|already |no shares|no buying|expired|invalid|incorrect/i;
 const ERR_RX=/could not|couldn.t|failed|invalid|incorrect|expired|blocked|not enough|no shares|no buying|over 2 MB|cannot|can.t /i;   // real failures show red; the rest of WARN_RX (coming soon, wait, offline...) is a pending or heads-up state and shows orange
 const isWarn=t=>WARN_RX.test(String(t||''));const isErr=t=>isWarn(t)&&ERR_RX.test(String(t||''));
-function WarnIcon({s=16}){return <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flex:'none'}}><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>}
+function WarnIcon({s=16}){return <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flex:'none',overflow:'visible'}}><path d="M12 3.6 21.3 19.6H2.7z" fill="currentColor" fillOpacity=".2"/><path d="M12 9.6v4.4"/><path d="M12 17h.01" strokeWidth="2.6"/></svg>}
 function Hint({t}){return isWarn(t)&&!isErr(t)?<div className="hint warn" role="status"><WarnIcon/><span>{t}</span></div>:<div className="hint bad" role="alert">{t}</div>}
 function useOnline(){const [on,setOn]=useState(typeof navigator==='undefined'||navigator.onLine!==false);useEffect(()=>{const a=()=>setOn(true),b=()=>setOn(false);window.addEventListener('online',a);window.addEventListener('offline',b);return()=>{window.removeEventListener('online',a);window.removeEventListener('offline',b)}},[]);return on}
 // Shown under the top bar when the whole screen is affected: no connection, or live prices have stopped updating.

@@ -1,6 +1,6 @@
 import React,{useState,useEffect,useRef,useMemo} from 'react';
-import {UMAP} from '../data/data';
-import {LEAGUES, SIM_START, cap, leagueOf, pct, rp, usd} from '../lib/helpers';
+import {CCY_LIST, CCY_NAME, FX, SYM, UMAP} from '../data/data';
+import {LEAGUES, SIM_START, cap, fmt, leagueOf, pct, rp, usd} from '../lib/helpers';
 import {Avatar, Icon, P, Wordmark} from './icons';
 import {useS} from '../lib/context';
 import {SiteFooter} from '../lib/lazy';
@@ -120,6 +120,15 @@ function GemShopModal({close}){const S=useS();const short=S.gems<GEM_TIERS[0][1]
     <p className="muted" style={{fontSize:14,margin:'-6px 0 0'}}>Challenge play money only.</p>
     <div className="gsgrid" role="list">{GEM_TIERS.map(([amt,cost],i)=>{const ok=S.gems>=cost;return <div key={amt} role="listitem" className={'gstile'+(ok?'':' off')}><span className="gsk">Paper cash</span><b className="num gsv">{usd(amt)}</b><button className={'btn sm block '+(ok?'soft':'out')} disabled={!ok} title={ok?'Add '+usd(amt)+' to your balance':'Need '+(cost-S.gems)+' more gems'} aria-label={'Get '+usd(amt)+' for '+cost+' gems'} onClick={()=>S.buyCash(i)}><span className="num">{cost}</span><GemIco s={15}/></button></div>})}</div>
     {S.dailyReady&&<div className="row"><button className="btn go block" onClick={()=>{close();S.claimDaily()}}>Daily claim</button></div>}</div>}
+// Currency picker. "Follow the market" shows amounts in the currency of the market being viewed; a fixed currency stays put.
+function CurrencyModal({close}){const S=useS();const auto=S.ccyMode==='auto';const pick=k=>{S.setCcyMode(k);close()};
+  const r=1/FX[S.dispCcy];
+  return <div className="col ccym" style={{gap:14}} aria-label="Currency"><div className="row" style={{gap:10,alignItems:'center'}}><h2 className="sp" style={{fontSize:22}}>Currency</h2><button className="ib sm" onClick={close} aria-label="Close"><Icon n="x"/></button></div>
+    <p className="muted" style={{fontSize:14,margin:'-6px 0 0'}}>Choose how amounts are shown. Your practice account stays in US dollars.</p>
+    <button className={'ccya'+(auto?' on':'')} aria-pressed={auto} onClick={()=>pick('auto')}><span className="ccyk"><Icon n="globe" s={18}/></span><span className="col sp" style={{gap:2,textAlign:'left'}}><b>Follow the market</b><span className="muted" style={{fontSize:12}}>Amounts switch to the currency of the market you are viewing. Now: {S.ccyCtx}.</span></span>{auto&&<Icon n="check" s={16}/>}</button>
+    <div className="ccyg" role="list">{CCY_LIST.map(k=><button key={k} role="listitem" className={'ccyt'+(!auto&&S.ccyMode===k?' on':'')} aria-pressed={!auto&&S.ccyMode===k} onClick={()=>pick(k)}><b className="num ccys">{SYM[k].trim()}</b><span className="ccyc">{k}</span><span className="muted ccyn">{CCY_NAME[k]}</span></button>)}</div>
+    <p className="muted" style={{fontSize:12,lineHeight:1.5}}>Sample rates, Dec 31, 2026. 1 USD = {fmt(r,r>=100?1:r>=10?2:3)} {S.dispCcy}. Live rates arrive with the price feed.</p></div>}
+function CcyChip({cls}){const S=useS();const auto=S.ccyMode==='auto';return <button className={'btn sm out ccyb '+(cls||'')} onClick={()=>S.setModal({t:'currency'})} aria-label={'Currency: '+S.dispCcy+(auto?', following the market':'')+'. Change'} title={auto?'Currency follows the market. Tap to change.':'Currency. Tap to change.'}><span className="num">{S.dispCcy}</span>{auto&&<span className="ccyauto">auto</span>}</button>}
 function GemShop(){const S=useS();const now=useNow(1000);const d=new Date(now);const left24=S.lastClaim+864e5-now;const ready=left24<=0&&!S.pending;const cd=(ms=>{const t=Math.max(0,Math.ceil(ms/1000));const z=n=>String(n).padStart(2,'0');return z(Math.floor(t/3600))+':'+z(Math.floor(t%3600/60))+':'+z(t%60)})(left24);
   return <div className="card flat col" data-tour="gemshop" style={{gap:14}} aria-label="Gems"><div className="row"><b className="sp">Gems</b><span className="row" style={{gap:5}}><span className="num" style={{fontWeight:700}}>{S.gems}</span><GemIco s={16} label={S.gems+' gems'}/></span></div>
     <div className="row wrap" style={{gap:12}}><span className="tile sm green"><Icon n="gift" s={18}/></span><div className="col sp" style={{gap:2,minWidth:180}}><b>Daily spin</b><span className="muted" style={{fontSize:13}}>{S.pending>0?'You won '+S.pending+(S.pending===1?' gem':' gems')+'. Claim them.':ready?'Spin the wheel for 1 to 10 free gems.':'Your next free spin unlocks soon.'}</span></div>
@@ -159,4 +168,4 @@ function DailyWheel({close}){const S=useS();const now=useNow(1000);
     :<button className="btn pri wbtn wspin" disabled={busy} onPointerDown={e=>{if(e.pointerType!=='mouse'||e.button===0)startCharge()}} onPointerUp={()=>release()} onPointerLeave={()=>{if(charge>0)release()}} onPointerCancel={()=>{cancelAnimationFrame(raf.current);setCharge(0)}} onKeyDown={e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();release(.6)}}}>
       <span className="wfill" style={{transform:'scaleX('+charge+')'}}/><span className="wtxt">{busy?'Spinning':'Spin'}</span></button>}
     <p className="muted wnote num" aria-live="polite">{phase==='idle'?'Hold to spin harder':'Next spin in '+cd}</p></div>}
-export {ChalRow, ChallengeBanner, ChallengeBoard, ChallengePage, DailyWheel, DuelChart, GemShop, GemShopModal, GemsCard, HeroArt, HeroTile, PublicChallenge, ReloadCard, WHEEL_A, WHEEL_C, WinArt, WinRow, WinSpark, YearReview, wheelInk};
+export {CcyChip, ChalRow, ChallengeBanner, ChallengeBoard, ChallengePage, CurrencyModal, DailyWheel, DuelChart, GemShop, GemShopModal, GemsCard, HeroArt, HeroTile, PublicChallenge, ReloadCard, WHEEL_A, WHEEL_C, WinArt, WinRow, WinSpark, YearReview, wheelInk};

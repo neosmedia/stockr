@@ -1,6 +1,6 @@
 import React,{useState,useEffect,useRef} from 'react';
 import {preloadAll} from './lib/lazy';
-import {COMP, POSTS, SYM, SYMS, mulberry} from './data/data';
+import {COMP, DISP, FX, POSTS, SYM, SYMS, mulberry} from './data/data';
 import {LEAGUES, SIM_START, cap, dir, dv, fmt, installMono, leagueOf, pct, pe1, price, rp, usd} from './lib/helpers';
 import {Icon, Wordmark} from './components/icons';
 import {Ctx, SITE} from './lib/context';
@@ -64,6 +64,8 @@ function App(){
   const [guest,setGuest]=useState(false);
   const logout=async()=>{await AUTH.signOut();setGuest(false);setMe(blankMe());setPremium(false);setOnbStep(0);setStage('onb')};
   const [route,setRoute]=useState({page:'home'});const [mode,setMode]=useState('agent');const [dock,setDock]=useState(false);const [collapsed,setCollapsed]=useState(false);
+  const [ccyMode,setCcyModeS]=useState(()=>{try{const v=localStorage.getItem('stockr.ccy');return v&&(v==='auto'||FX[v])?v:'auto'}catch(e){return 'auto'}});const setCcyMode=v=>{setCcyModeS(v);try{localStorage.setItem('stockr.ccy',v)}catch(e){}};const [ccyCtx,setCcyCtx]=useState('USD');
+  const dispCcy=ccyMode==='auto'?(FX[ccyCtx]?ccyCtx:'USD'):ccyMode;DISP.code=dispCcy;   // read by mny() during this render
   const [sub,setSub]=useState('Stocks');const [hubTab,setHubTab]=useState('Feed');
   const [watch,setWatch]=useState(['NVDA','MCD','ANT','SPCX']);const [fav,setFav]=useState(['MCD','NVDA','ANT','SPCX']);const [following,setFollowing]=useState(['tyler_ltd']);
   const [holdings,setHoldings]=useState({});const [cash,setCash]=useState(SIM_START);const [realPL,setRealPL]=useState(0);const [acct,setAcct]=useState('sim');  // $5,000 practice account; realPL = profit and loss from closed trades, in USD
@@ -183,7 +185,7 @@ function App(){
   const askAgent=text=>{setMode('agent');send(text)};
   const act=a=>{if(a.type==='term')go('terminal',{sym:a.sym,cmp:a.cmp,tab:a.tab});else if(a.type==='watch'){const add=a.syms.filter(s=>!watch.includes(s));setWatch([...watch,...add]);toast(add.length?'Added '+add.join(', ')+' to watchlist':'Already on your watchlist')}else if(a.type==='trade')openTrade(a.sym,a.side);else if(a.type==='page')go(a.page);else if(a.type==='tour')startTour();else if(a.type==='gemshop')setModal({t:'gemshop'});else toast(a.m||'Done')};
   useEffect(()=>{const k=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();setModal({t:'search'})}if((e.metaKey||e.ctrlKey)&&e.key===','){e.preventDefault();go('settings')}if(e.key==='Escape')setModal(null)};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[]);
-  const S={me,setMe,logout,premium,setPremium,route,go,mode,setMode,dock,setDock,collapsed,setCollapsed,sub,setSub,hubTab,setHubTab,watch,fav,toggleWatch,toggleFav,following,toggleFollow,holdings,cash,realPL,simRet,copyTrade,fastForward,acct,setAcct,gems,gemLg,dailyReady,lastClaim,pending,claimDaily,spinDaily,claimSpin,vouchers,buyCash,openGemShop,redeemCash,gemNew,setGemNew,lgMoves,claimable,flags,setFlag,paper,paperOn,gemsOn,reloadOn,realStatus,setRealStatus,setPaperMoney,claimedWk,wkN,claimWeek,skipWeek,copied,posts,modal,msgs,theme,setTheme,fills,orders,addOrder,cancelOrder,importTrades,
+  const S={ccyMode,setCcyMode,ccyCtx,setCcyCtx,dispCcy,me,setMe,logout,premium,setPremium,route,go,mode,setMode,dock,setDock,collapsed,setCollapsed,sub,setSub,hubTab,setHubTab,watch,fav,toggleWatch,toggleFav,following,toggleFollow,holdings,cash,realPL,simRet,copyTrade,fastForward,acct,setAcct,gems,gemLg,dailyReady,lastClaim,pending,claimDaily,spinDaily,claimSpin,vouchers,buyCash,openGemShop,redeemCash,gemNew,setGemNew,lgMoves,claimable,flags,setFlag,paper,paperOn,gemsOn,reloadOn,realStatus,setRealStatus,setPaperMoney,claimedWk,wkN,claimWeek,skipWeek,copied,posts,modal,msgs,theme,setTheme,fills,orders,addOrder,cancelOrder,importTrades,
     jumpOnb:null,...social,online,feedStale,tradeBlock,tour,startTour,tourGo,endTour,toast,trade,openTrade,openPremium,startCopy,confirmCopy,addPost,send,askAgent,act,openProfile,closeModal:()=>setModal(null),openSearch:()=>setModal({t:'search'}),openGift:()=>setModal({t:'gift'}),openLegal:setLegal};
   /* Screen jumper helpers: restart onboarding at any step, or leave it with a demo profile filled in */
   const demo=m=>({...m,credits:m.credits==null?3:m.credits,name:m.name||'Alex Morgan',handle:m.handle||'alex_morgan',bio:m.bio||'',hue:m.hue==null?2:m.hue});
