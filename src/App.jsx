@@ -34,7 +34,7 @@ function useFeatureFlags(stage){
   return {flags,setFlag:(k,v)=>setFlags(f=>({...f,[k]:v})),paperOn,setPaperOn,realStatus,setRealStatus,paper,gemsOn:paper&&!!flags.leagues,reloadOn:paper&&!!flags.weekly_reload}}
 // Toast. On a level-up it carries the new league: its badge, a ring in the league colour and a short colour glow.
 function ToastBox({m,lg,onHold,onRelease,onClose}){const L=lg==null?null:LEAGUES[lg];
-  const w=!L&&isWarn(m);return <div key={m} className={'toast'+(L?' lg':'')+(w?' warn':'')+(w&&isErr(m)?' err':'')} role={w?'alert':'status'} aria-live={w?'assertive':'polite'} style={L?{'--tc':L.col}:undefined} onMouseEnter={onHold} onMouseLeave={onRelease}>{L?<span className="tb"><LeagueBadge i={lg} s={26}/></span>:w?<WarnIcon s={16}/>:<Icon n="check" s={14}/>}<span className="tm">{m}</span><button className="tx" onClick={onClose} aria-label="Dismiss"><Icon n="x" s={14}/></button></div>}
+  const w=!L&&isWarn(m);return <div key={m} className={'toast'+(L?' lg':'')+(w?' warn':'')+(w&&isErr(m)?' err':'')+(!L&&!w?' ok':'')} role={w?'alert':'status'} aria-live={w?'assertive':'polite'} style={L?{'--tc':L.col}:undefined} onMouseEnter={onHold} onMouseLeave={onRelease}>{L?<span className="tb"><LeagueBadge i={lg} s={26}/></span>:<span className="ai">{w?<WarnIcon s={18}/>:<Icon n="check" s={16}/>}</span>}<span className="tm">{m}</span><button className="tx" onClick={onClose} aria-label="Dismiss"><Icon n="x" s={14}/></button></div>}
 function App(){
   useEffect(()=>{installMono()},[]);
   const first=useRef(undefined);if(first.current===undefined)first.current=(ROUTES&&parsePath())||null;
