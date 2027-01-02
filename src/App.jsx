@@ -108,13 +108,29 @@ function App(){
   // Winners at each reset: tell the player once when a new season has started, and once when the year in review opens.
   useEffect(()=>{const chk=()=>{try{const sn=seasonAt().n,k='stocker.seasonSeen',last=+localStorage.getItem(k)||0;if(sn>0){if(last&&sn>last)social.pushNotif('reload','Season '+(sn-1)+' winners are in. Season '+sn+' starts fresh, see the challenge');localStorage.setItem(k,String(sn))}
     const ry=reviewYear(),k2='stocker.yearSeen';if(ry&&(+localStorage.getItem(k2)||0)<ry){social.pushNotif('reload','Your '+ry+' in review is ready. See the challenge');localStorage.setItem(k2,String(ry))}}catch(e){}};chk();const t=setInterval(chk,60000);return()=>clearInterval(t)},[]);
-  // Limit orders rest until the price reaches the limit, then fill at the limit price. One order per pass, so cash and holdings are never read stale.
-  useEffect(()=>{const o=orders.find(x=>{const c=COMP[x.sym];return c&&(x.side==='buy'?c.price<=x.px:c.price>=x.px)});if(!o||tradeBlock)return;
-    const c=COMP[o.sym];const need=o.qty*o.px*c.fx;const held=holdings[o.sym]?holdings[o.sym].sh:0;
+  // Resting orders. Limit: fills at the limit price once the market reaches it. Stop: turns into a market order when the price touches the stop.
+  // Stop limit: the stop turns it into a limit order. Trailing stop: the stop follows the best price by a percent. A bracket adds a take-profit limit and a
+  // stop-loss as a linked pair once the entry fills; when one fills the other is cancelled. One order per pass, so cash and holdings are never read stale.
+  const okind=o=>o.kind||'limit';
+  useEffect(()=>{if(!orders.some(o=>okind(o)==='trail'))return;let ch=false;const nx=orders.map(o=>{if(okind(o)!=='trail')return o;const c=COMP[o.sym];if(!c)return o;const hw=o.hw==null?c.price:(o.side==='sell'?Math.max(o.hw,c.price):Math.min(o.hw,c.price));if(hw!==o.hw){ch=true;return {...o,hw}}return o});if(ch)setOrders(nx)},[tick,orders]);
+  useEffect(()=>{if(tradeBlock)return;
+    const hit=x=>{const c=COMP[x.sym];if(!c)return null;const k=okind(x);
+      if(k==='limit')return (x.side==='buy'?c.price<=x.px:c.price>=x.px)?{px:x.px}:null;
+      if(k==='stop')return (x.side==='buy'?c.price>=x.stopPx:c.price<=x.stopPx)?{px:c.price}:null;
+      if(k==='stoplimit')return (x.side==='buy'?c.price>=x.stopPx:c.price<=x.stopPx)?{convert:true}:null;
+      if(k==='trail'&&x.hw!=null){const lvl=x.side==='sell'?x.hw*(1-x.trail/100):x.hw*(1+x.trail/100);return (x.side==='sell'?c.price<=lvl:c.price>=lvl)?{px:c.price}:null}
+      return null};
+    const o=orders.find(x=>hit(x));if(!o)return;const h=hit(o);const c=COMP[o.sym];const name={limit:'Limit',stop:'Stop',stoplimit:'Stop limit',trail:'Trailing stop'}[okind(o)];
+    if(h.convert){setOrders(x=>x.map(y=>y.id===o.id?{...y,kind:'limit'}:y));social.pushNotif('order','Stop triggered for '+o.sym+': now a limit '+o.side+' at '+o.px);toast('Stop triggered on '+o.sym+'. Limit order working at '+SYM[c.ccy]+fmt(o.px));return}
+    const px=h.px;const need=o.qty*px*c.fx;const held=holdings[o.sym]?holdings[o.sym].sh:0;
+    const drop=(y)=>y.id!==o.id&&!(o.grp&&y.grp===o.grp);
     setOrders(x=>x.filter(y=>y.id!==o.id));
-    if(o.side==='buy'&&need>cash+0.005){social.pushNotif('order','Limit buy for '+o.qty+' '+o.sym+' was cancelled: not enough buying power');toast('Limit buy for '+o.sym+' cancelled: not enough buying power');return}
-    if(o.side==='sell'&&held<o.qty){social.pushNotif('order','Limit sell for '+o.qty+' '+o.sym+' was cancelled: you no longer hold enough shares');toast('Limit sell for '+o.sym+' cancelled: not enough shares');return}
-    trade(o.sym,o.qty,o.px,o.side,{src:'order'});social.pushNotif('order','Limit '+o.side+' filled: '+o.qty+' '+o.sym+' at '+o.px)},[tick,orders]);
+    if(o.side==='buy'&&need>cash+0.005){social.pushNotif('order',name+' buy for '+o.qty+' '+o.sym+' was cancelled: not enough buying power');toast(name+' buy for '+o.sym+' cancelled: not enough buying power');return}
+    if(o.side==='sell'&&held<o.qty){social.pushNotif('order',name+' sell for '+o.qty+' '+o.sym+' was cancelled: you no longer hold enough shares');toast(name+' sell for '+o.sym+' cancelled: not enough shares');return}
+    trade(o.sym,o.qty,px,o.side,{src:'order'});
+    setOrders(x=>x.filter(drop));   // the other half of an exit pair is cancelled
+    social.pushNotif('order',(o.leg?o.leg+': ':'')+name+' '+o.side+' filled: '+o.qty+' '+o.sym+' at '+fmt(px));
+    if(o.br)addExits(o.sym,o.qty,o.br)},[tick,orders]);
   // Live accounts: load the saved gem state once after sign-in, so a refresh keeps gems, the daily claim, paper-cash vouchers and the last claimed week.
   useEffect(()=>{if(!AUTH.live||stage!=='app')return;AUTH.myFlags().then(r=>{const m=r&&r.me;if(!m)return;if(Number.isFinite(m.gems))setGems(m.gems);if(Number.isFinite(m.gem_league))setGemLg(m.gem_league);if(Number.isFinite(m.cash_vouchers))setVouchers(m.cash_vouchers);if(m.last_gem_claim_at){const t=Date.parse(m.last_gem_claim_at);if(Number.isFinite(t))setLastClaim(t)}else if(m.last_gem_claim){const t=Date.parse(String(m.last_gem_claim).slice(0,10)+'T00:00:00');if(Number.isFinite(t))setLastClaim(t)}if(Number.isFinite(m.pending_gems))setPending(m.pending_gems);if(Number.isFinite(m.claimed_week))setClaimedWk(m.claimed_week)})},[stage]);
   // Level-up: 10 gems per base league reached (return only, never the streak boost). gemLg remembers the highest league already paid, so a drop and a climb never pays twice.
@@ -162,7 +178,10 @@ function App(){
     if(AUTH.live)AUTH.callRpc('sim_trade',{p_sym:sym,p_side:side,p_qty:qty,p_price:+(p*c.fx).toFixed(4),p_src:meta&&meta.src==='copy'?'copy':'order',p_from:meta&&meta.from||null}).then(r=>{if(!r.ok){toast(r.error);console.warn('sim_trade failed',r.raw);loadSim();return}if(r.data&&r.data.cash!=null)setCash(Number(r.data.cash));loadSim()})};
   // Copy one winning trade from a trader: a market buy at today's price in the practice account, tagged with who it was copied from.
   const copyTrade=(h,sym,qty)=>{const note=spendCredit();trade(sym,qty,COMP[sym].price,'buy',{src:'copy',from:h});if(note)toast('Trade copied.'+note)};
-  const addOrder=o=>{setOrders(x=>[{...o,id:'o'+idc.current++,ts:'Today'},...x]);toast(`Limit ${o.side} placed: ${o.qty} ${o.sym} at ${SYM[COMP[o.sym].ccy]}${fmt(o.px)}`)};
+  const addOrder=o=>{const k=o.kind||'limit';const sy=SYM[COMP[o.sym].ccy];setOrders(x=>[{...o,id:'o'+idc.current++,ts:'Today'},...x]);
+    toast(k==='limit'?`Limit ${o.side} placed: ${o.qty} ${o.sym} at ${sy}${fmt(o.px)}`:k==='stop'?`Stop ${o.side} placed: ${o.qty} ${o.sym}, triggers at ${sy}${fmt(o.stopPx)}`:k==='stoplimit'?`Stop limit ${o.side} placed: ${o.qty} ${o.sym}, stop ${sy}${fmt(o.stopPx)}, limit ${sy}${fmt(o.px)}`:`Trailing stop ${o.side} placed: ${o.qty} ${o.sym}, trails ${o.trail}%`)};
+  // Bracket exits: a take-profit limit and a stop-loss, linked so that when one fills the other is cancelled.
+  const addExits=(sym,qty,br)=>{const g='g'+idc.current++;setOrders(x=>[{id:'o'+idc.current++,ts:'Today',sym,side:'sell',qty,kind:'limit',px:br.tp,grp:g,leg:'Take profit'},{id:'o'+idc.current++,ts:'Today',sym,side:'sell',qty,kind:'stop',stopPx:br.sl,grp:g,leg:'Stop loss'},...x]);toast('Exits set: target '+SYM[COMP[sym].ccy]+fmt(br.tp)+', stop '+SYM[COMP[sym].ccy]+fmt(br.sl))};
   const cancelOrder=id=>{setOrders(x=>x.filter(o=>o.id!==id));toast('Order cancelled')};
   const importTrades=rows=>{const r=applyTrades(holdings,rows);setHoldings(r.h);const nf=r.rows.filter(x=>x.ok).map(x=>({id:'i'+idc.current++,d:x.date||'Imported',sym:x.sym,side:x.side,qty:x.qty,px:x.px,src:'import'}));setFills(f=>[...nf.reverse(),...f]);toast(`Imported ${nf.length} trades · ${new Set(nf.map(x=>x.sym)).size} positions updated`)};
   const openTrade=(sym,side)=>setModal({t:'trade',sym,side});
@@ -207,7 +226,7 @@ function App(){
   const act=a=>{if(a.type==='term')go('terminal',{sym:a.sym,cmp:a.cmp,tab:a.tab});else if(a.type==='watch'){const add=a.syms.filter(s=>!watch.includes(s));setWatch([...watch,...add]);toast(add.length?'Added '+add.join(', ')+' to watchlist':'Already on your watchlist')}else if(a.type==='trade')openTrade(a.sym,a.side);else if(a.type==='page')go(a.page);else if(a.type==='profile')openProfile(a.handle);else if(a.type==='tour')startTour();else if(a.type==='gemshop')setModal({t:'gemshop'});else toast(a.m||'Done')};
   useEffect(()=>{const k=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();setModal({t:'search'})}if((e.metaKey||e.ctrlKey)&&e.key===','){e.preventDefault();go('settings')}if(e.key==='Escape')setModal(null);if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey){const t=e.target,tg=t&&t.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT'||(t&&t.isContentEditable))return;const c=document.getElementById('composer-input');if(PREFS.cmdkey==='/'&&!c){e.preventDefault();setModal({t:'search'});return}if(c){e.preventDefault();c.focus();}}};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[]);
   const S={alerts,addAlert,removeAlert,ccyMode,setCcyMode,ccyCtx,setCcyCtx,dispCcy,me,setMe,logout,premium,setPremium,route,go,mode,setMode,dock,setDock,dockSide,setDockSide,collapsed,setCollapsed,sub,setSub,hubTab,setHubTab,watch,fav,toggleWatch,toggleFav,following,toggleFollow,holdings,cash,realPL,simRet,copyTrade,fastForward,acct,setAcct,gems,gemLg,dailyReady,lastClaim,pending,claimDaily,spinDaily,claimSpin,vouchers,buyCash,openGemShop,redeemCash,gemNew,setGemNew,lgMoves,claimable,flags,setFlag,paper,paperOn,gemsOn,reloadOn,realStatus,setRealStatus,setPaperMoney,claimedWk,wkN,claimWeek,skipWeek,copied,posts,modal,msgs,theme,setTheme,fills,orders,addOrder,cancelOrder,importTrades,
-    jumpOnb:null,...social,online,feedStale,tradeBlock,tour,startTour,tourGo,endTour,toast,trade,openTrade,openPremium,startCopy,confirmCopy,addPost,send,stopMsg,stopLast,askAgent,act,openProfile,closeModal:()=>setModal(null),openSearch:()=>setModal({t:'search'}),openGift:()=>setModal({t:'gift'}),openLegal:setLegal};
+    jumpOnb:null,...social,online,feedStale,tradeBlock,tour,startTour,tourGo,endTour,toast,trade,openTrade,openPremium,startCopy,confirmCopy,addPost,send,stopMsg,stopLast,addExits,askAgent,act,openProfile,closeModal:()=>setModal(null),openSearch:()=>setModal({t:'search'}),openGift:()=>setModal({t:'gift'}),openLegal:setLegal};
   /* Screen jumper helpers: restart onboarding at any step, or leave it with a demo profile filled in */
   const demo=m=>({...m,credits:m.credits==null?3:m.credits,name:m.name||'Alex Morgan',handle:m.handle||'alex_morgan',bio:m.bio||'',hue:m.hue==null?2:m.hue});
   // Guest mode: the full app with a local $5,000 play-money account and no sign-up. Nothing is saved until the person signs up.
