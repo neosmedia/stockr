@@ -39,7 +39,7 @@ function Tour(){const S=useS();const i=S.tour;const st=i!=null?TOUR_STEPS[i]:nul
       <p className="muted" style={{fontSize:14,lineHeight:1.55}}>{st.b}</p>
       <div className="row" style={{gap:8}}><div className="tour-dots" aria-label={'Step '+(i+1)+' of '+TOUR_STEPS.length}>{TOUR_STEPS.map((_,k)=><i key={k} className={k===i?'on':k<i?'done':''}/>)}</div><span className="sp"/>
         {!last&&<button className="btn xs out" onClick={()=>S.endTour(false)}>Skip</button>}{i>0&&<button className="btn xs out" onClick={()=>S.tourGo(-1)}>Back</button>}
-        <button ref={nextRef} className="btn xs pri" onClick={()=>last?S.endTour(true):S.tourGo(1)}>{last?'Done':i===0?'Start':'Next'}</button></div></div></>}
+        <button ref={nextRef} className="btn xs go" onClick={()=>last?S.endTour(true):S.tourGo(1)}>{last?'Done':i===0?'Start':'Next'}</button></div></div></>}
 
 // One-time offer after sign-up. Never forced.
 function TourOffer(){const S=useS();const [show,setShow]=useState(false);

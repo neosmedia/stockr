@@ -177,7 +177,7 @@ function ChallengeBoard({pub,onJoin,onUser,onTrade,onShare,joined}){const S=useS
 function ChallengePage(){const S=useS();const [joined,join]=useChallengeJoined();
   return <div className="in-page"><ChallengeBoard joined={joined} onJoin={()=>{join();S.toast('You are in Paper Trading Challenge No. '+CHALLENGE.no)}} onUser={h=>S.openProfile(h)} onTrade={()=>S.go('markets')} onShare={()=>S.setModal({t:'share',kind:'challenge'})}/></div>}
 function PublicChallenge({nav,onSignup,onLogin,onApp}){useEffect(()=>{window.scrollTo(0,0)},[]);
-  const head=<header className="pub-h"><a href="/" onClick={e=>{e.preventDefault();nav('/')}} aria-label="Stockr home" style={{color:'inherit',textDecoration:'none'}}><Wordmark size={24}/></a><span className="sp"/><button className="btn sm out" onClick={onLogin}>Log in</button><button className="btn sm pri" onClick={onSignup}>Sign up free</button></header>;
+  const head=<header className="pub-h"><a href="/" onClick={e=>{e.preventDefault();nav('/')}} aria-label="Stockr home" style={{color:'inherit',textDecoration:'none'}}><Wordmark size={24}/></a><span className="sp"/><button className="btn sm out" onClick={onLogin}>Log in</button><button className="btn sm go" onClick={onSignup}>Sign up free</button></header>;
   return <div className="pub">{head}<main className="pub-b" id="main" style={{maxWidth:900}}><ChallengeBoard pub joined={false} onJoin={onSignup} onUser={h=>nav('/u/'+h)}/></main><SiteFooter nav={nav} onSignup={onSignup} onLogin={onLogin} onApp={onApp||onSignup}/></div>}
 // Home banner: the weekly challenge, with a live countdown.
 /* Rising glass chart tiles for the dark challenge banners (illustrative curves, always dark). */
@@ -207,9 +207,9 @@ const GEMS_PER_LEVEL=10;
 const GEM_CASH_COST=10;
 // Gem shop tiers: [paper cash, gem cost]. Paper cash goes straight onto your balance. Play money only. Mirrors buy_paper_cash() in supabase/gem-shop-tiers.sql.
 const GEM_TIERS=[[500,10],[1000,20],[2000,30],[2750,40],[3500,50],[7500,100]];
-function ReloadCard({demo}){const S=useS();const now=useNow(1000);const wk=challengeWeek(now);const left=(wk.live?wk.end:CHALLENGE.start)-now;const ready=S.claimable;const done=!ready&&S.claimedWk>0&&S.claimedWk===S.wkN;
+function ReloadCard({demo,bare}){const S=useS();const now=useNow(1000);const wk=challengeWeek(now);const left=(wk.live?wk.end:CHALLENGE.start)-now;const ready=S.claimable;const done=!ready&&S.claimedWk>0&&S.claimedWk===S.wkN;
   if(!S.reloadOn)return null;
-  return <div className="card flat row wrap" style={{gap:14}} aria-label="Weekly reload"><span className={'tile sm '+(ready?'fuchsia':'green')}><Icon n={ready?'gift':'clock'} s={20}/></span>
+  return <div className={bare?"row wrap rl-bare":"card flat row wrap"} style={{gap:14}} aria-label="Weekly reload"><span className={'tile sm '+(ready?'fuchsia':'green')}><Icon n={ready?'gift':'clock'} s={20}/></span>
     <div className="col sp" style={{gap:2,minWidth:200}}>{ready?<b>Week {S.wkN} reload is ready</b>:<><b>Next weekly reload</b><Countdown ms={left} lt zero="Reloading now"/></>}
       <span className="muted" style={{fontSize:13}}>{ready?'Claim your new $5,000 in play money. Your old balance resets and does not carry over.':'Every week starts with $5,000 in play money. Your balance does not carry over.'}</span></div>
     {demo&&<button className="btn sm out" onClick={S.skipWeek} title="Prototype only: jumps ahead to the next week so you can try the claim">Next week (demo)</button>}
@@ -228,10 +228,10 @@ function GemShop(){const S=useS();const now=useNow(1000);const d=new Date(now);c
   return <div className="card flat col" data-tour="gemshop" style={{gap:14}} aria-label="Gems"><div className="row"><b className="sp">Gems</b><span className="row" style={{gap:5}}><span className="num" style={{fontWeight:700}}>{S.gems}</span><GemIco s={16} label={S.gems+' gems'}/></span></div>
     <div className="row wrap" style={{gap:12}}><span className="tile sm green"><Icon n="gift" s={18}/></span><div className="col sp" style={{gap:2,minWidth:180}}><b>Daily spin</b><span className="muted" style={{fontSize:13}}>{S.pending>0?'You won '+S.pending+(S.pending===1?' gem':' gems')+'. Claim them.':ready?'Spin the wheel for 1 to 10 free gems.':'Your next free spin unlocks soon.'}</span></div>
       <button className={'btn sm has-dot '+((ready||S.pending>0)?'pri':'out')} disabled={!ready&&S.pending<1} onClick={S.claimDaily}>{S.pending>0?<>Claim {S.pending}<GemIco s={15} label="gems"/></>:ready?'Spin the wheel':<span className="num">{cd}</span>}<RedDot on={ready||S.pending>0} pulse/></button></div>
-    <div className="row wrap" style={{gap:12}}><span className="tile sm blue"><Icon n="card" s={18}/></span><div className="col sp" style={{gap:2,minWidth:180}}><b>Paper cash</b><span className="muted" style={{fontSize:13}}>Spend gems on trading funds, from {usd(GEM_TIERS[0][0])} to {usd(GEM_TIERS[GEM_TIERS.length-1][0])}.</span></div>
-      <button className="btn sm pri" onClick={S.openGemShop}>Open gem shop</button></div>
+    {(S.gems>0||S.vouchers>0)&&<div className="row wrap" style={{gap:12}}><span className="tile sm blue"><Icon n="card" s={18}/></span><div className="col sp" style={{gap:2,minWidth:180}}><b>Paper cash</b><span className="muted" style={{fontSize:13}}>Spend gems on trading funds, from {usd(GEM_TIERS[0][0])} to {usd(GEM_TIERS[GEM_TIERS.length-1][0])}.</span></div>
+      <button className="btn sm pri" onClick={S.openGemShop}>Open gem shop</button></div>}
     {S.vouchers>0&&<div className="row wrap card" style={{gap:12,padding:12,background:'var(--bg2)'}}><div className="col sp" style={{gap:2,minWidth:180}}><b>{S.vouchers} x {usd(SIM_START)} ready</b><span className="muted" style={{fontSize:13}}>Adds to your play money balance right away.</span></div><button className="btn sm pri" onClick={S.redeemCash}><Icon n="plus" s={14} sw={3}/>Add {usd(SIM_START)} to balance</button></div>}
-    <p className="muted" style={{fontSize:12}}>Paper cash is play money. It raises what you can trade with, but your return is still measured on the starting {usd(SIM_START)}, and a new week resets your balance.</p></div>}
+    {(S.gems>0||S.vouchers>0)&&<p className="muted" style={{fontSize:12}}>Paper cash is play money. It raises what you can trade with, but your return is still measured on the starting {usd(SIM_START)}, and a new week resets your balance.</p>}</div>}
 
 const WHEEL_A='#111111',WHEEL_C=['#D23B20','#469398','#B56D27','#771EBF','#C9B23A'];
 const wheelInk=h=>h==='#C9B23A'?'#111':'#fff';
