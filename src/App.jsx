@@ -9,7 +9,7 @@ import {LegalPage} from './lib/lazy';
 import {APP_TITLE, NotFound, PublicCompany, PublicProfile, ROUTES, StatusPage, metaFor, parsePath, pushPath, routeToPath, setPageMeta} from './components/routes';
 import {SHIELD} from './components/shield';
 import {Footer} from './components/advertise';
-import {Boundary, StatusBanner, WarnIcon, isErr, isWarn, useOnline} from './components/ui';
+import {StatusBanner, WarnIcon, isErr, isWarn, useOnline} from './components/ui';
 import {GEMS_PER_LEVEL, GEM_TIERS, challengeWeek, reviewYear, seasonAt} from './components/challengecore';
 import {ChallengePage, PublicChallenge} from './lib/lazy';
 import {LeagueBadge, applyTrades, leagueFor} from './components/league';
@@ -223,5 +223,4 @@ function App(){
   return <Ctx.Provider value={S}><div className={'app'+(collapsed?' col':'')}><Sidebar/><div className="main"><TopBar/><StatusBanner/>{guest&&<GuestBar/>}<Tape/><div className="body">
     {mode==='agent'?<Chat full/>:<><main className="page" id="main"><Page key={pg+(route.sym||route.user||'')}/></main>{dock&&<aside className="dock" aria-label="Stocker Agent"><div className="row" style={{padding:'12px 16px',borderBottom:'1px solid var(--line)'}}><span className="logo sm"><Icon n="spark" s={12}/></span><b className="sp">Stocker Agent</b><button className="ib sm" onClick={()=>setMsgs([])} aria-label="New chat" title="New chat"><Icon n="plus" s={16}/></button><button className="ib sm" onClick={()=>setDock(false)} aria-label="Close"><Icon n="x" s={16}/></button></div><Chat ctxSym={ctxSym}/></aside>}</>}
     </div><Footer/></div><Ctx.Provider value={SJ}><ScreensMenu/></Ctx.Provider><Modals key={modal?modal.t+(modal.sym||modal.handle||''):'none'}/><Tour/><TourOffer/>{toastMsg&&<ToastBox m={toastMsg} lg={toastLg} onHold={toastHold} onRelease={toastRelease} onClose={toastClose}/>}</div></Ctx.Provider>}
-ReactDOM.createRoot(document.getElementById('root')).render(<Boundary full><App/></Boundary>);
 export {App, FLAG_DEFAULTS, ToastBox, useFeatureFlags};
